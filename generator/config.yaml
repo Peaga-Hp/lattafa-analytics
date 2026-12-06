@@ -199,7 +199,23 @@ team:
   turnover:                     # one SDR and one closer leave; the replacement starts on the 1st of the next month
     - {role: sdr,    leaves_on: 2026-04-17}
     - {role: closer, leaves_on: 2026-08-14}
-  other_areas: [marketing, operations, customer_service, technology, finance_admin, executive]   # headcount and salaries: 0.8
+  other_roles:                  # 0.8: the 44 people of the other areas (headcount, job title, monthly base salary; calibrate: 0.8)
+    - {area: marketing,        job_title: Gerente de marketing,      count: 1, base_salary: 16000}
+    - {area: marketing,        job_title: Analista de marketing,     count: 3, base_salary: 6500}
+    - {area: marketing,        job_title: Social media,              count: 2, base_salary: 4200}
+    - {area: operations,       job_title: Gerente de operações,      count: 1, base_salary: 11000}
+    - {area: operations,       job_title: Expedição e logística,     count: 8, base_salary: 3400}
+    - {area: operations,       job_title: Compras,                   count: 2, base_salary: 5500}
+    - {area: operations,       job_title: Qualidade,                 count: 3, base_salary: 4200}
+    - {area: customer_service, job_title: Coordenador de atendimento, count: 1, base_salary: 7000}
+    - {area: customer_service, job_title: Atendente,                 count: 7, base_salary: 2800}
+    - {area: technology,       job_title: Tech lead,                 count: 1, base_salary: 14000}
+    - {area: technology,       job_title: Engenheiro de dados,       count: 2, base_salary: 9000}
+    - {area: technology,       job_title: Analista de sistemas,      count: 3, base_salary: 6000}
+    - {area: finance_admin,    job_title: Gerente financeiro,        count: 1, base_salary: 11000}
+    - {area: finance_admin,    job_title: Analista financeiro,       count: 3, base_salary: 5500}
+    - {area: executive,        job_title: CEO,                       count: 1, base_salary: 30000}
+    - {area: executive,        job_title: Diretor,                   count: 5, base_salary: 20000}
 
 # ---------------------------------------------------------------- Finance
 finance:
@@ -248,6 +264,21 @@ marketing:
     b2b_seasonal:                                              # retailers stock up for Christmas
       - {theme: estoque_natal, channels: [google_search_b2b, linkedin_ads], start: 2026-09-01, end: 2026-10-31}
     usd_billed_channels: [linkedin_ads]
+  utm:                          # 0.8: UTM source and medium of each paid channel (the campaign name is the UTM campaign)
+    meta_ads:       [meta, paid_social]
+    google_search:  [google, cpc]
+    google_shopping: [google, cpc]
+    tiktok_ads:     [tiktok, paid_social]
+    influencers:    [influencer, influencer]
+    affiliates:     [affiliate, affiliate]
+  unpaid_origin_utm:            # B2C orders with no paid campaign: share of those orders and their UTM (0.8)
+    organic_search: {share: 0.30, source: google,     medium: organic}
+    direct:         {share: 0.30, source: null,       medium: null}
+    email:          {share: 0.15, source: newsletter, medium: email}
+    whatsapp:       {share: 0.10, source: whatsapp,   medium: social}
+    referral:       {share: 0.15, source: referral,   medium: referral}
+  influencer_payments_per_month: 50   # 600 payments over the 12 months of the period (contract: raw_ads.influencer_payments)
+  fx_brl_per_usd_placeholder: 5.50    # fixed rate for USD spend until 0.9 brings the PTAX; replaced then
   trade_shows:                  # fictional B2B events; spend and leads land on the event days (calibrate: 0.8)
     - {theme: feira_varejo_beleza_sp,    start: 2026-03-24, days: 3}
     - {theme: feira_perfumaria_nordeste, start: 2026-05-19, days: 2}

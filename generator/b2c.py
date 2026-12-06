@@ -26,10 +26,8 @@ from generator.geo import STATES
 
 CAT_ORDER = ["edp", "premium", "body", "kit", "decant"]
 
-# Columns that later steps fill. Until then they stay empty.
-B2C_PENDING = {
-    "raw_shop.orders": ("utm_source", "utm_medium", "utm_campaign"),   # attribution comes in 0.8
-}
+# Columns that later steps fill. Empty now: the UTM columns of the orders are filled by the marketing step (0.8).
+B2C_PENDING: dict[str, tuple[str, ...]] = {}
 
 
 class _Catalog:

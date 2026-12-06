@@ -106,4 +106,42 @@ Como as contas e os contratos são criados, a carteira de 800 contas está ativa
 
 Frete B2B: uma linha por fatura, com o valor de uma caixa por loja pela tabela regional do B12 (SE R$ 18 a N R$ 38). Essa tabela é do B2C; a tarifa da caixa B2B fica para a calibração da 0.8, junto com o CMV por plano.
 
-Pendências para a calibração (0.8): custo da caixa de cada plano (30% da mensalidade de lista, `box_cost_pct_of_fee`), comissões e salários do time (B19), e a verba de mídia B2B (B15).
+Pendências da 0.7 resolvidas na 0.8 (ver a seção da 0.8 abaixo): custo da caixa de cada plano (30% da mensalidade de lista), comissões e salários do time (B19), e a verba de mídia B2B (B15).
+
+## Calibração da 0.8 (medido no gerador, escala 1.0)
+
+Marketing e finanças. Os valores vêm de `tests/test_marketing_finance.py` (faixas) e do `python -m generator`. O CMV é medido sobre a receita líquida depois do imposto (B10), como o B11 pede.
+
+| # | Parâmetro | Alvo | Medido | Nota |
+|---|---|---|---|---|
+| B11 | CMV sobre receita líquida | 35% | 34,9% | Medido com a receita depois do desconto e do imposto único de 34%. Sobre a receita bruta sem imposto, dá 23%. |
+| B13 | Verba de mídia B2C | 16% da receita paga | 16,0% | Blended ROAS (receita paga ÷ mídia) de 6,25x, perto dos ~6x do benchmark. |
+| B14 | ROAS por canal | Meta 2,8; Google Search 6,0; Shopping 5,0; TikTok 2,0; influenciadores 1,6; afiliados 8,0 | 2,80; 6,00; 5,00; 2,00; 1,60; 8,01 | Medidos sobre a receita atribuída por UTM. |
+| B14 | Receita atribuída aos canais pagos | ~62% | 61,9% | A parte que sobra vem das origens sem custo (orgânico, direto, e-mail, WhatsApp, indicação). |
+| B15 | Verba de mídia B2B | 5% da receita nova B2B | 5,0% (R$ 1,39 mi) | 45% Google, 35% LinkedIn, 20% feiras. |
+| B19 | Comissão do SDR | R$ 150 por contrato ganho | R$ 160.050 = 1.067 × R$ 150 | Conta o dono do lead. |
+| B19 | Comissão do closer | 4% do valor do contrato | 4,00% | Conta o dono do negócio, no mês da assinatura. |
+| B1 (contexto) | CAC B2C | ~R$ 90 | R$ 96,84 | Mídia B2C ÷ clientes novos. |
+| B19 (contexto) | CAC B2B | ~15% do valor do contrato | 16,9% (R$ 4.403 contra R$ 26.047) | (folha comercial + mídia B2B) ÷ 1.067 contratos. Substitui a estimativa de 0.6 (R$ 3.200), que usava 1.250 contratos. |
+
+Desvios em relação ao contrato (`generator/contract.yaml`):
+
+| Tabela | Gerado | Contrato | Motivo |
+|---|---|---|---|
+| Meta Ads, diário | 1.660 | 9.000 | O contrato estimou o número de linhas. O plano tem 4 campanhas sempre ativas e 365 dias, mais as sazonais. Ajustar as linhas do contrato na 0.12. |
+| Google Ads, diário | 2.718 | 8.000 | Mesmo motivo. |
+| TikTok Ads, diário | 565 | 3.000 | Mesmo motivo. |
+| LinkedIn Ads, diário | 426 | 1.500 | Mesmo motivo. |
+| Feiras | 6 | 8 | O config tem 6 feiras. |
+| Folha | 761 | 800 | 65 pessoas × 12 meses, menos os meses dos dois substitutos. |
+| Orçamento | 276 | 1.500 | A lista fechada de KPIs tem 5 KPIs (receita nova, contratos novos, investimento de mídia, ROAS, CAC), com canal e negócio. |
+| Afiliados | 8.899 | 9.000 | Ficou perto; a conta é a das vendas atribuídas. |
+
+Decisões tomadas na 0.8 (para revisão):
+- **Câmbio provisório de R$ 5,50 por dólar** para as campanhas em USD e o LinkedIn, até a 0.9 trazer o PTAX.
+- **Comissão do closer depois da saída:** dois contratos foram assinados depois da saída de um closer, e o negócio ficou no nome dele (a 0.7 não redistribui a carteira). A comissão sai na folha do mês da assinatura, sem salário. Sem isso o contrato não bateria com a folha (R$ 8,3 mil de diferença). A correção de verdade seria redistribuir a carteira na 0.7.
+- **Comissão do afiliado** de 12,5% da venda (1 ÷ ROAS de 8), contra os "~12%" do contrato.
+- **Afiliados e influenciadores** entram como registros reais (cada comissão e cada pagamento), não como gasto diário.
+- **Reversões de afiliado** ficam como status `reversed`, e o gasto bruto continua contando (não abate).
+- **Atribuição:** cada canal pega os pedidos do mês até a receita atribuída chegar a gasto × ROAS. Um pedido só é atribuído a uma campanha que estava rodando no dia dele, e campanha brasileira só recebe pedido em BRL, e campanha internacional só recebe pedido fora do Brasil.
+- **Outras áreas (44 pessoas):** cargos e salários no config (`team.other_roles`). Não há benchmark público para eles, então são premissas de planejamento.

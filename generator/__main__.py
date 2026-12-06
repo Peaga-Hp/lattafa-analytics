@@ -3,8 +3,8 @@
     python -m generator                 # full scale, seed from the config
     python -m generator --scale 0.05    # sample mode, as in CI
 
-It builds the base (step 0.5), the B2C simulation (step 0.6) and the B2B simulation (step 0.7), then checks volumes and
-the contract. Writing the raw files to data/raw/ arrives in step 0.12.
+It builds the base (step 0.5), the B2C simulation (step 0.6), the B2B simulation (step 0.7), the marketing and
+finance (step 0.8), then checks volumes and the contract. Writing the raw files to data/raw/ arrives in step 0.12.
 """
 
 from __future__ import annotations
@@ -22,6 +22,12 @@ from generator.b2c import contract_problems as b2c_problems
 from generator.b2c import volume_report as b2c_volume_report
 from generator.base import build_base, contract_problems, volume_report
 from generator.core import Sim
+from generator.finance import build_finance
+from generator.finance import contract_problems as finance_problems
+from generator.finance import kpis as finance_kpis
+from generator.marketing import build_marketing, spend_ledger
+from generator.marketing import contract_problems as marketing_problems
+from generator.marketing import kpis as marketing_kpis
 
 
 def main() -> int:
@@ -59,7 +65,22 @@ def main() -> int:
     for name, value in b2b_kpis(sim, b2b_tables).items():
         print(f"  {name}: {value}")
 
-    problems = contract_problems(sim, base) + b2c_problems(sim, tables) + b2b_problems(sim, b2b_tables)
+    # marketing (0.8) and finance (0.8): they read every table built so far
+    all_tables = {**base.tables, **tables, **b2b_tables}
+    t3 = time.perf_counter()
+    mk_tables = build_marketing(sim, base, tables, b2b_tables)
+    all_tables.update(mk_tables)
+    ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], all_tables)
+    all_tables.update(build_finance(sim, all_tables, ledger))
+    print(f"\nMarketing e finanças · {time.perf_counter() - t3:.1f} s")
+    print()
+    for name, value in marketing_kpis(sim, all_tables, ledger).items():
+        print(f"  {name}: {value}")
+    for name, value in finance_kpis(sim, all_tables, all_tables["raw_finance.payroll_monthly"], ledger).items():
+        print(f"  {name}: {value}")
+
+    problems = (contract_problems(sim, base) + b2c_problems(sim, tables) + b2b_problems(sim, b2b_tables)
+                + marketing_problems(sim, all_tables) + finance_problems(sim, all_tables))
     print()
     if problems:
         print("Problemas de contrato:")
