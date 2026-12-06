@@ -1,0 +1,821 @@
+version: 2
+sources:
+- name: raw_shop
+  schema: raw_shop
+  description: Plataforma do e-commerce
+  tables:
+  - name: customers
+    description: Clientes cadastrados na loja, no Brasil e no exterior.
+    columns:
+    - name: customer_id
+      description: Chave. Pedidos apontam para ela.
+      data_tests:
+      - not_null
+    - name: email
+      description: Único depois de lower e trim. O domínio @teste marca os clientes de teste (sujeira 5).
+      data_tests:
+      - not_null
+    - name: full_name
+      description: 'Entra só no gabarito da limpeza: nome padronizado bate com a contagem do gerador.'
+      data_tests:
+      - not_null
+    - name: created_at
+      description: Cadastro antes ou no dia do primeiro pedido.
+      data_tests:
+      - not_null
+    - name: country_code
+      description: dim_geography e participação do exterior (~10% dos pedidos).
+      data_tests:
+      - not_null
+    - name: state
+      description: UF no Brasil, vazia no exterior. Mapa por UF; via seed UF → região, explica o custo de frete e bate com o destino do frete.
+  - name: products
+    description: Catálogo B2C de 40 SKUs, com nomes e preços de referência públicos (docs/catalog_audit.md).
+    columns:
+    - name: product_id
+      description: Chave. Itens de pedido apontam para ela.
+      data_tests:
+      - not_null
+    - name: sku
+      description: Código comum com o ERP (K9). Único.
+      data_tests:
+      - not_null
+    - name: product_name
+      description: Rótulo do produto nas métricas por SKU.
+      data_tests:
+      - not_null
+    - name: category
+      description: edp, premium, body, kit ou decant. Mix por categoria; accepted_values.
+      data_tests:
+      - not_null
+    - name: list_price_brl
+      description: Preço cheio no cartão. Nos pedidos em BRL, o preço do item nunca passa dele.
+      data_tests:
+      - not_null
+    - name: launched_on
+      description: Curva de lançamento (Yara Elixir, Asad Elixir). Nenhuma venda antes dessa data.
+      data_tests:
+      - not_null
+  - name: orders
+    description: Pedidos feitos no site, pagos ou não. Pedido sem pagamento aprovado termina cancelado.
+    columns:
+    - name: order_id
+      description: Chave. Vira PED-000123 no frete (K1) e aparece nas comissões de afiliados (K11).
+      data_tests:
+      - not_null
+    - name: customer_id
+      description: 'Cliente do pedido: primeira compra, recompra, coortes e LTV.'
+      data_tests:
+      - not_null
+    - name: created_at
+      description: 'Data da venda: Receita Nova B2C, série diária do forecast e dos alertas.'
+      data_tests:
+      - not_null
+    - name: status
+      description: paid, canceled ou refunded. Bate com os pagamentos aprovados e os estornos.
+      data_tests:
+      - not_null
+    - name: currency
+      description: BRL, USD ou EUR. Pedido do exterior converte pela PTAX de compra do dia (K7).
+      data_tests:
+      - not_null
+    - name: items_amount
+      description: Soma dos itens. Bate com order_items.
+      data_tests:
+      - not_null
+    - name: coupon_discount
+      description: Desconto do cupom. Bate com a regra do cupom.
+      data_tests:
+      - not_null
+    - name: payment_discount
+      description: Desconto do Pix (5% a 15%). Zero em cartão e boleto.
+      data_tests:
+      - not_null
+    - name: shipping_fee
+      description: Frete cobrado do cliente, linha separada da receita. Zero acima de R$ 200.
+      data_tests:
+      - not_null
+    - name: total_amount
+      description: Fecha a conta do pedido e bate com o pagamento aprovado. Vale 0,01 nos pedidos de teste.
+      data_tests:
+      - not_null
+    - name: coupon_code
+      description: Cupom usado no pedido.
+    - name: utm_source
+      description: Com utm_medium, define o canal de origem pela seed de-para. Vazia no tráfego direto.
+    - name: utm_medium
+      description: Separa pago, orgânico, e-mail, WhatsApp e indicação na seed de-para.
+    - name: utm_campaign
+      description: 'Campanha do pedido (K5): ROAS e CAC por campanha.'
+  - name: order_items
+    description: Itens de cada pedido, com o preço praticado na moeda do pedido.
+    columns:
+    - name: order_id
+      description: Pedido do item.
+      data_tests:
+      - not_null
+    - name: line_number
+      description: 'Fecha o grão: unique_combination_of_columns com order_id.'
+      data_tests:
+      - not_null
+    - name: product_id
+      description: 'Produto vendido: mix, CMV por SKU (via sku, K9) e lançamentos.'
+      data_tests:
+      - not_null
+    - name: quantity
+      description: Unidades vendidas.
+      data_tests:
+      - not_null
+    - name: unit_price
+      description: Preço unitário antes dos descontos do pedido. Receita bruta do item.
+      data_tests:
+      - not_null
+  - name: payments
+    description: Tentativas de pagamento. Cartão recusado pode ganhar nova tentativa; Pix e boleto não pagos expiram.
+    columns:
+    - name: payment_id
+      description: Chave. Única depois do dedupe.
+      data_tests:
+      - not_null
+    - name: order_id
+      description: Pedido pago.
+      data_tests:
+      - not_null
+    - name: attempt_number
+      description: Novas tentativas depois da recusa. (order_id, attempt_number) é único.
+      data_tests:
+      - not_null
+    - name: method
+      description: pix, credit_card ou boleto. Mix de pagamento (B4).
+      data_tests:
+      - not_null
+    - name: installments
+      description: 1 a 10 no cartão, 1 em Pix e boleto. Parcela mínima de R$ 70.
+      data_tests:
+      - not_null
+    - name: amount
+      description: Bate com o total do pedido na tentativa aprovada.
+      data_tests:
+      - not_null
+    - name: status
+      description: approved, declined ou expired. Taxas de aprovação (B5, B6).
+      data_tests:
+      - not_null
+    - name: created_at
+      description: Dia da tentativa. A série de aprovação mostra o choque de instabilidade no pagamento.
+      data_tests:
+      - not_null
+    - name: exported_at
+      description: 'Ordena as duplicatas: fica a exportação mais recente.'
+      data_tests:
+      - not_null
+  - name: refunds
+    description: Estornos e chargebacks de pedidos pagos.
+    columns:
+    - name: refund_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: order_id
+      description: Pedido estornado. Pedido com estorno total fica refunded.
+      data_tests:
+      - not_null
+    - name: refund_type
+      description: refund ou chargeback.
+      data_tests:
+      - not_null
+    - name: amount
+      description: Valor na moeda do pedido; nunca passa do total. Entra como estorno na Receita Nova B2C.
+      data_tests:
+      - not_null
+    - name: refunded_at
+      description: Mês do estorno na visão mensal (Administrativo).
+      data_tests:
+      - not_null
+  - name: coupons
+    description: Cupons de desconto da loja.
+    columns:
+    - name: coupon_code
+      description: Chave. Pedidos apontam para ela.
+      data_tests:
+      - not_null
+    - name: discount_type
+      description: fixed ou percent.
+      data_tests:
+      - not_null
+    - name: discount_value
+      description: R$ 10 ou 5% a 10%. Recalcula o desconto de cada pedido.
+      data_tests:
+      - not_null
+    - name: valid_from
+      description: Nenhum pedido usa o cupom antes da vigência.
+      data_tests:
+      - not_null
+    - name: valid_to
+      description: Nenhum pedido usa o cupom depois da vigência.
+      data_tests:
+      - not_null
+- name: raw_logistics
+  schema: raw_logistics
+  description: Faturas da transportadora
+  tables:
+  - name: freight_charges
+    description: Linhas das faturas da transportadora, uma por envio. O envio B2C cita o pedido; a entrega mensal B2B cita a nota fiscal.
+    columns:
+    - name: shipment_id
+      description: Código de rastreio. Único.
+      data_tests:
+      - not_null
+    - name: reference
+      description: PED-000123 no B2C (K1) ou NF-000456 no B2B (K2). O staging separa o tipo e extrai o número.
+      data_tests:
+      - not_null
+    - name: shipped_on
+      description: Mês do custo de transporte.
+      data_tests:
+      - not_null
+    - name: destination_country
+      description: Bate com o país do cliente.
+      data_tests:
+      - not_null
+    - name: destination_state
+      description: UF limpa. Custo por região; bate com a UF do cliente ou da conta.
+    - name: freight_cost_brl
+      description: Transporte no Lucro Bruto (B12).
+      data_tests:
+      - not_null
+- name: raw_crm
+  schema: raw_crm
+  description: CRM
+  tables:
+  - name: users
+    description: 'Usuários do CRM: SDRs, closers e o gerente comercial.'
+    columns:
+    - name: user_id
+      description: Chave. Leads, negócios, atividades e metas apontam para ela.
+      data_tests:
+      - not_null
+    - name: employee_id
+      description: 'Matrícula no ERP: liga o vendedor à folha (K8).'
+      data_tests:
+      - not_null
+    - name: full_name
+      description: Rótulo do vendedor nas metas e no ranking comercial.
+      data_tests:
+      - not_null
+    - name: role
+      description: sdr, closer ou sales_manager. Bate com o cargo na folha.
+      data_tests:
+      - not_null
+    - name: hired_on
+      description: Nenhuma atividade ou meta antes da contratação.
+      data_tests:
+      - not_null
+    - name: terminated_on
+      description: Nenhuma atividade ou meta depois do desligamento.
+  - name: leads
+    description: 'Leads B2B: uma pessoa numa loja. O CRM carimba a data em que o lead vira MQL e SQL; na reunião realizada, o lead vira conta e negócio.'
+    columns:
+    - name: lead_id
+      description: Chave. Negócios e atividades apontam para ela.
+      data_tests:
+      - not_null
+    - name: created_at
+      description: 'Entrada no funil: leads por dia, canal e campanha.'
+      data_tests:
+      - not_null
+    - name: contact_name
+      description: Entra só no gabarito da limpeza.
+      data_tests:
+      - not_null
+    - name: email
+      description: 'Único depois de lower e trim: o mesmo contato não entra duas vezes.'
+      data_tests:
+      - not_null
+    - name: company_type
+      description: revenda, perfumaria ou concept_store. Variável do lead scoring.
+      data_tests:
+      - not_null
+    - name: store_count
+      description: Número de lojas. Variável do lead scoring; redes viram contratos com mais de uma caixa.
+      data_tests:
+      - not_null
+    - name: state
+      description: UF da loja. Variável do lead scoring e mapa B2B.
+      data_tests:
+      - not_null
+    - name: lead_source
+      description: Origem do lead, digitada de vários jeitos. Vira canal pela seed de-para.
+      data_tests:
+      - not_null
+    - name: utm_campaign
+      description: Campanha do lead (K6). Vazia em outbound, indicação e orgânico.
+    - name: owner_user_id
+      description: 'SDR dono do lead: metas e comissão do SDR (K8).'
+      data_tests:
+      - not_null
+    - name: status
+      description: new, mql, sql, converted ou disqualified. Bate com as datas preenchidas.
+      data_tests:
+      - not_null
+    - name: mql_at
+      description: Data de MQL no fct_leads. As datas seguem a ordem das etapas.
+    - name: sql_at
+      description: Reunião marcada. Início do ciclo de vendas (B17).
+    - name: converted_at
+      description: 'Reunião realizada: nasce o negócio no mesmo instante.'
+    - name: disqualified_at
+      description: Fim do lead sem negócio. Define quem estava aberto na data do score.
+  - name: accounts
+    description: 'Contas B2B: lojas que chegaram à oportunidade, mais as ~800 contas da carteira anterior ao período.'
+    columns:
+    - name: account_id
+      description: Chave. Negócios apontam para ela.
+      data_tests:
+      - not_null
+    - name: cnpj
+      description: Liga a conta ao contrato (K4). Só dígitos depois da limpeza; único e com dígitos verificadores válidos.
+      data_tests:
+      - not_null
+    - name: account_type
+      description: revenda, perfumaria ou concept_store. Receita e contratos por tipo de conta.
+      data_tests:
+      - not_null
+    - name: state
+      description: UF da conta. Mapa B2B; bate com o destino do frete B2B.
+      data_tests:
+      - not_null
+    - name: created_at
+      description: Igual à conversão do lead, ou anterior ao período nas contas da carteira.
+      data_tests:
+      - not_null
+  - name: deals
+    description: 'Negócios (oportunidades): nascem na reunião realizada e terminam ganhos ou perdidos.'
+    columns:
+    - name: deal_id
+      description: Chave. O contrato aponta para ela (K3).
+      data_tests:
+      - not_null
+    - name: lead_id
+      description: 'Lead de origem: liga o funil inteiro, do lead ao contrato.'
+      data_tests:
+      - not_null
+    - name: account_id
+      description: Conta do negócio.
+      data_tests:
+      - not_null
+    - name: owner_user_id
+      description: 'Closer dono do negócio: metas e comissão do closer (K8).'
+      data_tests:
+      - not_null
+    - name: created_at
+      description: Data da oportunidade no funil.
+      data_tests:
+      - not_null
+    - name: stage
+      description: opportunity, proposal, negotiation, won ou lost. Bate com a última mudança do log.
+      data_tests:
+      - not_null
+    - name: monthly_amount
+      description: Mensalidade proposta, já com desconto. Valor do pipeline na previsão.
+      data_tests:
+      - not_null
+    - name: term_months
+      description: Prazo proposto, de 6 a 12 meses. Valor total do pipeline.
+      data_tests:
+      - not_null
+    - name: discount_pct
+      description: Desconto negociado, de 0 a 0,15. Variável do lead scoring; bate com o contrato.
+      data_tests:
+      - not_null
+    - name: closed_at
+      description: Ganho ou perda. Ciclo de vendas; vazio só nos negócios abertos.
+    - name: lost_reason
+      description: Motivo de perda. Preenchido só em lost.
+  - name: deal_stage_changes
+    description: Log de mudanças de etapa dos negócios. É a base do SCD2 (int_deal_stage_periods).
+    columns:
+    - name: change_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: deal_id
+      description: Negócio que mudou.
+      data_tests:
+      - not_null
+    - name: from_stage
+      description: Vazia na criação. Encadeia com o to_stage anterior.
+    - name: to_stage
+      description: 'Etapa nova: um período do SCD2.'
+      data_tests:
+      - not_null
+    - name: changed_at
+      description: Início do período. Os períodos não se sobrepõem nem deixam buracos.
+      data_tests:
+      - not_null
+  - name: activities
+    description: 'Atividades comerciais: ligações, e-mails, WhatsApp e reuniões.'
+    columns:
+    - name: activity_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: lead_id
+      description: Toda atividade tem lead, inclusive as do negócio.
+      data_tests:
+      - not_null
+    - name: deal_id
+      description: Preenchida nas atividades depois da conversão.
+    - name: user_id
+      description: SDR ou closer que fez a atividade.
+      data_tests:
+      - not_null
+    - name: activity_type
+      description: call, email, whatsapp ou meeting. Contagens por tipo no scoring.
+      data_tests:
+      - not_null
+    - name: outcome
+      description: connected ou no_answer, sent ou replied, held ou no_show, conforme o tipo.
+      data_tests:
+      - not_null
+    - name: occurred_at
+      description: Tempo de primeira resposta e contagem até a data do score.
+      data_tests:
+      - not_null
+  - name: sales_targets
+    description: Metas mensais de cada vendedor.
+    columns:
+    - name: user_id
+      description: Vendedor da meta.
+      data_tests:
+      - not_null
+    - name: target_month
+      description: Primeiro dia do mês da meta.
+      data_tests:
+      - not_null
+    - name: kpi
+      description: sqls para SDR; contracts_won e new_revenue para closer.
+      data_tests:
+      - not_null
+    - name: target_value
+      description: Meta. Status verde, amarelo ou vermelho contra o realizado.
+      data_tests:
+      - not_null
+- name: raw_billing
+  schema: raw_billing
+  description: Cobrança B2B
+  tables:
+  - name: b2b_products
+    description: Os três planos mensais B2B. Cada plano é uma caixa fixa.
+    columns:
+    - name: product_id
+      description: Chave. Itens de contrato apontam para ela.
+      data_tests:
+      - not_null
+    - name: product_code
+      description: B2B-ESS, B2B-VIT ou B2B-PRE. Código comum com o ERP (K9).
+      data_tests:
+      - not_null
+    - name: product_name
+      description: 'Essencial, Vitrine ou Premium: rótulo do plano.'
+      data_tests:
+      - not_null
+    - name: list_monthly_price
+      description: R$ 1.500, R$ 2.500 ou R$ 4.000. A mensalidade do item nunca passa dela.
+      data_tests:
+      - not_null
+  - name: contracts
+    description: Contratos B2B. Os legados, migrados antes do CRM, não têm deal_id.
+    columns:
+    - name: contract_id
+      description: Chave. Itens e faturas apontam para ela.
+      data_tests:
+      - not_null
+    - name: deal_id
+      description: Negócio que gerou o contrato (K3). Vazio nos legados.
+    - name: cnpj
+      description: Liga o contrato à conta (K4). É o único caminho dos legados até o CRM.
+      data_tests:
+      - not_null
+    - name: signed_on
+      description: 'Data de fechamento: Receita Nova B2B, CAC e comissão. Igual ao dia do ganho do negócio.'
+      data_tests:
+      - not_null
+    - name: start_month
+      description: Primeiro mês de competência.
+      data_tests:
+      - not_null
+    - name: term_months
+      description: Prazo de 6 a 12 meses. Define os meses do fct_contract_months.
+      data_tests:
+      - not_null
+    - name: discount_pct
+      description: Desconto do contrato. Bate com o negócio.
+      data_tests:
+      - not_null
+    - name: total_value
+      description: Valor total do contrato = Receita Nova B2B. Igual à soma das mensalidades × prazo.
+      data_tests:
+      - not_null
+    - name: canceled_on
+      description: Cancelamento antecipado (B18). Nenhuma fatura depois do mês do cancelamento.
+  - name: contract_items
+    description: Planos de cada contrato. Redes com mais de uma loja recebem mais de uma caixa por mês.
+    columns:
+    - name: contract_id
+      description: Contrato do item.
+      data_tests:
+      - not_null
+    - name: line_number
+      description: Fecha o grão com contract_id.
+      data_tests:
+      - not_null
+    - name: product_id
+      description: 'Plano do item: receita e CMV por plano.'
+      data_tests:
+      - not_null
+    - name: quantity
+      description: Caixas por mês.
+      data_tests:
+      - not_null
+    - name: monthly_amount
+      description: Mensalidade do item, já com desconto. Base do fct_contract_months.
+      data_tests:
+      - not_null
+  - name: invoices
+    description: 'Faturas mensais dos contratos ativos. Não há inadimplência: toda fatura é paga.'
+    columns:
+    - name: invoice_id
+      description: Chave. Vira NF-000456 no frete da caixa (K2).
+      data_tests:
+      - not_null
+    - name: contract_id
+      description: Contrato faturado. (contract_id, competence_month) é único.
+      data_tests:
+      - not_null
+    - name: competence_month
+      description: Mensalidade do mês na Receita Mensal.
+      data_tests:
+      - not_null
+    - name: amount
+      description: Bate com a soma das mensalidades dos itens no mês.
+      data_tests:
+      - not_null
+- name: raw_ads
+  schema: raw_ads
+  description: Plataformas de mídia e cadastro de campanhas
+  tables:
+  - name: campaigns
+    description: Cadastro de campanhas do marketing, mantido numa planilha. O nome da campanha é o valor da UTM e o nome nas plataformas.
+    columns:
+    - name: campaign_name
+      description: Chave. Pedidos e leads (K5, K6) e as plataformas apontam para ela.
+      data_tests:
+      - not_null
+    - name: channel
+      description: Canal digitado à mão. Vira o canal do dim_channel pela seed de-para.
+      data_tests:
+      - not_null
+    - name: business_line
+      description: 'b2c ou b2b: separa CAC e ROAS por negócio.'
+      data_tests:
+      - not_null
+    - name: start_date
+      description: Nenhum gasto antes do início.
+      data_tests:
+      - not_null
+    - name: end_date
+      description: Nenhum gasto depois do fim. Vazia nas campanhas sempre ativas.
+  - name: meta_ads_daily
+    description: 'Relatório diário do Meta Ads, por campanha. Duas contas: Brasil em BRL e internacional em USD.'
+    columns:
+    - name: date_start
+      description: Dia do gasto.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha do gasto.
+      data_tests:
+      - not_null
+    - name: account_currency
+      description: BRL ou USD. Gasto em USD converte pela PTAX de venda (K7).
+      data_tests:
+      - not_null
+    - name: spend
+      description: Investimento na moeda da conta.
+      data_tests:
+      - not_null
+  - name: google_ads_daily
+    description: Relatório diário do Google Ads (Search, Shopping e Search B2B), por campanha.
+    columns:
+    - name: segments_date
+      description: Dia do gasto.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha do gasto.
+      data_tests:
+      - not_null
+    - name: customer_currency_code
+      description: BRL ou USD (K7).
+      data_tests:
+      - not_null
+    - name: metrics_cost_micros
+      description: 'Custo em micros da moeda: dividir por 1.000.000.'
+      data_tests:
+      - not_null
+  - name: tiktok_ads_daily
+    description: Relatório diário do TikTok Ads, por campanha. Conta em BRL.
+    columns:
+    - name: stat_time_day
+      description: Meia-noite do dia, como a API entrega.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha do gasto.
+      data_tests:
+      - not_null
+    - name: spend
+      description: Investimento em BRL.
+      data_tests:
+      - not_null
+  - name: linkedin_ads_daily
+    description: Relatório diário do LinkedIn Ads (B2B), por campanha. Conta faturada em USD.
+    columns:
+    - name: date_range_start
+      description: Dia do gasto.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha do gasto.
+      data_tests:
+      - not_null
+    - name: cost_in_usd
+      description: 'Investimento em USD: converte pela PTAX de venda (K7).'
+      data_tests:
+      - not_null
+  - name: influencer_payments
+    description: Pagamentos a influenciadores, lançados pelo marketing. O gasto cai no dia do pagamento.
+    columns:
+    - name: payment_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha do influenciador.
+      data_tests:
+      - not_null
+    - name: paid_on
+      description: Dia do gasto.
+      data_tests:
+      - not_null
+    - name: amount_brl
+      description: Valor pago.
+      data_tests:
+      - not_null
+  - name: affiliate_commissions
+    description: 'Relatório da rede de afiliados: uma linha por venda atribuída, com a comissão de ~12%.'
+    columns:
+    - name: commission_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: order_id
+      description: Pedido atribuído ao afiliado (K11).
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: Campanha de afiliados.
+      data_tests:
+      - not_null
+    - name: sale_date
+      description: Dia do gasto. Igual ao dia do pedido.
+      data_tests:
+      - not_null
+    - name: sale_amount_brl
+      description: Base da comissão. Bate com o pedido.
+      data_tests:
+      - not_null
+    - name: commission_brl
+      description: Custo do canal afiliados.
+      data_tests:
+      - not_null
+    - name: status
+      description: approved ou reversed. reversed só em pedido estornado.
+      data_tests:
+      - not_null
+  - name: trade_show_costs
+    description: Custos de feiras do setor (B2B). Os leads da feira entram no CRM com a campanha da feira.
+    columns:
+    - name: event_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: campaign_name
+      description: 'Campanha da feira: liga custo e leads.'
+      data_tests:
+      - not_null
+    - name: event_date
+      description: Dia do gasto.
+      data_tests:
+      - not_null
+    - name: cost_brl
+      description: Custo total da feira.
+      data_tests:
+      - not_null
+- name: raw_finance
+  schema: raw_finance
+  description: ERP financeiro
+  tables:
+  - name: payroll_monthly
+    description: Folha mensal por funcionário, de todas as áreas.
+    columns:
+    - name: employee_id
+      description: Matrícula. Liga o time comercial ao CRM (K8).
+      data_tests:
+      - not_null
+    - name: payroll_month
+      description: Mês da folha.
+      data_tests:
+      - not_null
+    - name: area
+      description: commercial, marketing, operations, customer_service, technology, finance_admin ou executive. Separa time comercial e demais áreas na DRE.
+      data_tests:
+      - not_null
+    - name: job_title
+      description: Cargo. No time comercial, bate com o papel no CRM.
+      data_tests:
+      - not_null
+    - name: base_salary
+      description: Salário base.
+      data_tests:
+      - not_null
+    - name: commission
+      description: Comissão do mês. Reconcilia com os contratos assinados (K8).
+      data_tests:
+      - not_null
+    - name: employer_charges
+      description: Encargos (~75% do salário, B19).
+      data_tests:
+      - not_null
+  - name: budget_monthly
+    description: Orçamento e metas por KPI, canal e mês, aprovados pela diretoria.
+    columns:
+    - name: budget_month
+      description: Mês da meta.
+      data_tests:
+      - not_null
+    - name: kpi
+      description: KPI da meta (Receita Nova, CAC, ROAS, contratos…). accepted_values.
+      data_tests:
+      - not_null
+    - name: business_line
+      description: b2c, b2b ou total.
+      data_tests:
+      - not_null
+    - name: channel
+      description: Código limpo do canal ou all. Bate com o canal mapeado de campanhas e origens (K10).
+      data_tests:
+      - not_null
+    - name: target_value
+      description: Meta. Status contra o realizado e a previsão.
+      data_tests:
+      - not_null
+  - name: product_costs
+    description: Custo unitário de cada produto por mês (CMV), para B2C e B2B.
+    columns:
+    - name: product_code
+      description: SKU B2C ou código do plano B2B (K9).
+      data_tests:
+      - not_null
+    - name: cost_month
+      description: 'Mês do custo: o item vendido usa o custo do mês da venda.'
+      data_tests:
+      - not_null
+    - name: unit_cost_brl
+      description: CMV por unidade, ou por caixa no B2B.
+      data_tests:
+      - not_null
+- name: raw_fx
+  schema: raw_fx
+  description: Banco Central (dado real)
+  tables:
+  - name: ptax_daily
+    description: PTAX de fechamento de USD e EUR por dia útil.
+    columns:
+    - name: quote_date
+      description: Dia da cotação.
+      data_tests:
+      - not_null
+    - name: currency
+      description: USD ou EUR.
+      data_tests:
+      - not_null
+    - name: buy_rate
+      description: 'Converte a receita em moeda estrangeira: a empresa vende a moeda que recebe.'
+      data_tests:
+      - not_null
+    - name: sell_rate
+      description: 'Converte a mídia paga em USD: a empresa compra a moeda que paga.'
+      data_tests:
+      - not_null

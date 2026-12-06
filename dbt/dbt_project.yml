@@ -1,0 +1,25 @@
+name: lattafa_analytics
+version: "1.0.0"
+config-version: 2
+profile: lattafa
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+seeds:
+  lattafa_analytics:
+    +schema: ref
+    uf_regiao: {+column_types: {uf: char(2), regiao: text}}
+    uf_depara: {+column_types: {uf: char(2)}}
+    aliquotas: {+column_types: {vigencia_inicio: date, aliquota: "numeric(5,4)"}}
+    datas_sazonais: {+column_types: {data: date, efeito_demanda: "numeric(4,2)"}}
+
+models:
+  lattafa_analytics:
+    staging: {+schema: staging, +materialized: view}
+    intermediate: {+schema: intermediate, +materialized: view}
+    marts: {+schema: marts, +materialized: table}

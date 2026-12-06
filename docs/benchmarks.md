@@ -204,3 +204,7 @@ form), which only adds latency to the one-off load. Credentials live only in `.e
 transaction per table (truncate + copy, so a reload never duplicates). Every table matched its file row count; the
 database holds 83.0 MB of the 500 MB. Each load is logged in `meta.load_runs` with rows, seconds and file sha256.
 The full load takes about 7 minutes (round trips to a remote region).
+
+## Step 1.3 (dbt project)
+
+dbt Core 1.12.8 + dbt-postgres 1.11.0, packages dbt_utils 1.3.0 and dbt_expectations 0.10.4, profile read from the environment (`make dbt-debug`, `dbt-deps`, `dbt-seed`, `dbt-test`). Seeds (ref schema) come from the generator (`scripts/make_seeds.py`): UF to region, UF and channel de-para, seasonal dates, tax rate. `dbt/models/sources.yml` is generated from the contract (`scripts/make_sources.py`): 31 tables, descriptions and not_null; 165 source tests pass on the raw load.

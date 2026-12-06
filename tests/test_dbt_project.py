@@ -1,0 +1,37 @@
+"""Tests of the dbt project files (step 1.3). They need no database."""
+
+import csv
+import subprocess
+import sys
+
+import yaml
+
+from generator.geo import STATES
+from loader import ddl
+from loader.db import ROOT
+
+DBT = ROOT / "dbt"
+
+
+def test_seeds_follow_the_generator():
+    rows = list(csv.DictReader(open(DBT / "seeds" / "uf_regiao.csv", encoding="utf-8")))
+    assert {r["uf"]: r["regiao"] for r in rows} == {uf: r for uf, (_, r) in STATES.items()}
+    depara = {r["valor"]: r["uf"] for r in csv.DictReader(open(DBT / "seeds" / "uf_depara.csv", encoding="utf-8"))}
+    assert depara["são paulo"] == "SP" and depara["sp"] == "SP"
+
+
+def test_seeds_are_current():
+    before = {p.name: p.read_bytes() for p in (DBT / "seeds").glob("*.csv")}
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_seeds.py")], check=True)
+    assert before == {p.name: p.read_bytes() for p in (DBT / "seeds").glob("*.csv")}
+
+
+def test_sources_cover_every_contract_table_and_column():
+    doc = yaml.safe_load(open(DBT / "models" / "sources.yml", encoding="utf-8"))
+    got = {f"{s['name']}.{t['name']}": [c["name"] for c in t["columns"]] for s in doc["sources"] for t in s["tables"]}
+    assert got == {name: [c for c, _ in cols] for name, cols in ddl.tables().items()}
+
+
+def test_profile_reads_credentials_from_the_environment():
+    text = (DBT / "profiles.yml").read_text(encoding="utf-8")
+    assert "env_var('SUPABASE_DB_PASSWORD')" in text and "supabase.com" not in text

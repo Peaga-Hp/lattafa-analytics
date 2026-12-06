@@ -1,0 +1,62 @@
+tipo,valor,canal
+canal,affiliate,affiliates
+canal,affiliates,affiliates
+canal,afiliados,affiliates
+canal,facebook,meta_ads
+canal,fb,meta_ads
+canal,feira,trade_shows
+canal,feiras,trade_shows
+canal,google,google_search
+canal,google b2b,google_search_b2b
+canal,google search,google_search
+canal,google shopping,google_shopping
+canal,google_search,google_search
+canal,google_search_b2b,google_search_b2b
+canal,google_shopping,google_shopping
+canal,gs,google_search
+canal,gsh,google_shopping
+canal,inbound,organic_inbound
+canal,indicacao,referral
+canal,indicação,referral
+canal,influencer,influencers
+canal,influencers,influencers
+canal,influenciadores,influencers
+canal,li,linkedin_ads
+canal,linkedin,linkedin_ads
+canal,linkedin ads,linkedin_ads
+canal,linkedin_ads,linkedin_ads
+canal,meta,meta_ads
+canal,meta ads,meta_ads
+canal,meta_ads,meta_ads
+canal,organic_inbound,organic_inbound
+canal,organico,organic_inbound
+canal,orgânico,organic_inbound
+canal,outbound,outbound_sdr
+canal,outbound_sdr,outbound_sdr
+canal,rede de afiliados,affiliates
+canal,referral,referral
+canal,sdr outbound,outbound_sdr
+canal,shopping,google_shopping
+canal,tik tok,tiktok_ads
+canal,tiktok,tiktok_ads
+canal,tiktok_ads,tiktok_ads
+canal,trade show,trade_shows
+canal,trade_shows,trade_shows
+canal,tt ads,tiktok_ads
+utm_source,affiliate,affiliate
+utm_source,afiliado,affiliate
+utm_source,afiliados,affiliate
+utm_source,email_marketing,newsletter
+utm_source,facebook,meta
+utm_source,fb,meta
+utm_source,google,google
+utm_source,google_ads,google
+utm_source,influencer,influencer
+utm_source,influencer_id,influencer
+utm_source,influenciador,influencer
+utm_source,meta,meta
+utm_source,newsletter,newsletter
+utm_source,tik_tok,tiktok
+utm_source,tiktok,tiktok
+utm_source,whatsapp,whatsapp
+utm_source,wpp,whatsapp

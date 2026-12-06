@@ -54,3 +54,15 @@ db-check:
 
 load:
 	$(VENV_PY) -m loader.load
+
+dbt-debug:
+	$(VENV_PY) scripts/dbt.py debug
+
+dbt-deps:
+	$(VENV_PY) scripts/dbt.py deps
+
+dbt-seed:
+	$(VENV_PY) scripts/dbt.py seed
+
+dbt-test:
+	$(VENV_PY) scripts/dbt.py test

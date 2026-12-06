@@ -1,0 +1,15 @@
+# Credentials come from the environment (.env loaded by `make dbt-*`). Nothing secret lives here.
+lattafa:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('SUPABASE_DB_HOST') }}"
+      port: "{{ env_var('SUPABASE_DB_PORT', '5432') | as_number }}"
+      dbname: "{{ env_var('SUPABASE_DB_NAME', 'postgres') }}"
+      user: "{{ env_var('SUPABASE_DB_USER') }}"
+      password: "{{ env_var('SUPABASE_DB_PASSWORD') }}"
+      schema: public
+      sslmode: "{{ env_var('SUPABASE_DB_SSLMODE', 'require') }}"
+      threads: 4
+      connect_timeout: 15
