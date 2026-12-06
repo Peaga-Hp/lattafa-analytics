@@ -12,7 +12,7 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-core check contract clean
+.PHONY: help setup setup-core check contract test clean
 
 help:
 	@echo Lattafa Analytics - commands
@@ -20,6 +20,7 @@ help:
 	@echo make setup-core .. generator, loader, dbt and tests only (used by CI)
 	@echo make check ....... check Python, packages, the generator config and the data contract
 	@echo make contract .... render docs/data_contract.md from generator/contract.yaml and check it
+	@echo make test ........ run the tests (generator at sample scale)
 	@echo make clean ....... remove .venv and caches
 
 setup: setup-core
@@ -37,6 +38,9 @@ check:
 contract:
 	$(VENV_PY) scripts/contract.py render
 	$(VENV_PY) scripts/contract.py check
+
+test:
+	$(VENV_PY) -m pytest -q tests
 
 clean:
 	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('.venv', '.pytest_cache')]"

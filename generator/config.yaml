@@ -22,6 +22,9 @@ volumes:                        # yearly targets at scale 1.0
   leads: 45000
   deals: 6000
   b2b_new_contracts: 1250       # premise range 1,000-1,500
+  b2c_new_customers: 65000      # first purchase inside the period (CAC check in docs/benchmarks.md)
+  b2c_prior_customers: 20000    # customers from before the period who buy again (calibrate: 0.6)
+  b2b_legacy_contracts: 800     # portfolio signed before the period, one account each (Via Sacra 0.7)
 
 # ---------------------------------------------------------------- B2C catalog
 b2c:
@@ -119,15 +122,21 @@ b2c:
   # B9: monthly demand weights; the generator renormalizes them to mean 1.0.
   seasonality_monthly: {dec: 1.80, jan: 0.75, feb: 0.75, mar: 1.10, apr: 0.90, may: 1.35,
                         jun: 1.25, jul: 0.90, aug: 1.15, sep: 0.90, oct: 0.95, nov: 1.70}
-  strong_dates:                 # daily peak inside the month, with a run-up window
-    - {name: christmas,         date: 2025-12-25, run_up_days: 14}
-    - {name: womens_day,        date: 2026-03-08, run_up_days: 5}
-    - {name: consumer_day,      date: 2026-03-15, run_up_days: 2}
-    - {name: mothers_day,       date: 2026-05-10, run_up_days: 10}
-    - {name: valentines_day_br, date: 2026-06-12, run_up_days: 7}
-    - {name: fathers_day,       date: 2026-08-09, run_up_days: 10}
-    - {name: black_friday,      date: 2026-11-27, run_up_days: 3}
-    - {name: cyber_monday,      date: 2026-11-30, run_up_days: 0}
+  # Daily shape inside each month (calibrate: 0.6). The month total always follows
+  # seasonality_monthly; these factors only move demand between the days of a month.
+  weekday_weights: {mon: 1.10, tue: 1.08, wed: 1.04, thu: 1.00, fri: 0.95, sat: 0.85, sun: 0.98}
+  holiday_factor: 0.85          # national holidays (holidays lib) sell less
+  strong_dates:                 # peak = date - lead_days (gifts must arrive in time); the run-up
+                                # ramps from 1.0 to lift, then demand falls back to 1.0 by the date
+    - {name: christmas,         date: 2025-12-25, run_up_days: 14, lead_days: 6, lift: 1.8}
+    - {name: womens_day,        date: 2026-03-08, run_up_days: 5,  lead_days: 2, lift: 1.4}
+    - {name: consumer_day,      date: 2026-03-15, run_up_days: 2,  lead_days: 0, lift: 1.6}
+    - {name: mothers_day,       date: 2026-05-10, run_up_days: 10, lead_days: 4, lift: 1.8}
+    - {name: valentines_day_br, date: 2026-06-12, run_up_days: 7,  lead_days: 3, lift: 1.6}
+    - {name: fathers_day,       date: 2026-08-09, run_up_days: 10, lead_days: 4, lift: 1.6}
+    - {name: black_friday,      date: 2026-11-27, run_up_days: 3,  lead_days: 0, lift: 3.5}
+    - {name: cyber_monday,      date: 2026-11-30, run_up_days: 0,  lead_days: 0, lift: 2.0}
+  prior_customers_since: 2023-01-01   # signup window of the customers from before the period
 
 # ---------------------------------------------------------------- B2B
 b2b:
@@ -150,6 +159,9 @@ b2b:
     - {type: revenda,       share: 0.50}
     - {type: perfumaria,    share: 0.35}
     - {type: concept_store, share: 0.15}
+  store_count_weights: {1: 0.75, 2: 0.15, 3: 0.07, 4: 0.02, 5: 0.01}   # stores per lead (calibrate: 0.7)
+  box_cost_pct_of_fee: 0.30     # COGS of a monthly box over its list fee (calibrate: 0.7)
+  legacy_signed_since: 2024-12-01   # legacy contracts last up to 12 months, so they start after this
 
 # ---------------------------------------------------------------- Team
 team:
@@ -159,6 +171,10 @@ team:
     closer: {base: 6000, commission_pct_of_contract: 0.04}
     sales_manager: {base: 14000}
   payroll_burden: 0.75          # B19: CLT charges on top of salary
+  hired_since: 2022-06-01       # earliest hire of the current commercial team
+  turnover:                     # one SDR and one closer leave; the replacement starts on the 1st of the next month
+    - {role: sdr,    leaves_on: 2026-04-17}
+    - {role: closer, leaves_on: 2026-08-14}
   other_areas: [marketing, operations, customer_service, technology, finance_admin, executive]   # headcount and salaries: 0.8
 
 # ---------------------------------------------------------------- Finance
@@ -167,6 +183,10 @@ finance:
   cogs_pct_of_net_revenue: 0.35 # B11: ~65% gross margin; per-SKU spread in 0.8
   shipping_cost_brl:            # B12: per B2C order, paid by the company above the free-shipping threshold
     {SE: 18, S: 22, CO: 26, NE: 30, N: 38, international: 110}
+  unit_cost_pct_of_list:        # unit COGS over list price; ~35% of net revenue after discounts and tax (B11; calibrate: 0.8)
+    {edp: 0.21, premium: 0.24, body: 0.20, kit: 0.22, decant: 0.30}
+  unit_cost_sku_spread: 0.10    # each SKU sits up to +-10% around its category
+  monthly_cost_drift: 0.004     # import cost creeps up ~5% a year
 
 # ---------------------------------------------------------------- Marketing
 marketing:
@@ -188,3 +208,35 @@ marketing:
     google_search_b2b: {business: b2b, budget_share: 0.45}
     linkedin_ads:      {business: b2b, budget_share: 0.35}
     trade_shows:       {business: b2b, budget_share: 0.20}  # spend lands on event dates
+  campaign_plan:                # campaign registry (raw_ads.campaigns); the name is the UTM value
+    always_on:                  # the whole period; intl_* campaigns are billed in USD
+      meta_ads:          [prospecting, retargeting, intl_us, intl_eu]
+      google_search:     [brand, generic, intl]
+      google_shopping:   [catalog, intl]
+      tiktok_ads:        [always_on]
+      affiliates:        [network]
+      google_search_b2b: [revenda, perfumaria]
+      linkedin_ads:      [lojistas]
+    always_on_since: 2025-01-01
+    seasonal_channels: [meta_ads, google_search, tiktok_ads]   # one campaign per strong date
+    launch_channels:   [meta_ads, tiktok_ads, influencers]     # 7 days before the launch to week 6
+    influencers_monthly: true                                  # one creator campaign per month
+    b2b_seasonal:                                              # retailers stock up for Christmas
+      - {theme: estoque_natal, channels: [google_search_b2b, linkedin_ads], start: 2026-09-01, end: 2026-10-31}
+    usd_billed_channels: [linkedin_ads]
+  trade_shows:                  # fictional B2B events; spend and leads land on the event days (calibrate: 0.8)
+    - {theme: feira_varejo_beleza_sp,    start: 2026-03-24, days: 3}
+    - {theme: feira_perfumaria_nordeste, start: 2026-05-19, days: 2}
+    - {theme: feira_franquias_rj,        start: 2026-06-23, days: 3}
+    - {theme: feira_beleza_sul,          start: 2026-08-18, days: 2}
+    - {theme: feira_varejo_centro_oeste, start: 2026-09-15, days: 2}
+    - {theme: feira_presentes_natal_sp,  start: 2026-10-06, days: 3}
+
+# ---------------------------------------------------------------- Geography
+geography:
+  # Share of Brazilian customers and B2B leads by state: rough population x income.
+  # Justification, not a single public source (calibrate: 0.6). The generator normalizes the sum.
+  br_state_weights: {SP: 0.300, RJ: 0.105, MG: 0.100, PR: 0.062, RS: 0.060, BA: 0.048, SC: 0.045,
+                     PE: 0.032, GO: 0.030, DF: 0.028, CE: 0.028, PA: 0.022, ES: 0.019, MT: 0.016,
+                     MA: 0.014, MS: 0.013, AM: 0.013, RN: 0.011, PB: 0.011, AL: 0.009, PI: 0.008,
+                     SE: 0.007, RO: 0.006, TO: 0.005, AC: 0.002, AP: 0.002, RR: 0.002}
