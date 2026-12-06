@@ -45,6 +45,7 @@ You need Python 3.13, Git and GNU Make. On Windows, install Make with `winget in
 make setup   # creates .venv and installs the pinned dependencies
 make check   # checks Python, packages, the generator config and the data contract
 make contract  # renders docs/data_contract.md from generator/contract.yaml
+make test      # runs the generator tests at sample scale
 ```
 
 The project runs at zero cost on Supabase Free, GitHub Actions and GitHub Pages.

@@ -47,6 +47,7 @@ Requisitos: Python 3.13, Git e GNU Make. No Windows, o Make se instala com `wing
 make setup   # cria o .venv e instala as dependências fixadas
 make check   # confere o Python, os pacotes, o config do gerador e o contrato de dados
 make contract  # refaz docs/data_contract.md a partir de generator/contract.yaml
+make test      # roda os testes do gerador em escala de amostra
 ```
 
 O projeto custa R$ 0: usa o Supabase Free, o GitHub Actions e o GitHub Pages.
