@@ -175,3 +175,13 @@ Decisões da 0.9 (para revisão):
 Quatro choques entram na geração (`generator/shocks.py`, config `shocks`): falha de pagamento (2 dias), campanha viral (5 dias), falta de um carro-chefe (14 dias) e queda de qualidade de uma fonte de leads (30 dias). O gabarito, com datas e efeitos, está em `docs/shocks.md` e só é revelado no README. `tests/test_shocks.py` confere que cada choque aparece nas séries e que nenhuma coluna os marca.
 
 Os choques são pequenos no total do ano, então os KPIs das etapas anteriores ficam nas mesmas faixas (aprovação de cartão, funil B2B, ROAS, CAC e CMV). Os pedidos totais do ano não mudam; a campanha viral só move pedidos entre os dias, e a falta do carro-chefe move unidades para outros SKUs.
+
+## Calibration of step 0.11 (export dirt)
+
+The dirt is applied to a copy, only when the raw files are written (step 0.12); every KPI is measured on the clean data.
+Rates are in `dirt` of `generator/config.yaml`: states written in other ways 12%, money as text 40%, UTC times 30%,
+duplicate payments 0.5%, test customers 0.3%, CNPJ with punctuation 40%, e-mail and name case/spaces 15%, channel
+spellings 30%. They are a design choice (no public benchmark), set so that each dirt is frequent enough to be noticed in a
+profile and rare enough that the clean rows remain the majority.
+`generator.dirt.clean_reference` is the answer key of the cleaning. Not restorable by design: the case of a name (only
+spaces are fixed; compare in lower case).

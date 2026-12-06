@@ -303,3 +303,38 @@ shocks:
   - {id: S2, kind: viral_campaign,   start: 2026-04-20, days: 5,  demand_multiplier: [3.0, 2.4, 1.8, 1.4, 1.2]}
   - {id: S3, kind: stockout,         start: 2026-07-06, days: 14, sku: LTF-EDP-001}
   - {id: S4, kind: lead_quality_drop, start: 2026-04-27, days: 30, origin: linkedin_ads, lead_to_mql_factor: 0.30}
+
+# ---------------------------------------------------------------- Dirt (0.11)
+# Cosmetic dirt of the exports, applied only when the raw files are written (step 0.12), on a copy:
+# every KPI is measured on the clean data. `rate` is the share of rows (or of customers) touched.
+# Dirt 7 (PED- prefix in the freight reference) and 8 (micros in Google Ads) are in the data from the start.
+dirt:
+  1: {enabled: true, rate: 0.12}             # state spelled in several ways
+  2: {enabled: true, rate: 0.40}             # money as text "R$ 1.234,56" (the rest is plain text "1234.56")
+  3: {enabled: true, rate: 0.30}             # share of timestamps exported in UTC (the rest in Brasília, no zone)
+  4: {enabled: true, rate: 0.005}            # payments sent twice by the export
+  5: {enabled: true, rate: 0.003}            # test customers (and their orders of R$ 0,01), over the customers
+  6: {enabled: true, rate: 0.40}             # CNPJ with punctuation
+  9: {enabled: true, rate: 0.15}             # e-mail and name with mixed case and spaces
+  10: {enabled: true, rate: 0.30}            # channel written in a divergent way
+  channel_aliases:                           # clean code -> spellings found in the exports
+    meta_ads: [facebook, FB, Meta Ads, meta]
+    google_search: [Google Search, google, GS]
+    google_shopping: [Google Shopping, shopping, GSH]
+    tiktok_ads: [TikTok, tik tok, TT Ads]
+    influencers: [Influencers, influencer, Influenciadores]
+    affiliates: [Afiliados, affiliate, Rede de afiliados]
+    google_search_b2b: [Google B2B, google b2b]
+    linkedin_ads: [LinkedIn, Linkedin Ads, LI]
+    trade_shows: [Feiras, feira, Trade show]
+    outbound_sdr: [Outbound, SDR outbound]
+    referral: [Indicação, indicacao, Referral]
+    organic_inbound: [Orgânico, organico, Inbound]
+  utm_aliases:                               # clean utm_source -> spellings
+    meta: [facebook, FB, Meta]
+    google: [Google, google_ads]
+    tiktok: [TikTok, tik_tok]
+    influencer: [Influenciador, influencer_id]
+    affiliate: [Afiliado, afiliados]
+    newsletter: [Newsletter, email_marketing]
+    whatsapp: [WhatsApp, wpp]
