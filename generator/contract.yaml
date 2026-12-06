@@ -1,0 +1,601 @@
+# Lattafa Analytics: data contract of the raw sources (step 0.4, 2026-12-06).
+#
+# FICTIONAL PROJECT. Every table, column and volume below describes invented
+# source systems of a fictional Lattafa. Nothing here comes from Lattafa Perfumes.
+#
+# Single source of truth for what each simulated source system delivers:
+#   - the generator (0.5 to 0.11) writes exactly these tables and columns;
+#   - the loader (1.2) builds the raw DDL from them;
+#   - dbt sources (1.3) take their descriptions and relationship tests from here.
+# docs/data_contract.md is rendered from this file. Do not edit the .md by hand:
+#   make contract        (render + check)
+#
+# Column fields:
+#   use:  M = feeds a metric, C = cross-table or cross-source key, T = backs a test.
+#         Every column needs at least one: that is the "done" rule of step 0.4.
+#   nullable: true when the column may be empty (default: never empty).
+#   dirt: number of the cosmetic dirt (Via Sacra 0.11) that lands in the column.
+#   ref:  schema.table.column this column points to (becomes a relationships test).
+#   why:  what the column is for, in Portuguese (rendered into the doc).
+
+version: 1
+
+conventions:
+  - "A camada `raw` não tem constraints: a chave de cada tabela é testada no staging, porque parte das sujeiras (duplicatas, por exemplo) precisa chegar ao banco."
+  - "Cada sistema usa os próprios nomes de coluna, como na vida real (Meta `date_start`, Google `segments_date`, TikTok `stat_time_day`). O staging unifica."
+  - "Datas e horas em `timestamptz`, exceto onde a sujeira exige texto. Valores em `numeric`, na moeda da própria linha, exceto onde a coluna diz a moeda."
+  - "Moedas em ISO 4217 (`BRL`, `USD`, `EUR`). País em ISO 3166 alfa-2. UF com 2 letras depois da limpeza."
+  - "Nenhum dado pessoal real e nenhum documento de pessoa física: clientes não têm CPF, telefone nem endereço completo. CNPJs são inventados, com dígitos verificadores válidos."
+
+dirt:
+  1: {label: "UF escrita de vários jeitos: \"SP\", \"sp\", \" São Paulo \"", fix: "seed de-para de UF", test: "accepted_values"}
+  2: {label: "Valor em texto: \"R$ 1.234,56\"", fix: "macro de parse de moeda", test: "valor ≥ 0 e reconciliação"}
+  3: {label: "Fusos misturados (UTC e Brasília sem fuso)", fix: "padronizar em America/Sao_Paulo", test: "faixa de datas"}
+  4: {label: "Linha duplicada por reenvio de exportação", fix: "dedupe pela chave, fica o último registro", test: "unique"}
+  5: {label: "Pedidos de teste (e-mail @teste, valor 0,01)", fix: "filtrar pedidos de teste", test: "nenhum pedido de teste nos marts"}
+  6: {label: "CNPJ com e sem pontuação", fix: "manter só os dígitos", test: "relationships contrato ↔ conta"}
+  7: {label: "Pedido no frete como PED-000123", fix: "extrair o número do pedido", test: "relationships frete ↔ pedido"}
+  8: {label: "Custo do Google Ads em micros", fix: "dividir por 1.000.000", test: "soma reconciliada"}
+  9: {label: "E-mail e nome com caixa e espaços misturados", fix: "lower e trim", test: "unique no e-mail"}
+  10: {label: "Canal com nomes divergentes: \"facebook\", \"FB\", \"meta\"", fix: "seed de-para de canais", test: "accepted_values"}
+
+sources:
+  # ------------------------------------------------------------------ e-commerce
+  raw_shop:
+    system: Plataforma do e-commerce
+    tables:
+      customers:
+        description: "Clientes cadastrados na loja, no Brasil e no exterior."
+        grain: um cliente
+        key: [customer_id]
+        rows: 85000
+        rows_note: "≈65 mil novos no período, mais clientes anteriores que voltam a comprar"
+        table_dirt: [5]
+        columns:
+          - {name: customer_id, type: integer, use: [C, T], why: "Chave. Pedidos apontam para ela."}
+          - {name: email, type: text, use: [T], dirt: 9, why: "Único depois de lower e trim. O domínio @teste marca os clientes de teste (sujeira 5)."}
+          - {name: full_name, type: text, use: [T], dirt: 9, why: "Entra só no gabarito da limpeza: nome padronizado bate com a contagem do gerador."}
+          - {name: created_at, type: timestamptz, use: [T], why: "Cadastro antes ou no dia do primeiro pedido."}
+          - {name: country_code, type: char(2), use: [M], why: "dim_geography e participação do exterior (~10% dos pedidos)."}
+          - {name: state, type: text, nullable: true, use: [M, T], dirt: 1, why: "UF no Brasil, vazia no exterior. Mapa por UF; via seed UF → região, explica o custo de frete e bate com o destino do frete."}
+
+      products:
+        description: "Catálogo B2C de 40 SKUs, com nomes e preços de referência públicos (docs/catalog_audit.md)."
+        grain: um SKU
+        key: [product_id]
+        rows: 40
+        exact: true
+        columns:
+          - {name: product_id, type: integer, use: [C, T], why: "Chave. Itens de pedido apontam para ela."}
+          - {name: sku, type: text, use: [C, T], why: "Código comum com o ERP (K9). Único."}
+          - {name: product_name, type: text, use: [M], why: "Rótulo do produto nas métricas por SKU."}
+          - {name: category, type: text, use: [M, T], why: "edp, premium, body, kit ou decant. Mix por categoria; accepted_values."}
+          - {name: list_price_brl, type: "numeric(10,2)", use: [T], why: "Preço cheio no cartão. Nos pedidos em BRL, o preço do item nunca passa dele."}
+          - {name: launched_on, type: date, use: [M, T], why: "Curva de lançamento (Yara Elixir, Asad Elixir). Nenhuma venda antes dessa data."}
+
+      orders:
+        description: "Pedidos feitos no site, pagos ou não. Pedido sem pagamento aprovado termina cancelado."
+        grain: um pedido
+        key: [order_id]
+        rows: 125000
+        rows_note: "config volumes.b2c_orders, mais ~0,1% de pedidos de teste"
+        table_dirt: [5]
+        notes:
+          - "Total = itens − desconto do cupom − desconto do Pix + frete cobrado. Os descontos ficam no pedido; o rateio por item é feito no dbt, com teste de soma."
+          - "Fuso (sujeira 3): parte das linhas chega em ISO 8601 com `Z` (UTC) e parte sem fuso (hora de Brasília). O staging converte tudo para America/Sao_Paulo."
+        columns:
+          - {name: order_id, type: integer, use: [C, T], why: "Chave. Vira PED-000123 no frete (K1) e aparece nas comissões de afiliados (K11)."}
+          - {name: customer_id, type: integer, use: [C], ref: raw_shop.customers.customer_id, why: "Cliente do pedido: primeira compra, recompra, coortes e LTV."}
+          - {name: created_at, type: text, use: [M, T], dirt: 3, why: "Data da venda: Receita Nova B2C, série diária do forecast e dos alertas."}
+          - {name: status, type: text, use: [M, T], why: "paid, canceled ou refunded. Bate com os pagamentos aprovados e os estornos."}
+          - {name: currency, type: char(3), use: [M, C], why: "BRL, USD ou EUR. Pedido do exterior converte pela PTAX de compra do dia (K7)."}
+          - {name: items_amount, type: "numeric(12,2)", use: [M, T], why: "Soma dos itens. Bate com order_items."}
+          - {name: coupon_discount, type: "numeric(12,2)", use: [M, T], why: "Desconto do cupom. Bate com a regra do cupom."}
+          - {name: payment_discount, type: "numeric(12,2)", use: [M, T], why: "Desconto do Pix (5% a 15%). Zero em cartão e boleto."}
+          - {name: shipping_fee, type: "numeric(12,2)", use: [M, T], why: "Frete cobrado do cliente, linha separada da receita. Zero acima de R$ 200."}
+          - {name: total_amount, type: "numeric(12,2)", use: [T], dirt: 5, why: "Fecha a conta do pedido e bate com o pagamento aprovado. Vale 0,01 nos pedidos de teste."}
+          - {name: coupon_code, type: text, nullable: true, use: [C], ref: raw_shop.coupons.coupon_code, why: "Cupom usado no pedido."}
+          - {name: utm_source, type: text, nullable: true, use: [M, C], dirt: 10, why: "Com utm_medium, define o canal de origem pela seed de-para. Vazia no tráfego direto."}
+          - {name: utm_medium, type: text, nullable: true, use: [M, C], why: "Separa pago, orgânico, e-mail, WhatsApp e indicação na seed de-para."}
+          - {name: utm_campaign, type: text, nullable: true, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do pedido (K5): ROAS e CAC por campanha."}
+
+      order_items:
+        description: "Itens de cada pedido, com o preço praticado na moeda do pedido."
+        grain: item de pedido
+        key: [order_id, line_number]
+        rows: 200000
+        rows_note: "config volumes.b2c_order_items (~1,6 item por pedido)"
+        columns:
+          - {name: order_id, type: integer, use: [C], ref: raw_shop.orders.order_id, why: "Pedido do item."}
+          - {name: line_number, type: smallint, use: [T], why: "Fecha o grão: unique_combination_of_columns com order_id."}
+          - {name: product_id, type: integer, use: [C], ref: raw_shop.products.product_id, why: "Produto vendido: mix, CMV por SKU (via sku, K9) e lançamentos."}
+          - {name: quantity, type: smallint, use: [M], why: "Unidades vendidas."}
+          - {name: unit_price, type: "numeric(12,2)", use: [M], why: "Preço unitário antes dos descontos do pedido. Receita bruta do item."}
+
+      payments:
+        description: "Tentativas de pagamento. Cartão recusado pode ganhar nova tentativa; Pix e boleto não pagos expiram."
+        grain: tentativa de pagamento
+        key: [payment_id]
+        rows: 130000
+        rows_note: "um pouco mais que os pedidos, por causa das novas tentativas e das duplicatas"
+        table_dirt: [4]
+        notes:
+          - "Duplicata (sujeira 4): a exportação reenviada repete a linha inteira com `exported_at` maior. O dedupe fica com a última."
+        columns:
+          - {name: payment_id, type: integer, use: [T], why: "Chave. Única depois do dedupe."}
+          - {name: order_id, type: integer, use: [C], ref: raw_shop.orders.order_id, why: "Pedido pago."}
+          - {name: attempt_number, type: smallint, use: [M, T], why: "Novas tentativas depois da recusa. (order_id, attempt_number) é único."}
+          - {name: method, type: text, use: [M, T], why: "pix, credit_card ou boleto. Mix de pagamento (B4)."}
+          - {name: installments, type: smallint, use: [M, T], why: "1 a 10 no cartão, 1 em Pix e boleto. Parcela mínima de R$ 70."}
+          - {name: amount, type: "numeric(12,2)", use: [T], why: "Bate com o total do pedido na tentativa aprovada."}
+          - {name: status, type: text, use: [M, T], why: "approved, declined ou expired. Taxas de aprovação (B5, B6)."}
+          - {name: created_at, type: timestamptz, use: [M], why: "Dia da tentativa. A série de aprovação mostra o choque de instabilidade no pagamento."}
+          - {name: exported_at, type: timestamptz, use: [T], why: "Ordena as duplicatas: fica a exportação mais recente."}
+
+      refunds:
+        description: "Estornos e chargebacks de pedidos pagos."
+        grain: um estorno
+        key: [refund_id]
+        rows: 4300
+        rows_note: "~3% de reembolsos e ~0,4% de chargebacks (B7)"
+        columns:
+          - {name: refund_id, type: integer, use: [T], why: "Chave."}
+          - {name: order_id, type: integer, use: [C], ref: raw_shop.orders.order_id, why: "Pedido estornado. Pedido com estorno total fica refunded."}
+          - {name: refund_type, type: text, use: [M, T], why: "refund ou chargeback."}
+          - {name: amount, type: "numeric(12,2)", use: [M, T], why: "Valor na moeda do pedido; nunca passa do total. Entra como estorno na Receita Nova B2C."}
+          - {name: refunded_at, type: timestamptz, use: [M], why: "Mês do estorno na visão mensal (Administrativo)."}
+
+      coupons:
+        description: "Cupons de desconto da loja."
+        grain: um cupom
+        key: [coupon_code]
+        rows: 30
+        columns:
+          - {name: coupon_code, type: text, use: [C, T], why: "Chave. Pedidos apontam para ela."}
+          - {name: discount_type, type: text, use: [T], why: "fixed ou percent."}
+          - {name: discount_value, type: "numeric(6,2)", use: [T], why: "R$ 10 ou 5% a 10%. Recalcula o desconto de cada pedido."}
+          - {name: valid_from, type: date, use: [T], why: "Nenhum pedido usa o cupom antes da vigência."}
+          - {name: valid_to, type: date, use: [T], why: "Nenhum pedido usa o cupom depois da vigência."}
+
+  # ------------------------------------------------------------------ logistics
+  raw_logistics:
+    system: Faturas da transportadora
+    tables:
+      freight_charges:
+        description: "Linhas das faturas da transportadora, uma por envio. O envio B2C cita o pedido; a entrega mensal B2B cita a nota fiscal."
+        grain: um envio
+        key: [shipment_id]
+        rows: 134000
+        rows_note: "≈120 mil pedidos B2C enviados + ≈14 mil caixas mensais B2B"
+        notes:
+          - "A transportadora fatura sempre em BRL, inclusive os envios ao exterior."
+        columns:
+          - {name: shipment_id, type: text, use: [T], why: "Código de rastreio. Único."}
+          - {name: reference, type: text, use: [C], dirt: 7, why: "PED-000123 no B2C (K1) ou NF-000456 no B2B (K2). O staging separa o tipo e extrai o número."}
+          - {name: shipped_on, type: date, use: [M], why: "Mês do custo de transporte."}
+          - {name: destination_country, type: char(2), use: [T], why: "Bate com o país do cliente."}
+          - {name: destination_state, type: char(2), nullable: true, use: [M, T], why: "UF limpa. Custo por região; bate com a UF do cliente ou da conta."}
+          - {name: freight_cost_brl, type: "numeric(10,2)", use: [M], why: "Transporte no Lucro Bruto (B12)."}
+
+  # ------------------------------------------------------------------ CRM
+  raw_crm:
+    system: CRM
+    tables:
+      users:
+        description: "Usuários do CRM: SDRs, closers e o gerente comercial."
+        grain: um usuário
+        key: [user_id]
+        rows: 21
+        rows_note: "19 vagas, mais substituições de quem saiu"
+        columns:
+          - {name: user_id, type: integer, use: [C, T], why: "Chave. Leads, negócios, atividades e metas apontam para ela."}
+          - {name: employee_id, type: text, use: [C], why: "Matrícula no ERP: liga o vendedor à folha (K8)."}
+          - {name: full_name, type: text, use: [M], why: "Rótulo do vendedor nas metas e no ranking comercial."}
+          - {name: role, type: text, use: [M, T], why: "sdr, closer ou sales_manager. Bate com o cargo na folha."}
+          - {name: hired_on, type: date, use: [T], why: "Nenhuma atividade ou meta antes da contratação."}
+          - {name: terminated_on, type: date, nullable: true, use: [T], why: "Nenhuma atividade ou meta depois do desligamento."}
+
+      leads:
+        description: "Leads B2B: uma pessoa numa loja. O CRM carimba a data em que o lead vira MQL e SQL; na reunião realizada, o lead vira conta e negócio."
+        grain: um lead
+        key: [lead_id]
+        rows: 45000
+        rows_note: "config volumes.leads"
+        notes:
+          - "Etapas: Lead → MQL → SQL (reunião marcada) → Oportunidade (reunião realizada, nasce o negócio). As datas ficam aqui; o que vem depois fica no negócio."
+        columns:
+          - {name: lead_id, type: integer, use: [C, T], why: "Chave. Negócios e atividades apontam para ela."}
+          - {name: created_at, type: timestamptz, use: [M], why: "Entrada no funil: leads por dia, canal e campanha."}
+          - {name: contact_name, type: text, use: [T], dirt: 9, why: "Entra só no gabarito da limpeza."}
+          - {name: email, type: text, use: [T], dirt: 9, why: "Único depois de lower e trim: o mesmo contato não entra duas vezes."}
+          - {name: company_type, type: text, use: [M, T], why: "revenda, perfumaria ou concept_store. Variável do lead scoring."}
+          - {name: store_count, type: smallint, use: [M], why: "Número de lojas. Variável do lead scoring; redes viram contratos com mais de uma caixa."}
+          - {name: state, type: text, use: [M], dirt: 1, why: "UF da loja. Variável do lead scoring e mapa B2B."}
+          - {name: lead_source, type: text, use: [M, C], dirt: 10, why: "Origem do lead, digitada de vários jeitos. Vira canal pela seed de-para."}
+          - {name: utm_campaign, type: text, nullable: true, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do lead (K6). Vazia em outbound, indicação e orgânico."}
+          - {name: owner_user_id, type: integer, use: [C], ref: raw_crm.users.user_id, why: "SDR dono do lead: metas e comissão do SDR (K8)."}
+          - {name: status, type: text, use: [M, T], why: "new, mql, sql, converted ou disqualified. Bate com as datas preenchidas."}
+          - {name: mql_at, type: timestamptz, nullable: true, use: [M, T], why: "Data de MQL no fct_leads. As datas seguem a ordem das etapas."}
+          - {name: sql_at, type: timestamptz, nullable: true, use: [M, T], why: "Reunião marcada. Início do ciclo de vendas (B17)."}
+          - {name: converted_at, type: timestamptz, nullable: true, use: [M, T], why: "Reunião realizada: nasce o negócio no mesmo instante."}
+          - {name: disqualified_at, type: timestamptz, nullable: true, use: [M, T], why: "Fim do lead sem negócio. Define quem estava aberto na data do score."}
+
+      accounts:
+        description: "Contas B2B: lojas que chegaram à oportunidade, mais as ~800 contas da carteira anterior ao período."
+        grain: uma conta
+        key: [account_id]
+        rows: 6500
+        rows_note: "≈5,7 mil oportunidades do período + ≈800 contas da carteira"
+        columns:
+          - {name: account_id, type: integer, use: [C, T], why: "Chave. Negócios apontam para ela."}
+          - {name: cnpj, type: text, use: [C, T], dirt: 6, why: "Liga a conta ao contrato (K4). Só dígitos depois da limpeza; único e com dígitos verificadores válidos."}
+          - {name: account_type, type: text, use: [M, T], why: "revenda, perfumaria ou concept_store. Receita e contratos por tipo de conta."}
+          - {name: state, type: text, use: [M, T], dirt: 1, why: "UF da conta. Mapa B2B; bate com o destino do frete B2B."}
+          - {name: created_at, type: timestamptz, use: [T], why: "Igual à conversão do lead, ou anterior ao período nas contas da carteira."}
+
+      deals:
+        description: "Negócios (oportunidades): nascem na reunião realizada e terminam ganhos ou perdidos."
+        grain: um negócio
+        key: [deal_id]
+        rows: 6000
+        rows_note: "config volumes.deals"
+        columns:
+          - {name: deal_id, type: integer, use: [C, T], why: "Chave. O contrato aponta para ela (K3)."}
+          - {name: lead_id, type: integer, use: [C], ref: raw_crm.leads.lead_id, why: "Lead de origem: liga o funil inteiro, do lead ao contrato."}
+          - {name: account_id, type: integer, use: [C], ref: raw_crm.accounts.account_id, why: "Conta do negócio."}
+          - {name: owner_user_id, type: integer, use: [C], ref: raw_crm.users.user_id, why: "Closer dono do negócio: metas e comissão do closer (K8)."}
+          - {name: created_at, type: timestamptz, use: [M], why: "Data da oportunidade no funil."}
+          - {name: stage, type: text, use: [M, T], why: "opportunity, proposal, negotiation, won ou lost. Bate com a última mudança do log."}
+          - {name: monthly_amount, type: "numeric(12,2)", use: [M], why: "Mensalidade proposta, já com desconto. Valor do pipeline na previsão."}
+          - {name: term_months, type: smallint, use: [M, T], why: "Prazo proposto, de 6 a 12 meses. Valor total do pipeline."}
+          - {name: discount_pct, type: "numeric(4,3)", use: [M, T], why: "Desconto negociado, de 0 a 0,15. Variável do lead scoring; bate com o contrato."}
+          - {name: closed_at, type: timestamptz, nullable: true, use: [M, T], why: "Ganho ou perda. Ciclo de vendas; vazio só nos negócios abertos."}
+          - {name: lost_reason, type: text, nullable: true, use: [M, T], why: "Motivo de perda. Preenchido só em lost."}
+
+      deal_stage_changes:
+        description: "Log de mudanças de etapa dos negócios. É a base do SCD2 (int_deal_stage_periods)."
+        grain: uma mudança de etapa
+        key: [change_id]
+        rows: 20000
+        rows_note: "~3,5 mudanças por negócio"
+        columns:
+          - {name: change_id, type: integer, use: [T], why: "Chave."}
+          - {name: deal_id, type: integer, use: [C], ref: raw_crm.deals.deal_id, why: "Negócio que mudou."}
+          - {name: from_stage, type: text, nullable: true, use: [T], why: "Vazia na criação. Encadeia com o to_stage anterior."}
+          - {name: to_stage, type: text, use: [M, T], why: "Etapa nova: um período do SCD2."}
+          - {name: changed_at, type: timestamptz, use: [M, T], why: "Início do período. Os períodos não se sobrepõem nem deixam buracos."}
+
+      activities:
+        description: "Atividades comerciais: ligações, e-mails, WhatsApp e reuniões."
+        grain: uma atividade
+        key: [activity_id]
+        rows: 150000
+        rows_note: "~3 toques por lead e ~5 por negócio"
+        notes:
+          - "Fuso (sujeira 3): mesma regra de orders.created_at."
+          - "As variáveis do lead scoring só usam atividades anteriores ao momento do score."
+        columns:
+          - {name: activity_id, type: integer, use: [T], why: "Chave."}
+          - {name: lead_id, type: integer, use: [C], ref: raw_crm.leads.lead_id, why: "Toda atividade tem lead, inclusive as do negócio."}
+          - {name: deal_id, type: integer, nullable: true, use: [C], ref: raw_crm.deals.deal_id, why: "Preenchida nas atividades depois da conversão."}
+          - {name: user_id, type: integer, use: [C], ref: raw_crm.users.user_id, why: "SDR ou closer que fez a atividade."}
+          - {name: activity_type, type: text, use: [M, T], why: "call, email, whatsapp ou meeting. Contagens por tipo no scoring."}
+          - {name: outcome, type: text, use: [M, T], why: "connected ou no_answer, sent ou replied, held ou no_show, conforme o tipo."}
+          - {name: occurred_at, type: text, use: [M, T], dirt: 3, why: "Tempo de primeira resposta e contagem até a data do score."}
+
+      sales_targets:
+        description: "Metas mensais de cada vendedor."
+        grain: vendedor × mês × KPI
+        key: [user_id, target_month, kpi]
+        rows: 460
+        columns:
+          - {name: user_id, type: integer, use: [C], ref: raw_crm.users.user_id, why: "Vendedor da meta."}
+          - {name: target_month, type: date, use: [M], why: "Primeiro dia do mês da meta."}
+          - {name: kpi, type: text, use: [M, T], why: "sqls para SDR; contracts_won e new_revenue para closer."}
+          - {name: target_value, type: "numeric(12,2)", use: [M], why: "Meta. Status verde, amarelo ou vermelho contra o realizado."}
+
+  # ------------------------------------------------------------------ B2B billing
+  raw_billing:
+    system: Cobrança B2B
+    notes:
+      - "O sistema de cobrança exporta todo valor como texto (sujeira 2): parte das linhas no formato brasileiro, R$ 1.234,56, e parte como 1234.56."
+    tables:
+      b2b_products:
+        description: "Os três planos mensais B2B. Cada plano é uma caixa fixa."
+        grain: um plano
+        key: [product_id]
+        rows: 3
+        exact: true
+        columns:
+          - {name: product_id, type: integer, use: [C, T], why: "Chave. Itens de contrato apontam para ela."}
+          - {name: product_code, type: text, use: [C, T], why: "B2B-ESS, B2B-VIT ou B2B-PRE. Código comum com o ERP (K9)."}
+          - {name: product_name, type: text, use: [M], why: "Essencial, Vitrine ou Premium: rótulo do plano."}
+          - {name: list_monthly_price, type: text, use: [T], dirt: 2, why: "R$ 1.500, R$ 2.500 ou R$ 4.000. A mensalidade do item nunca passa dela."}
+
+      contracts:
+        description: "Contratos B2B. Os legados, migrados antes do CRM, não têm deal_id."
+        grain: um contrato
+        key: [contract_id]
+        rows: 2050
+        rows_note: "≈1.250 novos (config volumes.b2b_new_contracts) + ≈800 da carteira"
+        notes:
+          - "Cancelamento antecipado encerra o faturamento no fim do mês. Não altera a Receita Nova, que conta o contrato inteiro na data de fechamento."
+        columns:
+          - {name: contract_id, type: integer, use: [C, T], why: "Chave. Itens e faturas apontam para ela."}
+          - {name: deal_id, type: integer, nullable: true, use: [C], ref: raw_crm.deals.deal_id, why: "Negócio que gerou o contrato (K3). Vazio nos legados."}
+          - {name: cnpj, type: text, use: [C], dirt: 6, why: "Liga o contrato à conta (K4). É o único caminho dos legados até o CRM."}
+          - {name: signed_on, type: date, use: [M, T], why: "Data de fechamento: Receita Nova B2B, CAC e comissão. Igual ao dia do ganho do negócio."}
+          - {name: start_month, type: date, use: [M, T], why: "Primeiro mês de competência."}
+          - {name: term_months, type: smallint, use: [M, T], why: "Prazo de 6 a 12 meses. Define os meses do fct_contract_months."}
+          - {name: discount_pct, type: "numeric(4,3)", use: [M, T], why: "Desconto do contrato. Bate com o negócio."}
+          - {name: total_value, type: text, use: [M, T], dirt: 2, why: "Valor total do contrato = Receita Nova B2B. Igual à soma das mensalidades × prazo."}
+          - {name: canceled_on, type: date, nullable: true, use: [M, T], why: "Cancelamento antecipado (B18). Nenhuma fatura depois do mês do cancelamento."}
+
+      contract_items:
+        description: "Planos de cada contrato. Redes com mais de uma loja recebem mais de uma caixa por mês."
+        grain: item de contrato
+        key: [contract_id, line_number]
+        rows: 2300
+        columns:
+          - {name: contract_id, type: integer, use: [C], ref: raw_billing.contracts.contract_id, why: "Contrato do item."}
+          - {name: line_number, type: smallint, use: [T], why: "Fecha o grão com contract_id."}
+          - {name: product_id, type: integer, use: [C], ref: raw_billing.b2b_products.product_id, why: "Plano do item: receita e CMV por plano."}
+          - {name: quantity, type: smallint, use: [M], why: "Caixas por mês."}
+          - {name: monthly_amount, type: text, use: [M, T], dirt: 2, why: "Mensalidade do item, já com desconto. Base do fct_contract_months."}
+
+      invoices:
+        description: "Faturas mensais dos contratos ativos. Não há inadimplência: toda fatura é paga."
+        grain: contrato × mês de competência
+        key: [invoice_id]
+        rows: 14000
+        rows_note: "~1.200 contratos ativos por mês × 12"
+        columns:
+          - {name: invoice_id, type: integer, use: [C, T], why: "Chave. Vira NF-000456 no frete da caixa (K2)."}
+          - {name: contract_id, type: integer, use: [C], ref: raw_billing.contracts.contract_id, why: "Contrato faturado. (contract_id, competence_month) é único."}
+          - {name: competence_month, type: date, use: [M, T], why: "Mensalidade do mês na Receita Mensal."}
+          - {name: amount, type: text, use: [M, T], dirt: 2, why: "Bate com a soma das mensalidades dos itens no mês."}
+
+  # ------------------------------------------------------------------ media
+  raw_ads:
+    system: Plataformas de mídia e cadastro de campanhas
+    notes:
+      - "Cada plataforma entrega no próprio formato e com os próprios nomes de coluna. Impressões e cliques ficaram de fora: nenhuma métrica do projeto usa."
+    tables:
+      campaigns:
+        description: "Cadastro de campanhas do marketing, mantido numa planilha. O nome da campanha é o valor da UTM e o nome nas plataformas."
+        grain: uma campanha
+        key: [campaign_name]
+        rows: 150
+        columns:
+          - {name: campaign_name, type: text, use: [C, T], why: "Chave. Pedidos e leads (K5, K6) e as plataformas apontam para ela."}
+          - {name: channel, type: text, use: [M, C], dirt: 10, why: "Canal digitado à mão. Vira o canal do dim_channel pela seed de-para."}
+          - {name: business_line, type: text, use: [M, T], why: "b2c ou b2b: separa CAC e ROAS por negócio."}
+          - {name: start_date, type: date, use: [T], why: "Nenhum gasto antes do início."}
+          - {name: end_date, type: date, nullable: true, use: [T], why: "Nenhum gasto depois do fim. Vazia nas campanhas sempre ativas."}
+
+      meta_ads_daily:
+        description: "Relatório diário do Meta Ads, por campanha. Duas contas: Brasil em BRL e internacional em USD."
+        grain: campanha × dia
+        key: [date_start, campaign_name]
+        rows: 9000
+        columns:
+          - {name: date_start, type: date, use: [M], why: "Dia do gasto."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
+          - {name: account_currency, type: char(3), use: [M, C], why: "BRL ou USD. Gasto em USD converte pela PTAX de venda (K7)."}
+          - {name: spend, type: "numeric(12,2)", use: [M], why: "Investimento na moeda da conta."}
+
+      google_ads_daily:
+        description: "Relatório diário do Google Ads (Search, Shopping e Search B2B), por campanha."
+        grain: campanha × dia
+        key: [segments_date, campaign_name]
+        rows: 8000
+        columns:
+          - {name: segments_date, type: date, use: [M], why: "Dia do gasto."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
+          - {name: customer_currency_code, type: char(3), use: [M, C], why: "BRL ou USD (K7)."}
+          - {name: metrics_cost_micros, type: bigint, use: [M], dirt: 8, why: "Custo em micros da moeda: dividir por 1.000.000."}
+
+      tiktok_ads_daily:
+        description: "Relatório diário do TikTok Ads, por campanha. Conta em BRL."
+        grain: campanha × dia
+        key: [stat_time_day, campaign_name]
+        rows: 3000
+        columns:
+          - {name: stat_time_day, type: timestamp, use: [M], why: "Meia-noite do dia, como a API entrega."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
+          - {name: spend, type: "numeric(12,2)", use: [M], why: "Investimento em BRL."}
+
+      linkedin_ads_daily:
+        description: "Relatório diário do LinkedIn Ads (B2B), por campanha. Conta faturada em USD."
+        grain: campanha × dia
+        key: [date_range_start, campaign_name]
+        rows: 1500
+        columns:
+          - {name: date_range_start, type: date, use: [M], why: "Dia do gasto."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
+          - {name: cost_in_usd, type: "numeric(12,2)", use: [M, C], why: "Investimento em USD: converte pela PTAX de venda (K7)."}
+
+      influencer_payments:
+        description: "Pagamentos a influenciadores, lançados pelo marketing. O gasto cai no dia do pagamento."
+        grain: um pagamento
+        key: [payment_id]
+        rows: 600
+        columns:
+          - {name: payment_id, type: integer, use: [T], why: "Chave."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do influenciador."}
+          - {name: paid_on, type: date, use: [M], why: "Dia do gasto."}
+          - {name: amount_brl, type: "numeric(12,2)", use: [M], why: "Valor pago."}
+
+      affiliate_commissions:
+        description: "Relatório da rede de afiliados: uma linha por venda atribuída, com a comissão de ~12%."
+        grain: uma venda atribuída
+        key: [commission_id]
+        rows: 9000
+        columns:
+          - {name: commission_id, type: integer, use: [T], why: "Chave."}
+          - {name: order_id, type: integer, use: [C], ref: raw_shop.orders.order_id, why: "Pedido atribuído ao afiliado (K11)."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha de afiliados."}
+          - {name: sale_date, type: date, use: [M, T], why: "Dia do gasto. Igual ao dia do pedido."}
+          - {name: sale_amount_brl, type: "numeric(12,2)", use: [T], why: "Base da comissão. Bate com o pedido."}
+          - {name: commission_brl, type: "numeric(12,2)", use: [M], why: "Custo do canal afiliados."}
+          - {name: status, type: text, use: [M, T], why: "approved ou reversed. reversed só em pedido estornado."}
+
+      trade_show_costs:
+        description: "Custos de feiras do setor (B2B). Os leads da feira entram no CRM com a campanha da feira."
+        grain: uma feira
+        key: [event_id]
+        rows: 8
+        columns:
+          - {name: event_id, type: integer, use: [T], why: "Chave."}
+          - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha da feira: liga custo e leads."}
+          - {name: event_date, type: date, use: [M], why: "Dia do gasto."}
+          - {name: cost_brl, type: "numeric(12,2)", use: [M], why: "Custo total da feira."}
+
+  # ------------------------------------------------------------------ ERP
+  raw_finance:
+    system: ERP financeiro
+    tables:
+      payroll_monthly:
+        description: "Folha mensal por funcionário, de todas as áreas."
+        grain: funcionário × mês
+        key: [employee_id, payroll_month]
+        rows: 800
+        rows_note: "~65 funcionários × 12 meses"
+        columns:
+          - {name: employee_id, type: text, use: [C], why: "Matrícula. Liga o time comercial ao CRM (K8)."}
+          - {name: payroll_month, type: date, use: [M], why: "Mês da folha."}
+          - {name: area, type: text, use: [M, T], why: "commercial, marketing, operations, customer_service, technology, finance_admin ou executive. Separa time comercial e demais áreas na DRE."}
+          - {name: job_title, type: text, use: [T], why: "Cargo. No time comercial, bate com o papel no CRM."}
+          - {name: base_salary, type: "numeric(10,2)", use: [M], why: "Salário base."}
+          - {name: commission, type: "numeric(10,2)", use: [M, T], why: "Comissão do mês. Reconcilia com os contratos assinados (K8)."}
+          - {name: employer_charges, type: "numeric(10,2)", use: [M], why: "Encargos (~75% do salário, B19)."}
+
+      budget_monthly:
+        description: "Orçamento e metas por KPI, canal e mês, aprovados pela diretoria."
+        grain: KPI × canal × mês
+        key: [budget_month, kpi, business_line, channel]
+        rows: 1500
+        notes:
+          - "A lista fechada de KPIs sai na 0.8. O orçamento usa os códigos limpos de canal, com all para o total."
+        columns:
+          - {name: budget_month, type: date, use: [M], why: "Mês da meta."}
+          - {name: kpi, type: text, use: [M, T], why: "KPI da meta (Receita Nova, CAC, ROAS, contratos…). accepted_values."}
+          - {name: business_line, type: text, use: [M, T], why: "b2c, b2b ou total."}
+          - {name: channel, type: text, use: [M, C], why: "Código limpo do canal ou all. Bate com o canal mapeado de campanhas e origens (K10)."}
+          - {name: target_value, type: "numeric(14,2)", use: [M], why: "Meta. Status contra o realizado e a previsão."}
+
+      product_costs:
+        description: "Custo unitário de cada produto por mês (CMV), para B2C e B2B."
+        grain: produto × mês
+        key: [product_code, cost_month]
+        rows: 516
+        exact: true
+        rows_note: "43 produtos × 12 meses"
+        columns:
+          - {name: product_code, type: text, use: [C], why: "SKU B2C ou código do plano B2B (K9)."}
+          - {name: cost_month, type: date, use: [C, M], why: "Mês do custo: o item vendido usa o custo do mês da venda."}
+          - {name: unit_cost_brl, type: "numeric(10,2)", use: [M], why: "CMV por unidade, ou por caixa no B2B."}
+
+  # ------------------------------------------------------------------ real data
+  raw_fx:
+    system: Banco Central (dado real)
+    notes:
+      - "Cópia versionada da API pública da PTAX, com a data da extração no manifesto de generator/real_data/. O projeto roda sem internet."
+    tables:
+      ptax_daily:
+        description: "PTAX de fechamento de USD e EUR por dia útil."
+        grain: moeda × dia útil
+        key: [quote_date, currency]
+        rows: 500
+        rows_note: "~250 dias úteis × 2 moedas"
+        notes:
+          - "Em fim de semana e feriado não há PTAX: vale a última cotação publicada antes da data."
+        columns:
+          - {name: quote_date, type: date, use: [C], why: "Dia da cotação."}
+          - {name: currency, type: char(3), use: [C, T], why: "USD ou EUR."}
+          - {name: buy_rate, type: "numeric(10,4)", use: [M], why: "Converte a receita em moeda estrangeira: a empresa vende a moeda que recebe."}
+          - {name: sell_rate, type: "numeric(10,4)", use: [M], why: "Converte a mídia paga em USD: a empresa compra a moeda que paga."}
+
+cross_source_keys:
+  - id: K1
+    label: "pedido ↔ frete"
+    left: [raw_shop.orders.order_id]
+    right: raw_logistics.freight_charges.reference
+    rule: "reference = 'PED-' + order_id com 6 dígitos (sujeira 7)."
+    test: "relationships frete → pedido, sem órfãos."
+  - id: K2
+    label: "fatura B2B ↔ frete"
+    left: [raw_billing.invoices.invoice_id]
+    right: raw_logistics.freight_charges.reference
+    rule: "reference = 'NF-' + invoice_id com 6 dígitos."
+    test: "relationships frete → fatura; uma caixa por fatura."
+  - id: K3
+    label: "negócio ↔ contrato"
+    left: [raw_crm.deals.deal_id]
+    right: raw_billing.contracts.deal_id
+    rule: "Igualdade direta. Vazio nos contratos legados."
+    test: "relationships; todo negócio won tem um contrato e todo contrato com deal_id vem de um won."
+  - id: K4
+    label: "conta ↔ contrato"
+    left: [raw_crm.accounts.cnpj]
+    right: raw_billing.contracts.cnpj
+    rule: "Só os dígitos dos dois lados (sujeira 6)."
+    test: "relationships contrato → conta; nos contratos com deal_id, a conta do CNPJ é a conta do negócio."
+  - id: K5
+    label: "campanha ↔ pedido"
+    left: [raw_shop.orders.utm_campaign]
+    right: raw_ads.campaigns.campaign_name
+    rule: "Igualdade direta."
+    test: "relationships; campanha do pedido é b2c."
+  - id: K6
+    label: "campanha ↔ lead"
+    left: [raw_crm.leads.utm_campaign]
+    right: raw_ads.campaigns.campaign_name
+    rule: "Igualdade direta."
+    test: "relationships; campanha do lead é b2b."
+  - id: K7
+    label: "moeda estrangeira ↔ PTAX"
+    left: [raw_shop.orders.currency, raw_ads.meta_ads_daily.account_currency, raw_ads.google_ads_daily.customer_currency_code, raw_ads.linkedin_ads_daily.cost_in_usd]
+    right: raw_fx.ptax_daily.currency
+    rule: "(data, moeda) → última PTAX publicada até a data. Receita pela taxa de compra; mídia pela taxa de venda."
+    test: "toda linha fora de BRL encontra cotação."
+  - id: K8
+    label: "folha comercial ↔ contratos"
+    left: [raw_finance.payroll_monthly.employee_id]
+    right: raw_crm.users.employee_id
+    rule: "Matrícula. Comissão do closer = 4% do valor total dos contratos assinados no mês; do SDR = R$ 150 por contrato ganho de leads dele."
+    test: "relationships; comissão da folha reconcilia com os contratos, centavo a centavo."
+  - id: K9
+    label: "custo ↔ produto"
+    left: [raw_finance.product_costs.product_code]
+    right: [raw_shop.products.sku, raw_billing.b2b_products.product_code]
+    rule: "Código do produto + mês da venda."
+    test: "todo item vendido e todo item de contrato encontra custo no mês."
+  - id: K10
+    label: "metas ↔ realizado"
+    left: [raw_finance.budget_monthly.channel]
+    right: raw_ads.campaigns.channel
+    rule: "O orçamento usa o código limpo de canal; campanhas e origens chegam a ele pela seed de-para."
+    test: "accepted_values: todo canal do orçamento existe no dim_channel."
+  - id: K11
+    label: "afiliado ↔ pedido"
+    left: [raw_ads.affiliate_commissions.order_id]
+    right: raw_shop.orders.order_id
+    rule: "Igualdade direta."
+    test: "relationships; comissão reversed só em pedido estornado."
+
+seeds:
+  - {name: uf_region, why: "De-para de UF (sujeira 1) e região do frete."}
+  - {name: channel_mapping, why: "De-para de canais (sujeira 10): utm_source + utm_medium, lead_source e o canal das campanhas viram um código do dim_channel."}
+  - {name: strong_dates, why: "Datas fortes do varejo, usadas no dim_date, no forecast e nos alertas."}
+  - {name: br_holidays, why: "Feriados nacionais reais, da biblioteca holidays (0.9)."}
+  - {name: tax_rate, why: "Alíquota única de 34% (B10)."}
+
+left_out:
+  - {item: "Tabela contacts do CRM", why: "Nenhuma métrica usa o contato depois da conversão. O nome e o e-mail do lead cobrem a sujeira 9 no CRM."}
+  - {item: "Impressões e cliques das plataformas", why: "Nenhuma métrica do projeto usa; o funil B2C começa no pedido."}
+  - {item: "Nome da conta B2B", why: "O CNPJ identifica a conta e nenhuma página mostra conta por nome."}
+  - {item: "CPF, telefone e endereço do cliente", why: "Dado pessoal sem uso. A UF basta para o mapa e o frete."}
+  - {item: "Gênero e tamanho do frasco", why: "Nenhuma métrica separa por eles; a categoria cobre o decant."}
+  - {item: "Motivo de recusa do cartão", why: "O choque de instabilidade aparece na taxa de aprovação."}
+  - {item: "Data de pagamento da fatura B2B", why: "Não há inadimplência nas premissas."}

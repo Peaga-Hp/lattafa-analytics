@@ -12,13 +12,14 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-core check clean
+.PHONY: help setup setup-core check contract clean
 
 help:
 	@echo Lattafa Analytics - commands
 	@echo make setup ....... create .venv and install every pinned dependency
 	@echo make setup-core .. generator, loader, dbt and tests only (used by CI)
-	@echo make check ....... check Python, packages and the generator config
+	@echo make check ....... check Python, packages, the generator config and the data contract
+	@echo make contract .... render docs/data_contract.md from generator/contract.yaml and check it
 	@echo make clean ....... remove .venv and caches
 
 setup: setup-core
@@ -31,6 +32,11 @@ setup-core:
 
 check:
 	$(VENV_PY) scripts/check_env.py
+	$(VENV_PY) scripts/contract.py check
+
+contract:
+	$(VENV_PY) scripts/contract.py render
+	$(VENV_PY) scripts/contract.py check
 
 clean:
 	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('.venv', '.pytest_cache')]"
