@@ -1,0 +1,66 @@
+# Benchmarks e parâmetros (subetapa 0.3)
+
+Pesquisa de 06/12/2026. Os benchmarks dão a **ordem de grandeza** dos parâmetros do gerador; não são metas. Onde não há fonte pública confiável, o parâmetro tem uma justificativa. Cada linha tem um código (B1, B2…) que aparece como comentário no `generator/config.yaml`.
+
+> Projeto fictício. Os números abaixo calibram dados inventados e não descrevem a Lattafa Perfumes.
+
+## B2C · pedidos e pagamento
+
+| # | Parâmetro | Valor no config | Referência pública | Adaptação |
+|---|---|---|---|---|
+| B1 | Ticket médio | ~R$ 315 | E-commerce geral no 1º sem/2026: R$ 275,50 e 1,97 item por pedido ([CNN/Confi](https://www.cnnbrasil.com.br/economia/negocios/e-commerce-cresce-16-9-no-1-semestre-e-fatura-r-208-bi-diz-confi/)). Lojas Nuvemshop em 2026: R$ 269 ([NuvemCommerce 2026](https://site.nuvemshop.com.br/hubfs/%5BBR%5D%20Descarreg%C3%A1veis/NuvemCommerce%202026.pdf)). | Acima da média porque o EDP de 100 ml custa ~R$ 240 (B2). |
+| B2 | Preços e condições | catálogo, Pix, parcelas, cupons | Auditoria de preços reais ([catalog_audit.md](catalog_audit.md)). | — |
+| B3 | Itens por pedido | 1,6 | 1,97 no e-commerce geral (B1). | Menor porque perfume é item de valor alto. |
+| B4 | Mix de pagamento (pedidos) | Pix 48%, cartão 49%, boleto 3% | Na última compra: Pix 45% e cartão 47% ([Money Times](https://www.moneytimes.com.br/pix-rivaliza-com-cartao-de-credito-em-preferencia-no-e-commerce-diz-estudo/)). Pix com 50,2% dos pedidos D2C em maio/2026 (Radar Nuvemshop). O cartão fica com ~64% do faturamento e o boleto com 1,1% das transações ([Central do Varejo/Appmax](https://centraldovarejo.com.br/pix-lidera-transacoes-mas-cartao-concentra-64-do-faturamento-no-e-commerce/)). | O cartão pesa mais nos pedidos caros; o faturamento no cartão deve sair perto de 60%. |
+| B5 | Aprovação de cartão | 88% | Faixa saudável de 85% a 95% ([Mercado Pago](https://www.mercadopago.com.br/blog/metricas-pagamento-melhorar-atendimento)). | — |
+| B6 | Pix e boleto pagos | Pix 92%, boleto 50% | Só 49% dos boletos gerados são pagos (dado antigo, citado pela [Shopify](https://www.shopify.com/br/blog/como-recuperar-mais-boletos)). | Pix não pago expira e cancela o pedido. |
+| B7 | Reembolso e chargeback | 3% e 0,4% dos pedidos | Reembolsos em até 3 a cada 100 compras online ([Monitor Mercantil](https://monitormercantil.com.br/reembolsos-atingem-ate-3-em-cada-100-compras-online/)). | Chargeback é justificativa: fica abaixo dos limites de monitoramento das bandeiras. O número de 3,48% de um blog não tem estudo original e foi descartado. |
+| B8 | Recompra | 28% dos novos clientes em 12 meses; 35% de quem começa pelo decant | Até 30% é saudável para comprador novo ([E-commerce Brasil](https://www.ecommercebrasil.com.br/artigos/metas-crm-taxa-de-recompra)). Caso isolado de beleza com 40% ([Tray/Petrizi](https://tray.com.br/escola/petrizi/)). | O decant de 2 ml é a porta de entrada e converte mais. |
+| B9 | Sazonalidade | Natal 1,8x, Black Friday 1,7x… | Beleza e Perfumaria liderou o crescimento da Black Friday 2026 com +27,8% ([Central do Varejo](https://centraldovarejo.com.br/?p=47955)). Dia das Mães 2025 no e-commerce: R$ 12,6 bi, +26% ([Central do Varejo](https://centraldovarejo.com.br/e-commerce-fatura-r-125-bi-no-dia-das-maes/)). | A forma foi escolhida na 0.1; não há série pública de perfumaria por mês. |
+
+## Custos e impostos
+
+| # | Parâmetro | Valor no config | Referência pública | Adaptação |
+|---|---|---|---|---|
+| B10 | Alíquota única | 34% da receita | ICMS de 25% para perfumes em SP ([RICMS/SP, art. 55](https://legislacao.fazenda.sp.gov.br/Paginas/RC18477_2018.aspx)). PIS/COFINS monofásico de 12,5% (2,2% + 10,3%) para o importador ([Lei 10.147/2000, via Normas Legais](https://www.normaslegais.com.br/legislacao/solucao-de-consulta-cosit-108-2015.htm)). | 25% + 12,5% sobre a base sem ICMS ≈ 34%. O IPI fica no custo de importação. É uma simplificação declarada: na vida real, a exportação é imune e o ICMS muda por estado. |
+| B11 | CMV | 35% da receita líquida | Margem bruta da Natura: 66,4% a 67,5% em 2025 ([PR Newswire](https://tools.prnewswire.com/en-us/live/20823/release/20260316EN11666), [Safra](https://oespecialista.safra.com.br/analise/natura-resultados-4t25/)). | Margem bruta de ~65%, um pouco abaixo da Natura por ser produto importado. |
+| B12 | Frete por pedido | R$ 18 (SE) a R$ 38 (N); exterior R$ 110 | Sem fonte atual de frete sobre o faturamento. 31% dos pedidos D2C saem com frete grátis ([Central do Varejo](https://centraldovarejo.com.br/lojas-com-frete-gratis-concentram-894-do-faturamento-d2c-e-prazo-de-entrega-vira-o-novo-diferencial/)). | Justificativa: um pacote de ~0,5 kg custa ~R$ 18 a R$ 38 por região, ou ~8% do ticket. A empresa paga o frete acima de R$ 200. |
+
+## Marketing
+
+| # | Parâmetro | Valor no config | Referência pública | Adaptação |
+|---|---|---|---|---|
+| B13 | Verba de mídia B2C | 16% da receita B2C | Marketing médio de 7,7% da receita e 9,7% em bens de consumo ([Gartner 2025](https://www.gartner.com/en/newsroom/press-releases/2025-05-12-gartner-2025-cmo-spend-survey-reveals-marketing-budgets-have-flatlined-at-seven-percent-of-overall-company-revenue)). MER de 2,5 a 4,0 em DTC de beleza ([Admetrics](https://www.admetrics.io/en/post/performance-reporting-benchmarks-dtc-ecommerce-72644)). | Uma marca de perfume D2C gasta mais que a média, mas menos que uma DTC em hipercrescimento. O ROAS total sai perto de 6x. |
+| B14 | ROAS atribuído por canal | Google Search 6,0; Shopping 5,0; Meta 2,8; TikTok 2,0; influenciadores 1,6; afiliados 8,0 | Beleza: Google 6,1x e Meta 3,2x ([Ryze, via ClickZ](https://clickz.com/?p=272942)). Google em beleza: 5,2x ([ATTN](https://www.attnagency.com/blog/2026-roas-benchmarks-industry-vertical-performance-standards)). Meta em beleza: mediana de 1,53 ([Triple Whale](https://www.triplewhale.com/blog/facebook-ads-benchmarks)). | TikTok e influenciadores são justificativa: são canais de alcance, com ROAS menor. Afiliados pagam comissão de ~12%. Os canais pagos explicam ~62% da receita; o resto vem das origens sem custo. |
+| B15 | Verba de mídia B2B | 5% da Receita Nova B2B | Sem fonte específica. | Justificativa: com o time comercial, o CAC B2B fica em ~15% do valor do contrato (B19). |
+
+## B2B · funil, ciclo e contratos
+
+| # | Parâmetro | Valor no config | Referência pública | Adaptação |
+|---|---|---|---|---|
+| B16 | Conversão por etapa | Lead→MQL 40%; MQL→SQL 45%; SQL→Oportunidade 70%; Oportunidade→Ganho 22% | Lead→MQL de 25% a 40%; MQL→SQL de 13% a 40%; Oportunidade→Ganho de 15% a 30% ([First Page Sage](https://firstpagesage.com/reports/b2b-saas-funnel-conversion-benchmarks/), [Visionary Marketing](https://visionary-marketing.co.uk/blog/demand-gen-funnel-benchmarks-2026)). | SQL→Oportunidade fica acima da referência (38% a 42%) porque aqui o SQL só nasce com reunião marcada. Com 45 mil leads, o funil fecha em ~1.250 contratos e ~5.700 oportunidades, como nas premissas. |
+| B17 | Ciclo de vendas (SQL→fechamento) | mediana de 30 dias, cauda até ~90 | SMB: de 14 a 30 dias ([Optifai](https://optif.ai/learn/questions/sales-cycle-length-benchmark/)); de 30 a 45 dias ([Zeliq](https://www.zeliq.com/blog/sales-cycle)). | Ticket pequeno e decisor único (o dono da loja). |
+| B18 | Cancelamento antecipado | 2,5% ao mês, ~20% dos contratos | Churn mensal SMB de 3% a 7% ([Vena](https://venasolutions.com/blog/saas-churn-rate)); 2,2% em contas acima de US$ 500/mês ([ChartMogul, via Churnbuster](https://churnbuster.io/articles/b2b-saas-churn-rate/)). | Contrato com prazo fixo segura mais que assinatura mensal livre. |
+| B19 | Salários do time comercial | SDR R$ 3.500 + comissão; closer R$ 6.000 + 4% do contrato | SDR: média CLT de R$ 4.739 ([Salário.com.br](https://www.salario.com.br/profissao/sdr-cbo-354135/)). Closer: ~R$ 5.950/mês ([ERI](https://www.erieri.com/salary/job/closer/brazil)). | Encargos CLT de ~75% sobre o salário (justificativa: INSS, FGTS, 13º e férias). As demais áreas ficam para a 0.8. |
+
+## Conferência de consistência
+
+- **Funil:** 45.000 × 0,40 × 0,45 × 0,70 × 0,22 ≈ 1.250 contratos. Isso fica dentro da premissa de 1.000 a 1.500.
+- **DRE B2C de um pedido médio (R$ 315):**
+
+  | Linha | Valor |
+  |---|---|
+  | Pedido médio | R$ 315 |
+  | Impostos | −R$ 107 |
+  | Receita líquida | R$ 208 |
+  | CMV | −R$ 73 |
+  | Frete | −R$ 25 |
+  | Lucro bruto | ~R$ 110 (35% da receita) |
+  | Mídia | −R$ 50 |
+  | Margem de contribuição | ~R$ 60 (19%) |
+
+  É uma margem apertada e realista para quem importa perfume.
+- **CAC B2C:** mídia de ~R$ 6 mi por ano ÷ ~65 mil clientes novos ≈ R$ 90. O lucro bruto do primeiro pedido já cobre esse CAC.
+- **CAC B2B:** time comercial (~R$ 2,7 mi) + mídia (~R$ 1,3 mi), ÷ 1.250 contratos ≈ R$ 3.200, contra ~R$ 21 mil de valor médio de contrato.
+
+O perfil dos dados gerados (0.12) compara os KPIs com estas faixas.

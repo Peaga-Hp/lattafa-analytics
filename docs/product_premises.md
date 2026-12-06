@@ -79,7 +79,6 @@ Estes pontos já têm valor inicial no config:
 
 | Ponto | Subetapa |
 |---|---|
-| Mix de pagamento (Pix 45%, cartão 50%, boleto 5%) | 0.3 |
 | Conteúdo e custo de cada caixa B2B | 0.7 |
 | Mix de tipos de conta | 0.7 |
 | Divisão da verba por canal | 0.8 |
