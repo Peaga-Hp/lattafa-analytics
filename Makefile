@@ -51,3 +51,6 @@ clean:
 
 db-check:
 	$(VENV_PY) -m loader.db
+
+load:
+	$(VENV_PY) -m loader.load

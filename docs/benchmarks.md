@@ -197,3 +197,10 @@ At full scale (`python -m generator --write`) every KPI with a band in `generato
 `make db-check` connects through the session pooler, creates the 9 schemas (7 sources, `ml`, `meta`) and reports the
 space: PostgreSQL 17.12, 10.6 MB used of 500 MB at the start. The project region is not São Paulo (Americas option of the
 form), which only adds latency to the one-off load. Credentials live only in `.env`.
+
+## Step 1.2 (raw load)
+
+`make load` creates the raw tables from the contract (no constraints) and loads the 31 files with COPY, one
+transaction per table (truncate + copy, so a reload never duplicates). Every table matched its file row count; the
+database holds 83.0 MB of the 500 MB. Each load is logged in `meta.load_runs` with rows, seconds and file sha256.
+The full load takes about 7 minutes (round trips to a remote region).
