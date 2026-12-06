@@ -48,3 +48,6 @@ test:
 
 clean:
 	$(PYTHON) -c "import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ('.venv', '.pytest_cache')]"
+
+db-check:
+	$(VENV_PY) -m loader.db
