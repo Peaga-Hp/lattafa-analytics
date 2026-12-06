@@ -29,8 +29,8 @@ volumes:                        # yearly targets at scale 1.0
 # ---------------------------------------------------------------- B2C catalog
 b2c:
   categories:
-    edp:     {label_pt: "Eau de Parfum",       item_share: 0.60}
-    premium: {label_pt: "Premium",             item_share: 0.06}   # Lattafa Pride, Niche Emarati, top tier
+    edp:     {label_pt: "Eau de Parfum",       item_share: 0.62}   # calibrate: 0.6 (was 0.60; keeps the ticket near B1)
+    premium: {label_pt: "Premium",             item_share: 0.04}   # Lattafa Pride, Niche Emarati, top tier; calibrate: 0.6 (was 0.06, avg price ~R$ 544)
     body:    {label_pt: "Body mist e spray",   item_share: 0.15}
     kit:     {label_pt: "Kits",                item_share: 0.07}
     decant:  {label_pt: "Decants 2 ml",        item_share: 0.12}   # entry product, then repurchase of the 100 ml
@@ -98,8 +98,11 @@ b2c:
       - {type: fixed, value_brl: 10}
       - {type: pct, values: [0.05, 0.10]}
     free_shipping_threshold_brl: 200
+    coupon_count: {fixed: 12, pct_per_value: 9}   # 30 coupons; fixed R$ 10 and 5% / 10%
+    coupon_use_probability: 0.02                  # per coupon and eligible order; calibrate: 0.6
   payment_mix: {pix: 0.48, card: 0.49, boleto: 0.03}       # B4: share of orders; card leans to higher tickets (~60% of revenue)
-  payment_outcomes: {card_approval: 0.88, pix_paid: 0.92, boleto_paid: 0.50}   # B5, B6
+  payment_outcomes: {card_approval: 0.88, pix_paid: 0.92, boleto_paid: 0.50,   # B5, B6 (card: first attempt)
+                     card_retry_success: 0.50}                               # calibrate: 0.6, second attempt after a decline
   refunds: {refund_rate: 0.03, chargeback_rate: 0.004}       # B7: share of paid orders
   repurchase:                                                # B8
     repeat_within_12m: 0.28                                  # new customers who buy again

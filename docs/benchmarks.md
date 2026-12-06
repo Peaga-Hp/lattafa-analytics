@@ -64,3 +64,21 @@ Pesquisa de 06/12/2026. Os benchmarks dão a **ordem de grandeza** dos parâmetr
 - **CAC B2B:** time comercial (~R$ 2,7 mi) + mídia (~R$ 1,3 mi), ÷ 1.250 contratos ≈ R$ 3.200, contra ~R$ 21 mil de valor médio de contrato.
 
 O perfil dos dados gerados (0.12) compara os KPIs com estas faixas.
+
+## Calibração da 0.6 (medido no gerador, escala 1.0)
+
+Os valores abaixo são o que o gerador produz com a seed 42. A tabela mostra o alvo do config e o resultado medido; `tests/test_b2c.py` checa cada um.
+
+| # | Parâmetro | Alvo | Medido | Nota |
+|---|---|---|---|---|
+| B1 | Ticket médio sem frete | R$ 315 | R$ 336 (+7%) | A mistura de produtos da 0.1 leva o EDP médio a R$ 248 (a mediana é R$ 240; Afeef e Atheeri, a R$ 400 e R$ 420, puxam a média). Premium e kits também pesam. Na calibração, o premium caiu de 6% para 4% dos itens e o ticket passou a ser medido sem frete: de R$ 348 para R$ 336. O alvo de R$ 315 é uma estimativa, então não se força mais. Decisão aberta: aceitar o desvio ou trocar o mix. |
+| B3 | Itens por pedido | 1,6 | 1,60 | — |
+| B4 | Mix de pagamento | Pix 48%, cartão 49%, boleto 3% | 48,1%, 49,0%, 2,9% | — |
+| B5 | Aprovação do cartão (1ª tentativa) | 88% | 88,0% | Na recusa, uma segunda tentativa aprova 50% (`card_retry_success`). |
+| B6 | Pix e boleto pagos | 92% e 50% | calculado a partir da taxa | Pedido com Pix ou boleto não pago vira `canceled`. |
+| B7 | Estorno e chargeback | 3% e 0,4% dos pagos | 3,0% e 0,4% | — |
+| B8 | Recompra em 12 meses | 28% dos novos | 27,3% | Mede compras pagas; a taxa de geração sobe pela taxa de pagamento esperada (~92%). |
+| B8 | Mediana entre pedidos | 75 dias | 68 dias | Dentro do período, repetições longas caem fora da janela de 12 meses; a mediana medida fica abaixo da mediana da distribuição. |
+| — | Cupons | sem benchmark | 5,6% dos pedidos | 30 cupons; cada um atinge 2% dos pedidos elegíveis dentro da validade. |
+
+Frete: a empresa paga o transporte de todo pedido pago (linha em `freight_charges`); o cliente paga o frete abaixo de R$ 200 (`shipping_fee`).
