@@ -1,0 +1,153 @@
+# Lattafa Analytics: synthetic data generator config
+# Draft from step 0.1 (product questions and calibration), 2026-12-06.
+#
+# FICTIONAL PROJECT, built for a portfolio. Product names and reference prices
+# come from public Brazilian listings (Magalu, 2026-12-06; see docs/catalog_audit.md).
+# Sales, customers, operations and every figure are invented. They do not
+# represent Lattafa Perfumes, and the project has no affiliation with the company.
+#
+# Values marked "calibrate: X.Y" are starting points. They are refined in that
+# step (0.3 benchmarks, 0.6 B2C, 0.7 B2B, 0.8 marketing/costs/targets).
+
+meta:
+  seed: 42
+  period: {start: 2025-12-01, end: 2026-11-30}
+  base_currency: BRL
+  scale: 1.0                    # CI runs with --scale 0.05
+
+volumes:                        # yearly targets at scale 1.0
+  b2c_orders: 125000
+  b2c_order_items: 200000
+  leads: 45000
+  deals: 6000
+  b2b_new_contracts: 1250       # premise range 1,000-1,500
+
+# ---------------------------------------------------------------- B2C catalog
+b2c:
+  categories:
+    edp:     {label_pt: "Eau de Parfum",       item_share: 0.60}
+    premium: {label_pt: "Premium",             item_share: 0.06}   # Lattafa Pride, Niche Emarati, top tier
+    body:    {label_pt: "Body mist e spray",   item_share: 0.15}
+    kit:     {label_pt: "Kits",                item_share: 0.07}
+    decant:  {label_pt: "Decants 2 ml",        item_share: 0.12}   # entry product, then repurchase of the 100 ml
+  flagship_share_of_edp_units: 0.50
+
+  # role: flagship | launch | core. list_price_brl = card price before Pix discount or coupons.
+  # weight: relative popularity within the category (flagships are explicit; core items share the rest).
+  products:
+    # EDP, male / unisex (12)
+    - {sku: LTF-EDP-001, name: "Khamrah",               category: edp, gender: unisex, size_ml: 100, list_price_brl: 249.90, role: flagship, weight: 0.13}
+    - {sku: LTF-EDP-002, name: "Khamrah Qahwa",         category: edp, gender: unisex, size_ml: 100, list_price_brl: 199.90, role: core}
+    - {sku: LTF-EDP-003, name: "Asad",                  category: edp, gender: male,   size_ml: 100, list_price_brl: 229.90, role: flagship, weight: 0.11}
+    - {sku: LTF-EDP-004, name: "Asad Bourbon",          category: edp, gender: male,   size_ml: 100, list_price_brl: 279.90, role: core}
+    - {sku: LTF-EDP-005, name: "Asad Zanzibar",         category: edp, gender: male,   size_ml: 100, list_price_brl: 234.90, role: core}
+    - {sku: LTF-EDP-006, name: "Asad Elixir",           category: edp, gender: male,   size_ml: 100, list_price_brl: 249.90, role: launch, launch_date: 2026-07-13}  # before Father's Day 2026-08-09
+    - {sku: LTF-EDP-007, name: "Fakhar Black",          category: edp, gender: male,   size_ml: 100, list_price_brl: 239.90, role: core}
+    - {sku: LTF-EDP-008, name: "Al Noble Ameer",        category: edp, gender: male,   size_ml: 100, list_price_brl: 229.90, role: flagship, weight: 0.07}
+    - {sku: LTF-EDP-009, name: "Wazeer Al Noble",       category: edp, gender: male,   size_ml: 100, list_price_brl: 229.90, role: core}
+    - {sku: LTF-EDP-010, name: "Oud for Glory",         category: edp, gender: unisex, size_ml: 100, list_price_brl: 179.90, role: core}
+    - {sku: LTF-EDP-011, name: "The Kingdom",           category: edp, gender: male,   size_ml: 100, list_price_brl: 229.90, role: core}
+    - {sku: LTF-EDP-012, name: "Hayaati",               category: edp, gender: male,   size_ml: 100, list_price_brl: 219.90, role: core}
+    # EDP, female (12)
+    - {sku: LTF-EDP-013, name: "Yara",                  category: edp, gender: female, size_ml: 100, list_price_brl: 219.90, role: flagship, weight: 0.12}
+    - {sku: LTF-EDP-014, name: "Yara Tous",             category: edp, gender: female, size_ml: 100, list_price_brl: 289.90, role: core}
+    - {sku: LTF-EDP-015, name: "Yara Elixir",           category: edp, gender: female, size_ml: 100, list_price_brl: 269.90, role: launch, launch_date: 2026-03-02}  # Women's Day 2026-03-08
+    - {sku: LTF-EDP-016, name: "Fakhar Rose",           category: edp, gender: female, size_ml: 100, list_price_brl: 249.90, role: flagship, weight: 0.07}
+    - {sku: LTF-EDP-017, name: "Eclaire",               category: edp, gender: female, size_ml: 100, list_price_brl: 299.90, role: core}
+    - {sku: LTF-EDP-018, name: "Ameerat Al Arab",       category: edp, gender: female, size_ml: 100, list_price_brl: 229.90, role: core}
+    - {sku: LTF-EDP-019, name: "Musamam White Intense", category: edp, gender: female, size_ml: 100, list_price_brl: 329.90, role: core}
+    - {sku: LTF-EDP-020, name: "Victoria",              category: edp, gender: female, size_ml: 100, list_price_brl: 209.90, role: core}
+    - {sku: LTF-EDP-021, name: "Raneen",                category: edp, gender: female, size_ml: 80,  list_price_brl: 229.90, role: core}
+    - {sku: LTF-EDP-022, name: "Afeef",                 category: edp, gender: female, size_ml: 100, list_price_brl: 399.90, role: core}
+    - {sku: LTF-EDP-023, name: "Atheeri",               category: edp, gender: female, size_ml: 100, list_price_brl: 419.90, role: core}
+    - {sku: LTF-EDP-024, name: "Ana Abiyedh Rouge",     category: edp, gender: unisex, size_ml: 60,  list_price_brl: 199.90, role: core}
+    # Premium (4)
+    - {sku: LTF-PRM-001, name: "Queen of Arabia",       category: premium, line: "Lattafa Pride", gender: female, size_ml: 100, list_price_brl: 1099.90, role: core}
+    - {sku: LTF-PRM-002, name: "Nebras",                category: premium, line: "Lattafa Pride", gender: unisex, size_ml: 100, list_price_brl: 264.90,  role: core}
+    - {sku: LTF-PRM-003, name: "Tharwah Gold",          category: premium, line: "Lattafa",       gender: female, size_ml: 100, list_price_brl: 429.90,  role: core}
+    - {sku: LTF-PRM-004, name: "Al Dana",               category: premium, line: "Niche Emarati", gender: unisex, size_ml: 100, list_price_brl: 379.90,  role: core}
+    # Body (6)
+    - {sku: LTF-BDY-001, name: "Yara Body Mist",        category: body, gender: female, size_ml: 250, list_price_brl: 149.90, role: core}
+    - {sku: LTF-BDY-002, name: "Eclaire Body Mist",     category: body, gender: female, size_ml: 250, list_price_brl: 129.90, role: core}
+    - {sku: LTF-BDY-003, name: "Haya Body Mist",        category: body, gender: female, size_ml: 250, list_price_brl: 129.90, role: core}
+    - {sku: LTF-BDY-004, name: "Angham Body Mist",      category: body, gender: female, size_ml: 250, list_price_brl: 149.90, role: core}
+    - {sku: LTF-BDY-005, name: "Khamrah Body Spray",    category: body, gender: unisex, size_ml: 200, list_price_brl: 139.90, role: core}
+    - {sku: LTF-BDY-006, name: "Asad Bourbon Deodorant",category: body, gender: male,   size_ml: 200, list_price_brl: 64.90,  role: core}
+    # Kits (3)
+    - {sku: LTF-KIT-001, name: "Badee Al Oud Collection 5x5 ml", category: kit, gender: unisex, size_ml: 25,  list_price_brl: 159.90, role: core}
+    - {sku: LTF-KIT-002, name: "Pride Gift Set 5x20 ml",         category: kit, gender: unisex, size_ml: 100, list_price_brl: 229.90, role: core}
+    - {sku: LTF-KIT-003, name: "Al Qiam Gold Set 3 pieces",      category: kit, gender: unisex, size_ml: 320, list_price_brl: 399.90, role: core}
+    # Decants 2 ml (3)
+    - {sku: LTF-DEC-001, name: "Khamrah Decant 2 ml",   category: decant, gender: unisex, size_ml: 2, list_price_brl: 29.90, role: core}
+    - {sku: LTF-DEC-002, name: "Yara Decant 2 ml",      category: decant, gender: female, size_ml: 2, list_price_brl: 29.90, role: core}
+    - {sku: LTF-DEC-003, name: "Asad Decant 2 ml",      category: decant, gender: male,   size_ml: 2, list_price_brl: 29.90, role: core}
+
+  launch_curve:                 # multiplier on the launch SKU's base demand, by weeks since launch
+    weeks_1_2: 2.5
+    weeks_3_6: 1.6
+    steady_from_week: 7         # then settles at 1.0
+
+  pricing:                      # observed on Magalu, 2026-12-06
+    pix_discount: {mode: 0.10, min: 0.05, max: 0.15}
+    card_installments: {max: 10, min_installment_brl: 70, interest_free: true}
+    coupons:
+      - {type: fixed, value_brl: 10}
+      - {type: pct, values: [0.05, 0.10]}
+    free_shipping_threshold_brl: 200
+  payment_mix: {pix: 0.45, card: 0.50, boleto: 0.05}       # calibrate: 0.3
+  items_per_order_mean: 1.6
+  expected_avg_ticket_brl: 315                               # calibrate: 0.6
+
+  international:
+    order_share: 0.10                                        # B2C orders billed in USD/EUR, converted at daily PTAX
+    countries:
+      - {iso2: US, currency: USD, share: 0.55}
+      - {iso2: PT, currency: EUR, share: 0.20}
+      - {iso2: ES, currency: EUR, share: 0.07}
+      - {iso2: FR, currency: EUR, share: 0.06}
+      - {iso2: DE, currency: EUR, share: 0.05}
+      - {iso2: IT, currency: EUR, share: 0.04}
+      - {iso2: IE, currency: EUR, share: 0.03}
+
+  # Monthly demand weights; the generator renormalizes them to mean 1.0.
+  seasonality_monthly: {dec: 1.80, jan: 0.75, feb: 0.75, mar: 1.10, apr: 0.90, may: 1.35,
+                        jun: 1.25, jul: 0.90, aug: 1.15, sep: 0.90, oct: 0.95, nov: 1.70}
+  strong_dates:                 # daily peak inside the month, with a run-up window
+    - {name: christmas,         date: 2025-12-25, run_up_days: 14}
+    - {name: womens_day,        date: 2026-03-08, run_up_days: 5}
+    - {name: consumer_day,      date: 2026-03-15, run_up_days: 2}
+    - {name: mothers_day,       date: 2026-05-10, run_up_days: 10}
+    - {name: valentines_day_br, date: 2026-06-12, run_up_days: 7}
+    - {name: fathers_day,       date: 2026-08-09, run_up_days: 10}
+    - {name: black_friday,      date: 2026-11-27, run_up_days: 3}
+    - {name: cyber_monday,      date: 2026-11-30, run_up_days: 0}
+
+# ---------------------------------------------------------------- B2B
+b2b:
+  geography: BR                 # B2B sells to Brazilian retail only
+  term_months: {min: 6, max: 12}
+  cancellation: early_only      # no renewal, upgrade or default
+  negotiated_discount: {min: 0.00, max: 0.15}               # set by the closer; becomes a lead-scoring feature
+  plans:                        # monthly box; contents and COGS defined in 0.7
+    - {plan: essencial, monthly_fee_brl: 1500}
+    - {plan: vitrine,   monthly_fee_brl: 2500}
+    - {plan: premium,   monthly_fee_brl: 4000}
+  account_types:                # calibrate: 0.7
+    - {type: revenda,       share: 0.50}
+    - {type: perfumaria,    share: 0.35}
+    - {type: concept_store, share: 0.15}
+
+# ---------------------------------------------------------------- Team
+team:
+  commercial: {sdr: 10, closer: 8, sales_manager: 1}
+  other_areas: [marketing, operations, customer_service, technology, finance_admin, executive]   # headcount and salaries: 0.8
+
+# ---------------------------------------------------------------- Marketing
+marketing:
+  paid_channels:
+    b2c: [meta_ads, google_search, google_shopping, tiktok_ads, influencers, affiliates]
+    b2b: [google_search_b2b, linkedin_ads, trade_shows]
+  unpaid_origins:
+    b2c: [organic_search, direct, email, whatsapp, referral]
+    b2b: [outbound_sdr, referral, organic_inbound]           # outbound cost sits in commercial payroll
+  budget_split: null                                         # calibrate: 0.8

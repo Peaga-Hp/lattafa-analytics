@@ -1,0 +1,7 @@
+# Step 2: lead scoring, forecasting, outlier alerts and notebooks.
+# Pinned in step 0.2 (2026-12-06).
+scikit-learn==1.9.1
+statsmodels==0.15.0
+prophet==1.5.0
+matplotlib==3.11.2
+ipykernel==7.4.0

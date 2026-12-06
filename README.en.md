@@ -1,0 +1,53 @@
+# Lattafa Analytics
+
+> **Fictional project, built for a portfolio.** Product names and reference prices are public. Sales, customers, operations and every figure of this Lattafa are invented. They do not represent Lattafa Perfumes, and the project has no affiliation with the company.
+
+[Versão em português](README.md)
+
+This is an end-to-end data pipeline for a perfume house with two businesses: e-commerce (B2C) and monthly contracts with retailers (B2B). The data flows through five stages:
+
+1. Synthetic data, calibrated against the real market.
+2. A Postgres database on Supabase.
+3. A star schema built in dbt.
+4. Predictive models.
+5. An HTML dashboard.
+
+## Status
+
+Work in progress. The full case study ships with v1.
+
+| Stage | Content | Status |
+|---|---|---|
+| 0 | Synthetic data generation | in progress |
+| 1 | Modeling and architecture (Supabase, dbt) | to do |
+| 2 | Refinement and predictive models | to do |
+| 3 | Design system and dashboard | to do |
+
+## Layout
+
+```
+generator/   Stage 0: config.yaml, simulation, shocks, dirty data, real data
+loader/      Stage 1: DDL and loading into Supabase
+dbt/         Stages 1 and 2: staging, intermediate, marts, tests
+ml/          Stage 2: lead scoring, forecasting and alerts
+design/      Stage 3: design system tokens
+export/      Stage 3: marts to the dashboard JSON
+dashboard/   Stage 3: dashboard pages
+docs/        premises, audit, data contract, cleaning log, metrics
+scripts/     environment utilities
+```
+
+## Getting started
+
+You need Python 3.13, Git and GNU Make. On Windows, install Make with `winget install ezwinports.make`.
+
+```
+make setup   # creates .venv and installs the pinned dependencies
+make check   # checks Python, packages and the generator config
+```
+
+The project runs at zero cost on Supabase Free, GitHub Actions and GitHub Pages.
+
+## License
+
+The code and the synthetic data are released under the MIT license. The Lattafa brand belongs to Lattafa Perfumes and is not covered by this license.

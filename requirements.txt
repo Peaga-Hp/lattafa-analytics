@@ -1,0 +1,15 @@
+# Core: generator, loader, dbt and tests. CI installs only this file.
+# Pinned in step 0.2 (2026-12-06). Upgrade on purpose, never by accident:
+# without pins, pip backtracks dbt-core to an old release that needs Rust.
+# dbt stays on Core v1: dbt v2 lists no Postgres adapter yet (checked 2026-12-06).
+numpy==2.5.5
+pandas==3.1.2
+Faker==40.69.0
+PyYAML==6.0.4
+python-dotenv==1.2.4
+requests==2.34.2
+holidays==0.109
+psycopg[binary]==3.3.9
+dbt-core==1.12.8
+dbt-postgres==1.11.0
+pytest==9.2.0

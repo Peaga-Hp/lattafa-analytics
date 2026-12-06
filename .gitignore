@@ -1,0 +1,28 @@
+# Secrets: credentials live only in .env (see .env.example)
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated data: the generator recreates it from config.yaml and the seed
+data/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+logs/
+
+# Local notes, never published
+_local/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

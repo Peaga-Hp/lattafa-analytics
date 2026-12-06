@@ -1,0 +1,55 @@
+# Lattafa Analytics
+
+> **Projeto fictício, criado para portfólio.** Nomes e preços de referência dos produtos são públicos; vendas, clientes, operação e números desta Lattafa são inventados e não representam a Lattafa Perfumes, sem afiliação com a empresa.
+
+[English version](README.en.md)
+
+Pipeline de dados de ponta a ponta para uma casa de perfumaria com dois negócios. O primeiro é o e-commerce (B2C). O segundo são contratos mensais com lojistas (B2B).
+
+O caminho dos dados é este:
+
+1. Dados sintéticos, calibrados com o mercado real.
+2. Banco Postgres no Supabase.
+3. Modelagem no dbt, num modelo estrela.
+4. Modelos preditivos.
+5. Dashboard em HTML.
+
+## Status
+
+Em construção. O case completo chega com a v1.
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 0 | Geração dos dados sintéticos | em andamento |
+| 1 | Modelagem e arquitetura (Supabase, dbt) | a fazer |
+| 2 | Refinamento e modelos preditivos | a fazer |
+| 3 | Design system e dashboard | a fazer |
+
+## Estrutura
+
+```
+generator/   Etapa 0: config.yaml, simulação, choques, sujeiras, dados reais
+loader/      Etapa 1: DDL e carga no Supabase
+dbt/         Etapas 1 e 2: staging, intermediate, marts, testes
+ml/          Etapa 2: lead scoring, previsão e alertas
+design/      Etapa 3: tokens do design system
+export/      Etapa 3: marts para o JSON do dashboard
+dashboard/   Etapa 3: páginas do dashboard
+docs/        premissas, auditoria, contrato de dados, limpeza, métricas
+scripts/     utilitários do ambiente
+```
+
+## Como rodar
+
+Requisitos: Python 3.13, Git e GNU Make. No Windows, o Make se instala com `winget install ezwinports.make`.
+
+```
+make setup   # cria o .venv e instala as dependências fixadas
+make check   # confere o Python, os pacotes e o config do gerador
+```
+
+O projeto custa R$ 0: usa o Supabase Free, o GitHub Actions e o GitHub Pages.
+
+## Licença
+
+O código e os dados sintéticos estão sob a licença MIT. A marca Lattafa pertence à Lattafa Perfumes e não está coberta por essa licença.
