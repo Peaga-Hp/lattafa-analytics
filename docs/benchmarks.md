@@ -191,3 +191,9 @@ spaces are fixed; compare in lower case).
 At full scale (`python -m generator --write`) every KPI with a band in `generator/output.py` is inside it, and
 `docs/data_profile.md` records the values. The raw export has 31 tables, 56.7 MB of CSV, ~110 MB estimated in Postgres
 (limit 500 MB). Two runs with the same seed write identical files (checked by sha256 in `tests/test_output.py`).
+
+## Step 1.1 (Supabase connection)
+
+`make db-check` connects through the session pooler, creates the 9 schemas (7 sources, `ml`, `meta`) and reports the
+space: PostgreSQL 17.12, 10.6 MB used of 500 MB at the start. The project region is not São Paulo (Americas option of the
+form), which only adds latency to the one-off load. Credentials live only in `.env`.
