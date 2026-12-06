@@ -185,3 +185,9 @@ spellings 30%. They are a design choice (no public benchmark), set so that each 
 profile and rare enough that the clean rows remain the majority.
 `generator.dirt.clean_reference` is the answer key of the cleaning. Not restorable by design: the case of a name (only
 spaces are fixed; compare in lower case).
+
+## Calibration of step 0.12 (output and profile)
+
+At full scale (`python -m generator --write`) every KPI with a band in `generator/output.py` is inside it, and
+`docs/data_profile.md` records the values. The raw export has 31 tables, 56.7 MB of CSV, ~110 MB estimated in Postgres
+(limit 500 MB). Two runs with the same seed write identical files (checked by sha256 in `tests/test_output.py`).

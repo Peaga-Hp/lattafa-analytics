@@ -4,13 +4,14 @@
     python -m generator --scale 0.05    # sample mode, as in CI
 
 It builds the base (step 0.5), the B2C simulation (step 0.6), the B2B simulation (step 0.7), the marketing and
-finance (step 0.8), then checks volumes and the contract. Writing the raw files to data/raw/ arrives in step 0.12.
+finance (step 0.8), then checks volumes and the contract. With --write it dirties a copy and writes data/raw/ and the data profile (step 0.12).
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 import time
 
 from generator.b2b import build_b2b
@@ -22,6 +23,8 @@ from generator.b2c import contract_problems as b2c_problems
 from generator.b2c import volume_report as b2c_volume_report
 from generator.base import build_base, contract_problems, volume_report
 from generator.core import Sim
+from generator.dirt import apply_dirt
+from generator.output import profile_markdown, write_raw
 from generator.finance import build_finance
 from generator.finance import contract_problems as finance_problems
 from generator.finance import kpis as finance_kpis
@@ -35,6 +38,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m generator")
     parser.add_argument("--seed", type=int, default=None, help="random seed (default: config meta.seed)")
     parser.add_argument("--scale", type=float, default=None, help="volume multiplier (default: config meta.scale)")
+    parser.add_argument("--write", action="store_true", help="write the dirty export to data/raw and docs/data_profile.md")
+    parser.add_argument("--out", default="data/raw", help="folder of the raw files")
     args = parser.parse_args()
 
     sim = Sim.create(seed=args.seed, scale=args.scale)
@@ -87,6 +92,16 @@ def main() -> int:
         print("\n".join(f"  - {p}" for p in problems))
     else:
         print("Contrato: todas as tabelas batem com generator/contract.yaml.")
+    if args.write:
+        dirty, dirt_report = apply_dirt(sim, all_tables)
+        files = write_raw(dirty, Path(args.out))
+        kp = {**kpis(tables), **b2b_kpis(sim, b2b_tables), **marketing_kpis(sim, all_tables, ledger),
+              **finance_kpis(sim, all_tables, all_tables["raw_finance.payroll_monthly"], ledger)}
+        Path("data").mkdir(exist_ok=True)
+        Path("data/data_profile.md" if sim.scale != 1 else "docs/data_profile.md").write_text(
+            profile_markdown(sim, files, kp, dirt_report), encoding="utf-8", newline="")
+        print("", "Arquivos brutos em", args.out, ":", len(files), "tabelas,",
+              f"{files['bytes'].sum() / 1e6:.1f} MB")
     ok = report["ok"].all() and b2c_report["ok"].all() and b2b_report["ok"].all() and not problems
     return 0 if ok else 1
 
