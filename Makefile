@@ -12,7 +12,7 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-core check contract test clean
+.PHONY: help setup setup-core check contract fetch-ptax test clean
 
 help:
 	@echo Lattafa Analytics - commands
@@ -20,6 +20,7 @@ help:
 	@echo make setup-core .. generator, loader, dbt and tests only (used by CI)
 	@echo make check ....... check Python, packages, the generator config and the data contract
 	@echo make contract .... render docs/data_contract.md from generator/contract.yaml and check it
+	@echo make fetch-ptax .. refresh the PTAX copy in generator/real_data/ (needs internet)
 	@echo make test ........ run the tests (generator at sample scale)
 	@echo make clean ....... remove .venv and caches
 
@@ -38,6 +39,9 @@ check:
 contract:
 	$(VENV_PY) scripts/contract.py render
 	$(VENV_PY) scripts/contract.py check
+
+fetch-ptax:
+	$(VENV_PY) scripts/fetch_ptax.py
 
 test:
 	$(VENV_PY) -m pytest -q tests

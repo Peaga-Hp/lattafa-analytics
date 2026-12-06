@@ -6,8 +6,8 @@ revenue reaches spend x ROAS, so the paid channels explain about 62% of the reve
 comes from the unpaid origins. B2B media is 5% of the new contract value of each month (B15). Trade
 shows take a fixed share of it, on their event days.
 
-Amounts are in BRL inside this module. USD campaigns are converted on output with the placeholder
-rate of the config, until 0.9 brings the PTAX.
+Amounts are in BRL inside this module. USD campaigns are converted on output with the sell PTAX of
+the day (K7); revenue is read from the BRL columns of the orders (`_total_brl`).
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from generator.core import Sim, check_frame
+from generator.real_data import rate_on
 
 PAID_STATUS = ("paid", "refunded")
 ATTRIBUTION_ORDER = ["meta_ads", "google_search", "google_shopping", "tiktok_ads", "influencers", "affiliates"]
@@ -88,7 +89,7 @@ def _budgets(sim: Sim, orders: pd.DataFrame, contracts: pd.DataFrame) -> tuple[d
     mk = sim.config["marketing"]
     n_months = len(pd.date_range(sim.start, sim.end, freq="MS"))
     paid = orders[orders["status"].isin(PAID_STATUS)]
-    paid_rev = np.bincount(_month_index(sim, _naive(paid["created_at"])), weights=paid["total_amount"].to_numpy(float),
+    paid_rev = np.bincount(_month_index(sim, _naive(paid["created_at"])), weights=paid["_total_brl"].to_numpy(float),
                            minlength=n_months)
     b2c_media = paid_rev * mk["b2c_media_pct_of_revenue"]
     b2c = {c: b2c_media * mk["channels"][c]["budget_share"] for c in ATTRIBUTION_ORDER}
@@ -110,7 +111,7 @@ def _attribute(sim: Sim, rng: np.random.Generator, orders: pd.DataFrame, campaig
     mk = sim.config["marketing"]
     n = len(orders)
     status = orders["status"].to_numpy()
-    total = orders["total_amount"].to_numpy(float)
+    total = orders["_total_brl"].to_numpy(float)
     br = (orders["currency"] == "BRL").to_numpy()
     day = (_naive(orders["created_at"]).dt.normalize() - days[0]).dt.days.to_numpy()
     month = _month_index(sim, _naive(orders["created_at"]))
@@ -215,7 +216,7 @@ def build_marketing(sim: Sim, base, b2c: dict, b2b: dict) -> dict[str, pd.DataFr
     # ---- affiliates: commission of each attributed order, so that the commissions add up to the spend
     aff = np.nonzero(channel == "affiliates")[0]
     month_of_order = _month_index(sim, _naive(orders["created_at"]))
-    total = orders["total_amount"].to_numpy(float)
+    total = orders["_total_brl"].to_numpy(float)
     aff_sales = np.bincount(month_of_order[aff], weights=total[aff], minlength=len(months))
     rate = np.divide(budget_b2c["affiliates"], aff_sales, out=np.zeros(len(months)), where=aff_sales > 0)
     affiliates = pd.DataFrame({
@@ -241,12 +242,11 @@ def build_marketing(sim: Sim, base, b2c: dict, b2b: dict) -> dict[str, pd.DataFr
     })
 
     # ---- platform reports, in the platform's own format and currency
-    fx = mk["fx_brl_per_usd_placeholder"]
     currency = campaigns.set_index("campaign_name")["_currency"]
     daily = pd.concat([daily_b2c, daily_b2b], ignore_index=True)
     daily["channel"] = daily["campaign_name"].map(campaigns.set_index("campaign_name")["channel"])
     daily["currency"] = daily["campaign_name"].map(currency)
-    daily["spend"] = np.where(daily["currency"] == "USD", daily["spend_brl"] / fx, daily["spend_brl"])
+    daily["spend"] = daily["spend_brl"] / rate_on(daily["currency"].to_numpy(), daily["date"].to_numpy(), "sell_rate")
     daily = daily.sort_values(["date", "campaign_name"], kind="stable").reset_index(drop=True)
 
     def platform(channels):
@@ -269,7 +269,8 @@ def build_marketing(sim: Sim, base, b2c: dict, b2b: dict) -> dict[str, pd.DataFr
             "spend": tiktok["spend"].round(2).to_numpy()}),
         "raw_ads.linkedin_ads_daily": pd.DataFrame({
             "date_range_start": linkedin["date"].to_numpy(), "campaign_name": linkedin["campaign_name"].to_numpy(),
-            "cost_in_usd": (linkedin["spend_brl"] / fx).round(2).to_numpy()}),
+            "cost_in_usd": (linkedin["spend_brl"].to_numpy()
+                            / rate_on(np.full(len(linkedin), "USD"), linkedin["date"].to_numpy(), "sell_rate")).round(2)}),
         "raw_ads.influencer_payments": influencers,
         "raw_ads.affiliate_commissions": affiliates,
         "raw_ads.trade_show_costs": trade,
@@ -282,20 +283,19 @@ def build_marketing(sim: Sim, base, b2c: dict, b2b: dict) -> dict[str, pd.DataFr
 def spend_ledger(sim: Sim, campaigns: pd.DataFrame, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Every real spend in BRL, one row per campaign and day, with its channel. It reads the platform
     reports (not the internal budgets), so it checks what was delivered."""
-    fx = sim.config["marketing"]["fx_brl_per_usd_placeholder"]
     channel = campaigns.set_index("campaign_name")["channel"]
     meta, google = tables["raw_ads.meta_ads_daily"], tables["raw_ads.google_ads_daily"]
     tiktok, linkedin = tables["raw_ads.tiktok_ads_daily"], tables["raw_ads.linkedin_ads_daily"]
     parts = [
         pd.DataFrame({"campaign_name": meta["campaign_name"], "date": meta["date_start"],
-                      "spend_brl": meta["spend"] * np.where(meta["account_currency"] == "USD", fx, 1.0)}),
+                      "spend_brl": meta["spend"] * rate_on(meta["account_currency"].to_numpy(), meta["date_start"].to_numpy(), "sell_rate")}),
         pd.DataFrame({"campaign_name": google["campaign_name"], "date": google["segments_date"],
                       "spend_brl": google["metrics_cost_micros"] / 1_000_000
-                      * np.where(google["customer_currency_code"] == "USD", fx, 1.0)}),
+                      * rate_on(google["customer_currency_code"].to_numpy(), google["segments_date"].to_numpy(), "sell_rate")}),
         pd.DataFrame({"campaign_name": tiktok["campaign_name"], "date": tiktok["stat_time_day"],
                       "spend_brl": tiktok["spend"]}),
         pd.DataFrame({"campaign_name": linkedin["campaign_name"], "date": linkedin["date_range_start"],
-                      "spend_brl": linkedin["cost_in_usd"] * fx}),
+                      "spend_brl": linkedin["cost_in_usd"] * rate_on(np.full(len(linkedin), "USD"), linkedin["date_range_start"].to_numpy(), "sell_rate")}),
         pd.DataFrame({"campaign_name": tables["raw_ads.influencer_payments"]["campaign_name"],
                       "date": tables["raw_ads.influencer_payments"]["paid_on"],
                       "spend_brl": tables["raw_ads.influencer_payments"]["amount_brl"]}),
@@ -325,7 +325,7 @@ def kpis(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame) -> dic
     """B13 to B15 of 0.8, measured on the output tables. `tables` holds the B2C and B2B outputs too."""
     orders = tables["raw_shop.orders"]
     paid = orders[orders["status"].isin(PAID_STATUS)]
-    paid_rev = float(paid["total_amount"].sum())
+    paid_rev = float(paid["_total_brl"].sum())
     b2c_spend = float(ledger.loc[ledger["channel"].isin(ATTRIBUTION_ORDER), "spend_brl"].sum())
     b2b_spend = float(ledger.loc[ledger["channel"].isin(DAILY_B2B + ["trade_shows"]), "spend_brl"].sum())
     attributed = paid[paid["utm_campaign"].notna()]
@@ -334,7 +334,7 @@ def kpis(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame) -> dic
     out = {
         "media_b2c_sobre_receita_paga": round(b2c_spend / paid_rev, 4),
         "roas_total_b2c": round(paid_rev / b2c_spend, 2),
-        "receita_atribuida_paga": round(float(attributed["total_amount"].sum()) / paid_rev, 4),
+        "receita_atribuida_paga": round(float(attributed["_total_brl"].sum()) / paid_rev, 4),
         "cac_b2c_brl": round(b2c_spend / float(customers["_is_new"].sum()), 2),
         "media_b2b_brl": round(b2b_spend, 2),
     }
@@ -342,7 +342,7 @@ def kpis(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame) -> dic
     attributed_by_channel = attributed.assign(channel=attributed["utm_campaign"].map(campaign_channel))
     for ch in ATTRIBUTION_ORDER:
         spend = float(ledger.loc[ledger["channel"] == ch, "spend_brl"].sum())
-        sales = float(attributed_by_channel.loc[attributed_by_channel["channel"] == ch, "total_amount"].sum())
+        sales = float(attributed_by_channel.loc[attributed_by_channel["channel"] == ch, "_total_brl"].sum())
         out[f"roas_{ch}"] = round(sales / spend, 2) if spend else float("nan")
     if new_rev:
         out["media_b2b_sobre_receita_nova"] = round(b2b_spend / new_rev, 4)

@@ -3,7 +3,8 @@
 Builds what every later step leans on:
 
 - calendar: one row per day, with the B2C demand index (day of week, national
-  holidays, strong retail dates, monthly seasonality) and the business-day flag;
+  holidays, strong retail dates, monthly seasonality), the business-day flag and the
+  banking-day flag (no Carnaval or Corpus Christi, when the Banco Central publishes no PTAX);
 - catalogs: the 40 B2C products, the 3 B2B plans and the unit cost of each one per month;
 - entities: the commercial team (CRM users), the campaign registry, and the pools of
   B2C customers, B2B leads and legacy B2B accounts.
@@ -30,7 +31,9 @@ import pandas as pd
 from generator.core import B2C_HOUR_WEIGHTS, TZ, Sim, check_frame, random_dates, random_timestamps
 from generator.geo import STATES
 from generator.identity import ascii_slug, cnpjs, person_names, personal_emails, store_emails
+from generator.real_data import ptax_for_period, ptax_problems
 
+BANK_CLOSED = ("Carnaval", "Corpus Christi")     # optional holidays on which the PTAX is not published
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 
@@ -95,6 +98,10 @@ def build_calendar(sim: Sim) -> pd.DataFrame:
     cal["holiday"] = [national.get(d) for d in cal["date"].dt.date]
     cal["is_holiday"] = cal["holiday"].notna()
     cal["is_business_day"] = (cal["weekday"] < 5) & ~cal["is_holiday"]
+    # The Banco Central also closes on the optional Carnaval and Corpus Christi days: no PTAX is published.
+    optional = holidays.Brazil(years=sorted(set(cal["date"].dt.year)), categories=("optional",))
+    closed = {pd.Timestamp(d) for d, name in optional.items() if name in BANK_CLOSED}
+    cal["is_banking_day"] = cal["is_business_day"] & ~cal["date"].isin(closed)
 
     weekday_w = np.array([cfg["weekday_weights"][d] for d in WEEKDAYS])
     cal["weekday_factor"] = weekday_w[cal["weekday"]]
@@ -366,6 +373,7 @@ def build_base(sim: Sim) -> Base:
         "raw_crm.users": build_users(sim),
         "raw_ads.campaigns": build_campaigns(sim, products),
         "raw_shop.customers": build_customers(sim),
+        "raw_fx.ptax_daily": ptax_for_period(sim),
         "raw_crm.leads": build_leads(sim, pool[:n_leads]),
         "raw_crm.accounts": build_legacy_accounts(sim, pool[n_leads:]),
     }
@@ -388,6 +396,7 @@ def volume_report(sim: Sim, base: Base) -> pd.DataFrame:
         ("campanhas", expected_campaigns(sim), len(t["raw_ads.campaigns"])),
         ("clientes anteriores ao período", sim.scaled(vol["b2c_prior_customers"]), int((~customers["_is_new"]).sum())),
         ("clientes novos (cadastro na 0.6)", sim.scaled(vol["b2c_new_customers"]), int(customers["_is_new"].sum())),
+        ("cotações PTAX (USD e EUR)", 2 * int(base.calendar["is_banking_day"].sum()), len(t["raw_fx.ptax_daily"])),
         ("leads", sim.scaled(vol["leads"]), len(t["raw_crm.leads"])),
         ("contas da carteira", sim.scaled(vol["b2b_legacy_contracts"]), len(t["raw_crm.accounts"])),
     ]
@@ -397,7 +406,7 @@ def volume_report(sim: Sim, base: Base) -> pd.DataFrame:
 
 
 def contract_problems(sim: Sim, base: Base) -> list[str]:
-    problems = []
+    problems = ptax_problems(sim, base.calendar)
     for table, df in base.tables.items():
         problems += check_frame(sim.contract, table, df, PENDING.get(table, ()))
     return problems

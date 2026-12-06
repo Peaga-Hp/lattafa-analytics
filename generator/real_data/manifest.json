@@ -1,0 +1,13 @@
+{
+  "source": "Banco Central do Brasil, API PTAX (Olinda), CotacaoMoedaPeriodo, boletim Fechamento",
+  "endpoint": "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)",
+  "extracted_on": "2026-12-06",
+  "first_quote_date": "2025-11-17",
+  "last_quote_date": "2026-11-30",
+  "currencies": [
+    "USD",
+    "EUR"
+  ],
+  "rows": 516,
+  "sha256": "7078ac027fd39e109a1f8178e16da41503e48e5874f883ddb1a56af20fb9c4b6"
+}

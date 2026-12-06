@@ -52,7 +52,7 @@ def test_tables_follow_the_contract(sample):
 def test_b2c_media_is_16_percent_of_paid_revenue(sample):
     sim, _, tables, ledger = sample
     orders = tables["raw_shop.orders"]
-    paid = orders.loc[orders["status"].isin(PAID_STATUS), "total_amount"].sum()
+    paid = orders.loc[orders["status"].isin(PAID_STATUS), "_total_brl"].sum()
     b2c = ledger.loc[ledger["channel"].isin(["meta_ads", "google_search", "google_shopping", "tiktok_ads",
                                               "influencers", "affiliates"]), "spend_brl"].sum()
     assert b2c == pytest.approx(0.16 * paid, rel=1e-3)

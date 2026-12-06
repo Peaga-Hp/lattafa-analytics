@@ -278,7 +278,6 @@ marketing:
     whatsapp:       {share: 0.10, source: whatsapp,   medium: social}
     referral:       {share: 0.15, source: referral,   medium: referral}
   influencer_payments_per_month: 50   # 600 payments over the 12 months of the period (contract: raw_ads.influencer_payments)
-  fx_brl_per_usd_placeholder: 5.50    # fixed rate for USD spend until 0.9 brings the PTAX; replaced then
   trade_shows:                  # fictional B2B events; spend and leads land on the event days (calibrate: 0.8)
     - {theme: feira_varejo_beleza_sp,    start: 2026-03-24, days: 3}
     - {theme: feira_perfumaria_nordeste, start: 2026-05-19, days: 2}

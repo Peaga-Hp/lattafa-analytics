@@ -103,7 +103,7 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
     contracts = period_contracts(sim, tables["raw_billing.contracts"])
     customers = tables["raw_shop.customers"]
     signed = _naive(contracts["signed_on"]).dt.to_period("M").dt.to_timestamp()
-    b2c_rev = paid.groupby(_naive(paid["created_at"]).dt.to_period("M").dt.to_timestamp())["total_amount"].sum()
+    b2c_rev = paid.groupby(_naive(paid["created_at"]).dt.to_period("M").dt.to_timestamp())["_total_brl"].sum()
     b2b_rev = contracts.groupby(signed)["total_value"].sum()
     b2b_count = contracts.groupby(signed).size()
     spend = ledger.assign(month=_naive(ledger["date"]).dt.to_period("M").dt.to_timestamp()).groupby(["channel", "month"])["spend_brl"].sum()
@@ -174,7 +174,7 @@ def kpis(sim: Sim, tables: dict[str, pd.DataFrame], payroll: pd.DataFrame, ledge
                       right_on=["product_code", "month"], how="left")
     cogs = float((line["unit_cost_brl"] * line["quantity"]).sum())
     # B11 is over the net revenue: after discounts and after the single tax rate (B10)
-    gross = paid["items_amount"].sum() - paid["coupon_discount"].sum() - paid["payment_discount"].sum()
+    gross = paid["_net_brl"].sum()
     net = gross * (1 - sim.config["finance"]["tax_rate"])
     commercial = payroll[payroll["area"] == "commercial"]
     commercial_cost = float((commercial["base_salary"] + commercial["commission"] + commercial["employer_charges"]).sum())

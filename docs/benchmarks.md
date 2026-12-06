@@ -138,10 +138,34 @@ Desvios em relação ao contrato (`generator/contract.yaml`):
 | Afiliados | 8.899 | 9.000 | Ficou perto; a conta é a das vendas atribuídas. |
 
 Decisões tomadas na 0.8 (para revisão):
-- **Câmbio provisório de R$ 5,50 por dólar** para as campanhas em USD e o LinkedIn, até a 0.9 trazer o PTAX.
+- **Câmbio provisório de R$ 5,50 por dólar** para as campanhas em USD e o LinkedIn, até a 0.9 trazer o PTAX (resolvido na 0.9: a PTAX de venda do dia).
 - **Comissão do closer depois da saída:** dois contratos foram assinados depois da saída de um closer, e o negócio ficou no nome dele (a 0.7 não redistribui a carteira). A comissão sai na folha do mês da assinatura, sem salário. Sem isso o contrato não bateria com a folha (R$ 8,3 mil de diferença). A correção de verdade seria redistribuir a carteira na 0.7.
 - **Comissão do afiliado** de 12,5% da venda (1 ÷ ROAS de 8), contra os "~12%" do contrato.
 - **Afiliados e influenciadores** entram como registros reais (cada comissão e cada pagamento), não como gasto diário.
 - **Reversões de afiliado** ficam como status `reversed`, e o gasto bruto continua contando (não abate).
 - **Atribuição:** cada canal pega os pedidos do mês até a receita atribuída chegar a gasto × ROAS. Um pedido só é atribuído a uma campanha que estava rodando no dia dele, e campanha brasileira só recebe pedido em BRL, e campanha internacional só recebe pedido fora do Brasil.
 - **Outras áreas (44 pessoas):** cargos e salários no config (`team.other_roles`). Não há benchmark público para eles, então são premissas de planejamento.
+
+## Calibração da 0.9 (dados reais: câmbio e feriados)
+
+Os dados reais são cópias versionadas de fontes públicas, em `generator/real_data/`. O gerador lê só a cópia, então roda sem internet e dá o mesmo número com a mesma seed. `make fetch-ptax` atualiza a cópia; o `manifest.json` guarda a fonte, a data da extração (06/12/2026) e o checksum, que um teste confere.
+
+| Item | Valor |
+|---|---|
+| Fonte | API PTAX do Banco Central (Olinda), boletim de fechamento |
+| Cotações no período | 249 dias úteis × 2 moedas = 498 (o contrato previa ~500) |
+| USD (compra) | R$ 4,90 a R$ 5,97; média de R$ 5,21 |
+| EUR (compra) | R$ 5,58 a R$ 6,56; média de R$ 6,01 |
+| Diferença venda − compra | R$ 0,001 em média, R$ 0,003 no máximo |
+| Receita do exterior | 10,3% da receita em BRL (alvo ~10%); 55% dos pedidos internacionais em USD e 45% em EUR |
+
+O que mudou no gerador:
+- **Pedidos internacionais** passam a ter valores em USD ou EUR, pela PTAX de compra do dia do pedido (K7). Os pedidos em BRL não mudam. Cada pedido guarda `_net_brl` e `_total_brl`, o mesmo valor em reais, para o marketing e as finanças somarem receita sem misturar moedas. Essas colunas são internas e não vão para os arquivos brutos.
+- **Mídia em USD** (as campanhas internacionais da Meta e do Google e o LinkedIn) converte pela PTAX de venda do dia, no lugar do câmbio fixo de R$ 5,50 da 0.8.
+- **Fim de semana e feriado** usam a última PTAX publicada antes da data. O gerador guarda 14 dias de folga antes do período para isso.
+
+Decisões da 0.9 (para revisão):
+- **Dia útil bancário.** Carnaval (16 e 17/02/2026) e Corpus Christi (04/06/2026) são dias úteis no calendário, mas o Banco Central não publica PTAX neles. O calendário ganhou a coluna `is_banking_day`, e o teste "todo dia útil tem cotação" vale para ela. Nada que já usa números aleatórios mudou.
+- **Feriados** continuam vindo da biblioteca `holidays` (10 feriados nacionais no período), como na 0.5. Os facultativos entram só onde mudam o dado (Carnaval e Corpus Christi, para a PTAX).
+- **Campanha da Meta para a Europa** (`intl_eu`) é cobrada em USD, porque o contrato descreve a conta internacional da Meta como uma conta em USD.
+- **O câmbio dos pedidos usa só a PTAX de compra.** Não há taxa do cartão nem spread do gateway, que é a diferença que existiria numa operação real.

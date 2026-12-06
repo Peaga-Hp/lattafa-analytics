@@ -5,6 +5,7 @@ carrier invoices) and that the benchmark KPIs of B1 and B4 to B8 land in their b
 Run with `make test`.
 """
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -12,6 +13,7 @@ from generator.b2c import build_b2c, expected_paid_share, kpis, volume_report
 from generator.b2c import contract_problems as b2c_contract_problems
 from generator.base import build_base
 from generator.core import Sim
+from generator.real_data import rate_on
 
 SCALE = 0.05
 
@@ -158,3 +160,23 @@ def test_same_seed_same_orders():
     b = build_b2c(Sim.create(scale=SCALE), build_base(Sim.create(scale=SCALE)))
     pd.testing.assert_frame_equal(a["raw_shop.orders"], b["raw_shop.orders"])
     pd.testing.assert_frame_equal(a["raw_shop.order_items"], b["raw_shop.order_items"])
+
+def test_international_orders_are_in_their_currency(tables):
+    """K7 (0.9): amounts in USD or EUR at the buy PTAX of the day; BRL orders are not changed."""
+    o = tables["raw_shop.orders"]
+    brl = o[o["currency"] == "BRL"]
+    assert (brl["total_amount"] == brl["_total_brl"]).all()
+    for currency, low, high in (("USD", 4.5, 6.5), ("EUR", 5.0, 7.0)):
+        sub = o[o["currency"] == currency]
+        assert len(sub) > 0
+        implied = sub["_total_brl"] / sub["total_amount"]
+        assert implied.between(low, high).all(), currency
+
+
+def test_international_totals_follow_the_ptax_of_the_order_day(tables):
+    o = tables["raw_shop.orders"]
+    foreign = o[o["currency"] != "BRL"]
+    day = foreign["created_at"].dt.tz_localize(None).dt.normalize().to_numpy("datetime64[D]")
+    rate = rate_on(foreign["currency"].to_numpy(), day, "buy_rate")
+    implied = (foreign["_total_brl"] / foreign["total_amount"]).to_numpy()
+    assert np.abs(implied / rate - 1).max() < 0.01          # rounding to cents of the foreign amount

@@ -11,8 +11,10 @@ Each order gets its items (1.6 per order on average, B3), a payment with the app
 rates of B5 and B6, and a coupon or Pix discount when the rules apply. Paid orders get
 a carrier invoice line (freight_charges). Refunds and chargebacks follow B7.
 
-Known simplification (fixed in 0.9): amounts of international orders are in BRL.
-Converting them to USD/EUR needs the daily PTAX of step 0.9.
+The simulation prices everything in BRL. Orders of international customers are then
+converted to their currency (USD or EUR) with the buy PTAX of the order day (K7, step 0.9).
+The orders keep `_net_brl` and `_total_brl`, the same amounts in BRL, for every later step
+that adds revenue up (the "_" columns are internal and not written to the raw files).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import pandas as pd
 from generator.base import Base
 from generator.core import B2C_HOUR_WEIGHTS, TZ, Sim, check_frame
 from generator.geo import STATES
+from generator.real_data import rate_on
 
 CAT_ORDER = ["edp", "premium", "body", "kit", "decant"]
 
@@ -276,6 +279,24 @@ def build_b2c(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     order["shipping_fee"] = fee
     order["total_amount"] = np.round(items_amt - coupon_disc - pix_disc + fee, 2)
 
+    # --- international orders: every amount in the order currency, at the buy PTAX of the order day.
+    # BRL orders have a rate of 1.0 and are not changed.
+    order["_net_brl"] = np.round(items_amt - coupon_disc - pix_disc, 2)
+    order["_total_brl"] = order["total_amount"].to_numpy(float)
+    rate = rate_on(order["currency"].to_numpy(), ts_day, "buy_rate")
+    order_rate = pd.Series(rate, index=order["order_id"].to_numpy())
+    items["unit_price"] = np.round(items["unit_price"].to_numpy(float) / items["order_id"].map(order_rate).to_numpy(), 2)
+    items["line_amount"] = (items["unit_price"] * items["quantity"]).round(2)
+    items_amt = order["order_id"].map(items.groupby("order_id")["line_amount"].sum().round(2)).to_numpy(float)
+    coupon_disc = np.minimum(np.round(coupon_disc / rate, 2), items_amt)
+    pix_disc = np.round(pix_disc / rate, 2)
+    fee = np.round(fee / rate, 2)
+    order["items_amount"] = items_amt
+    order["coupon_discount"] = coupon_disc
+    order["payment_discount"] = pix_disc
+    order["shipping_fee"] = fee
+    order["total_amount"] = np.round(items_amt - coupon_disc - pix_disc + fee, 2)
+
     # --- payment outcomes (B5, B6): one attempt, or a second one after a card decline
     card = method == "card"
     pix = method == "pix"
@@ -286,7 +307,7 @@ def build_b2c(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     paid = first_ok | retry_ok
     order["status"] = np.where(paid, "paid", "canceled")
 
-    max_inst = np.clip(np.floor(order["total_amount"].to_numpy() / pricing["card_installments"]["min_installment_brl"]),
+    max_inst = np.clip(np.floor(order["_total_brl"].to_numpy() / pricing["card_installments"]["min_installment_brl"]),
                        1, pricing["card_installments"]["max"]).astype(int)
     inst = np.where(card & (rng_p.random(n) >= 0.35), rng_p.integers(1, max_inst + 1), 1)
 
@@ -345,7 +366,7 @@ def build_b2c(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
         order[col] = None
     orders_out = order[["order_id", "customer_id", "created_at", "status", "currency", "items_amount",
                         "coupon_discount", "payment_discount", "shipping_fee", "total_amount",
-                        "coupon_code", "utm_source", "utm_medium", "utm_campaign"]].reset_index(drop=True)
+                        "coupon_code", "utm_source", "utm_medium", "utm_campaign", "_net_brl", "_total_brl"]].reset_index(drop=True)
     items_out = items.sort_values(["order_id", "line_number"], kind="stable")[
         ["order_id", "line_number", "product_id", "quantity", "unit_price"]].reset_index(drop=True)
     coupons_out = coupons[["coupon_code", "discount_type", "discount_value", "valid_from", "valid_to"]]
@@ -380,7 +401,7 @@ def kpis(tables: dict[str, pd.DataFrame]) -> dict[str, float]:
     customers = tables["raw_shop.customers"]
     items = tables["raw_shop.order_items"]
     paid = orders[orders["status"].isin(["paid", "refunded"])].copy()
-    paid["_net"] = paid["items_amount"] - paid["coupon_discount"] - paid["payment_discount"]
+    paid["_net"] = paid["_net_brl"]
     first = payments[payments["attempt_number"] == 1]
     card_first = first[first["method"] == "card"]
 
