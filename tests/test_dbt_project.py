@@ -35,3 +35,22 @@ def test_sources_cover_every_contract_table_and_column():
 def test_profile_reads_credentials_from_the_environment():
     text = (DBT / "profiles.yml").read_text(encoding="utf-8")
     assert "env_var('SUPABASE_DB_PASSWORD')" in text and "supabase.com" not in text
+
+
+def test_staging_has_one_model_per_raw_table():
+    models = {p.stem for p in (DBT / "models" / "staging").glob("stg_*.sql")}
+    assert models == {f"stg_{n.split('.')[0].removeprefix('raw_')}__{n.split('.')[1]}" for n in ddl.tables()}
+
+
+def test_staging_models_are_current():
+    folder = DBT / "models" / "staging"
+    before = {p.name: p.read_bytes() for p in folder.glob("stg_*.sql")}
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_staging.py")], check=True)
+    assert before == {p.name: p.read_bytes() for p in folder.glob("stg_*.sql")}
+
+
+def test_every_cleaning_macro_is_used_by_staging():
+    text = "".join(p.read_text(encoding="utf-8") for p in (DBT / "models" / "staging").glob("stg_*.sql"))
+    for macro in ["clean_uf", "parse_brl", "to_sao_paulo", "only_digits", "order_number", "from_micros",
+                  "clean_email", "clean_name", "clean_channel", "row_number"]:
+        assert macro in text

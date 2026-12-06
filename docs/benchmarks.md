@@ -208,3 +208,7 @@ The full load takes about 7 minutes (round trips to a remote region).
 ## Step 1.3 (dbt project)
 
 dbt Core 1.12.8 + dbt-postgres 1.11.0, packages dbt_utils 1.3.0 and dbt_expectations 0.10.4, profile read from the environment (`make dbt-debug`, `dbt-deps`, `dbt-seed`, `dbt-test`). Seeds (ref schema) come from the generator (`scripts/make_seeds.py`): UF to region, UF and channel de-para, seasonal dates, tax rate. `dbt/models/sources.yml` is generated from the contract (`scripts/make_sources.py`): 31 tables, descriptions and not_null; 165 source tests pass on the raw load.
+
+## Step 1.4 (staging)
+
+31 staging views (`stg_<source>__<table>`, 1 to 1), the 10 fixes as macros in `dbt/macros/cleaning.sql` plus dedupe and test-record filters. `scripts/cleaning_check.py` compares staging with the generator answer key and writes `docs/cleaning_log.md`: 0 mismatches. 31 staging tests pass (unique, not_null, accepted_values, ranges, relationships contract/account by CNPJ and freight/order).

@@ -66,3 +66,9 @@ dbt-seed:
 
 dbt-test:
 	$(VENV_PY) scripts/dbt.py test
+
+dbt-run:
+	$(VENV_PY) scripts/dbt.py run
+
+cleaning-log:
+	$(VENV_PY) scripts/cleaning_check.py
