@@ -26,6 +26,7 @@ from generator.base import Base
 from generator.core import B2C_HOUR_WEIGHTS, TZ, Sim, check_frame
 from generator.geo import STATES
 from generator.real_data import rate_on
+from generator.shocks import demand_multiplier, payment_factors, stockouts
 
 CAT_ORDER = ["edp", "premium", "body", "kit", "decant"]
 
@@ -71,6 +72,8 @@ class _Catalog:
         shares = cfg["categories"]
         p_all = np.array([shares[c]["item_share"] for c in CAT_ORDER], dtype=float)
         self.p_all = p_all / p_all.sum()
+        sku = products["sku"].tolist()
+        self.stockouts = [(sku.index(s), b, e) for s, b, e in stockouts(sim)]
         p_nd = p_all.copy()
         p_nd[CAT_ORDER.index("decant")] = 0.0
         self.p_no_decant = p_nd / p_nd.sum()
@@ -94,6 +97,8 @@ def _items(rng: np.random.Generator, cat: _Catalog, lam: float,
         since = (days - cat.launch[j]).astype(int)
         w[:, j] *= np.select([since < 0, since < 14, since < cat.steady_days],
                              [0.0, cat.m1, cat.m2], default=1.0)
+    for j, begin, end in cat.stockouts:
+        w[(days >= begin) & (days <= end), j] = 0.0
     cum = w.cumsum(axis=1)
     u = rng.random(n) * cum[:, -1]
     idx = np.minimum((cum < u[:, None]).sum(axis=1), len(cat.pid) - 1)
@@ -161,7 +166,7 @@ def build_b2c(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     day_dates = cal["date"].to_numpy("datetime64[D]")
     n_days = len(cal)
     last_day = n_days - 1
-    demand = cal["demand_index"].to_numpy(float)
+    demand = cal["demand_index"].to_numpy(float) * demand_multiplier(sim, day_dates)   # shocks (0.10)
     p_day = demand / demand.sum()
 
     customers = base.tables["raw_shop.customers"].copy()
@@ -301,6 +306,8 @@ def build_b2c(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     card = method == "card"
     pix = method == "pix"
     p_first = np.select([card, pix], [outc["card_approval"], outc["pix_paid"]], default=outc["boleto_paid"])
+    card_f, pix_f = payment_factors(sim, ts_day)
+    p_first = p_first * np.where(card, card_f, np.where(pix, pix_f, 1.0))
     first_ok = rng_p.random(n) < p_first
     retry = card & ~first_ok
     retry_ok = retry & (rng_p.random(n) < outc["card_retry_success"])

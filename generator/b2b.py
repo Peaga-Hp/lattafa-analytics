@@ -16,6 +16,7 @@ import pandas as pd
 
 from generator.base import B2B_HOUR_WEIGHTS, PLAN_CODES, Base
 from generator.core import TZ, Sim, check_frame, contract_table, random_timestamps
+from generator.shocks import lead_conversion_factor
 from generator.geo import STATES
 
 Z90 = 1.2816                      # 90th percentile of the standard normal
@@ -127,7 +128,7 @@ def _lead_origins(sim: Sim, rng: np.random.Generator, campaigns: pd.DataFrame, n
     return created, origin, campaign
 
 
-def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray) -> dict[str, np.ndarray]:
+def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray, origin: np.ndarray) -> dict[str, np.ndarray]:
     """Lead stages (B16) with the lags between them. Returns the visible dates and statuses."""
     b2b = sim.config["b2b"]
     f, lag, cyc = b2b["funnel_conversion"], b2b["lag_days"], b2b["sales_cycle_days"]
@@ -135,7 +136,7 @@ def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray) -> dict[str
     nat = np.full(n, np.datetime64("NaT", "ns"), dtype="datetime64[ns]")
     end = (sim.end + pd.Timedelta(days=1)).to_datetime64()          # first instant after the period
 
-    mql_plan = rng.random(n) < f["lead_to_mql"]
+    mql_plan = rng.random(n) < f["lead_to_mql"] * lead_conversion_factor(sim, created, origin)   # shocks (0.10)
     sql_plan = mql_plan & (rng.random(n) < f["mql_to_sql"])
     held = sql_plan & (rng.random(n) < f["sql_to_opportunity"])
     won = held & (rng.random(n) < f["opportunity_to_won"])
@@ -437,7 +438,7 @@ def build_b2b(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     # Leads stay in naive wall time until the output: the activities and the contracts compare dates.
     leads = t["raw_crm.leads"].copy()
     created, origin, campaign = _lead_origins(sim, rng, campaigns, len(leads))
-    funnel = _funnel(sim, rng, created)
+    funnel = _funnel(sim, rng, created, origin)
     leads["created_at"] = created
     leads["lead_source"] = origin
     leads["utm_campaign"] = campaign

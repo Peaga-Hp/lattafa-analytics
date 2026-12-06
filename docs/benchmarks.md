@@ -169,3 +169,9 @@ Decisões da 0.9 (para revisão):
 - **Feriados** continuam vindo da biblioteca `holidays` (10 feriados nacionais no período), como na 0.5. Os facultativos entram só onde mudam o dado (Carnaval e Corpus Christi, para a PTAX).
 - **Campanha da Meta para a Europa** (`intl_eu`) é cobrada em USD, porque o contrato descreve a conta internacional da Meta como uma conta em USD.
 - **O câmbio dos pedidos usa só a PTAX de compra.** Não há taxa do cartão nem spread do gateway, que é a diferença que existiria numa operação real.
+
+## Calibração da 0.10 (choques)
+
+Quatro choques entram na geração (`generator/shocks.py`, config `shocks`): falha de pagamento (2 dias), campanha viral (5 dias), falta de um carro-chefe (14 dias) e queda de qualidade de uma fonte de leads (30 dias). O gabarito, com datas e efeitos, está em `docs/shocks.md` e só é revelado no README. `tests/test_shocks.py` confere que cada choque aparece nas séries e que nenhuma coluna os marca.
+
+Os choques são pequenos no total do ano, então os KPIs das etapas anteriores ficam nas mesmas faixas (aprovação de cartão, funil B2B, ROAS, CAC e CMV). Os pedidos totais do ano não mudam; a campanha viral só move pedidos entre os dias, e a falta do carro-chefe move unidades para outros SKUs.
