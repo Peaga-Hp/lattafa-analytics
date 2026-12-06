@@ -155,9 +155,9 @@ b2b:
   sales_cycle_days: {median: 30, p90: 75}                    # B17: SQL to close
   early_cancellation_monthly: 0.025                          # B18: ~20% of contracts end early
   plans:                        # monthly box; contents and COGS defined in 0.7
-    - {plan: essencial, monthly_fee_brl: 1500}
-    - {plan: vitrine,   monthly_fee_brl: 2500}
-    - {plan: premium,   monthly_fee_brl: 4000}
+    - {plan: essencial, monthly_fee_brl: 1500, share: 0.50}   # share of new deals (calibrate: 0.7)
+    - {plan: vitrine,   monthly_fee_brl: 2500, share: 0.35}
+    - {plan: premium,   monthly_fee_brl: 4000, share: 0.15}
   account_types:                # calibrate: 0.7
     - {type: revenda,       share: 0.50}
     - {type: perfumaria,    share: 0.35}
@@ -165,6 +165,27 @@ b2b:
   store_count_weights: {1: 0.75, 2: 0.15, 3: 0.07, 4: 0.02, 5: 0.01}   # stores per lead (calibrate: 0.7)
   box_cost_pct_of_fee: 0.30     # COGS of a monthly box over its list fee (calibrate: 0.7)
   legacy_signed_since: 2024-12-01   # legacy contracts last up to 12 months, so they start after this
+  lead_origin_share:            # share of leads by origin (calibrate: 0.7); paid origins follow the B2B budget lines
+    google_search_b2b: 0.25
+    linkedin_ads: 0.20
+    trade_shows: 0.05           # on the event days of the six trade shows
+    outbound_sdr: 0.25          # cost sits in commercial payroll
+    referral: 0.15
+    organic_inbound: 0.10
+  lag_days:                     # calibrate: 0.7 (mean of exponential lags)
+    mql_mean: 2
+    sql_mean: 6
+    meeting: {min: 3, max: 14}  # SQL (meeting booked) to meeting held
+    disqualify_mean: 3          # leads that never reach MQL
+    stall_mean: 10              # MQL that never books a meeting
+  activities:                   # calibrate: 0.7; ~3 touches per lead and ~5 per deal in total (contract)
+    per_lead_mean: 3
+    per_deal_mean: 4            # after the meeting, until the close
+    types: {call: 0.45, email: 0.25, whatsapp: 0.20, meeting: 0.10}
+  sales_targets:                # monthly quotas per seller (calibrate: 0.7)
+    sdr_sqls_per_month: 60
+    closer_contracts_won_per_month: 12
+    closer_new_revenue_brl_per_month: 36000
 
 # ---------------------------------------------------------------- Team
 team:

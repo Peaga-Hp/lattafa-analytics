@@ -82,3 +82,28 @@ Os valores abaixo são o que o gerador produz com a seed 42. A tabela mostra o a
 | — | Cupons | sem benchmark | 5,6% dos pedidos | 30 cupons; cada um atinge 2% dos pedidos elegíveis dentro da validade. |
 
 Frete: a empresa paga o transporte de todo pedido pago (linha em `freight_charges`); o cliente paga o frete abaixo de R$ 200 (`shipping_fee`).
+
+## Calibração da 0.7 (medido no gerador, escala 1.0)
+
+Mesma regra da 0.6: a tabela traz o alvo do config e o valor medido com a seed 42. `tests/test_b2b.py` checa as faixas (funil, ciclo e cancelamento na escala 1.0).
+
+| # | Parâmetro | Alvo | Medido | Nota |
+|---|---|---|---|---|
+| B16 | Lead→MQL | 40% | 40,2% | — |
+| B16 | MQL→SQL | 45% | 44,7% | — |
+| B16 | SQL→Oportunidade | 70% | 70,7% | — |
+| B16 | Oportunidade→Ganho | 22% | 21,2% | Medido nos negócios já fechados das leads criadas até 120 dias antes do fim do período. |
+| B16 | Contratos novos no período | ~1.250 | 1.067 | Sem censura, o funil daria ~1.250. No último dia do período ficam 476 negócios abertos (178 em oportunidade, 173 em proposta, 125 em negociação) e 208 leads ainda não viraram oportunidade: ~150 contratos a menos. Dentro da premissa de 1.000 a 1.500. |
+| B17 | Ciclo de vendas, mediana | 30 dias | 29,6 dias | Lognormal com mediana 30 e p90 75. |
+| B17 | Ciclo de vendas, p90 | 75 dias | 74,9 dias | — |
+| B18 | Cancelamento antecipado | 2,5% ao mês | 17,5% dos contratos novos com prazo encerrado no período | O alvo de ~20% é para contratos com prazo completo; a medição só usa contratos cujo prazo acabou até 30/11/2026. |
+| — | Mudanças de etapa por negócio | ~3,5 | 3,4 | Abertura, proposta (90% dos negócios), negociação (70%) e fechamento. |
+| — | Atividades por lead | ~3 toques por lead e ~5 por negócio | 3,5 por lead; 156.768 no total | Tabela de contrato: ~150 mil. |
+| — | Mensalidade média por contrato | — | R$ 2.891 (novos), R$ 2.752 (carteira) | Já com o desconto negociado (0 a 15%). Planos: R$ 1.500, R$ 2.500 e R$ 4.000, por loja. |
+| — | Faturamento B2B no período | — | R$ 21,2 mi em faturas | Para comparar: a B2C pagou ~R$ 39,3 mi no mesmo período (pedidos pagos, incluindo frete e antes de estornos). A B2B é ~35% da B2C. Premissa aprovada, só registrada aqui. |
+
+Como as contas e os contratos são criados, a carteira de 800 contas está ativa no primeiro dia do período (1º de dezembro de 2025). Para isso, a janela de assinatura da carteira passou a começar em 1º de dezembro de 2024 (antes ela começava 60 dias antes), e o prazo de cada conta cobre o período.
+
+Frete B2B: uma linha por fatura, com o valor de uma caixa por loja pela tabela regional do B12 (SE R$ 18 a N R$ 38). Essa tabela é do B2C; a tarifa da caixa B2B fica para a calibração da 0.8, junto com o CMV por plano.
+
+Pendências para a calibração (0.8): custo da caixa de cada plano (30% da mensalidade de lista, `box_cost_pct_of_fee`), comissões e salários do time (B19), e a verba de mídia B2B (B15).

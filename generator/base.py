@@ -336,7 +336,7 @@ def build_legacy_accounts(sim: Sim, cnpj_pool: np.ndarray) -> pd.DataFrame:
     rng = sim.rng("base.legacy_accounts")
     b2b = sim.config["b2b"]
     n = len(cnpj_pool)
-    created = random_timestamps(rng, pd.Timestamp(b2b["legacy_signed_since"]) - pd.Timedelta(days=60),
+    created = random_timestamps(rng, pd.Timestamp(b2b["legacy_signed_since"]),
                                 sim.start - pd.Timedelta(days=1), n, B2B_HOUR_WEIGHTS)
     return pd.DataFrame({
         "account_id": np.arange(1, n + 1),
