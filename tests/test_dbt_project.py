@@ -54,3 +54,9 @@ def test_every_cleaning_macro_is_used_by_staging():
     for macro in ["clean_uf", "parse_brl", "to_sao_paulo", "only_digits", "order_number", "from_micros",
                   "invoice_number", "clean_email", "clean_name", "clean_channel", "row_number"]:
         assert macro in text
+
+
+def test_intermediate_models_exist():
+    names = {p.stem for p in (DBT / "models" / "intermediate").glob("int_*.sql")}
+    assert names == {"int_fx_rates", "int_orders_enriched", "int_deals_contracts", "int_contracts_monthly",
+                     "int_marketing_spend_unified", "int_acquisition_costs"}

@@ -72,3 +72,6 @@ dbt-run:
 
 cleaning-log:
 	$(VENV_PY) scripts/cleaning_check.py
+
+dbt-build:
+	$(VENV_PY) scripts/dbt.py build

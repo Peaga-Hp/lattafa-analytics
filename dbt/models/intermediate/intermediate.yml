@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: int_fx_rates
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [day, currency]}}
+    columns:
+      - {name: buy_rate, data_tests: [not_null]}
+      - {name: sell_rate, data_tests: [not_null]}
+  - name: int_orders_enriched
+    columns:
+      - {name: order_id, data_tests: [unique, not_null]}
+      - {name: fx_rate_buy, data_tests: [not_null]}
+      - {name: net_revenue_brl, data_tests: [not_null]}
+      - name: campaign_channel
+        data_tests:
+          - dbt_utils.not_null_proportion: {arguments: {at_least: 0.3}}
+  - name: int_deals_contracts
+    columns:
+      - {name: contract_id, data_tests: [unique, not_null]}
+      - name: account_id
+        data_tests: [not_null]          # K4: every contract finds its account by CNPJ
+      - name: lead_source
+        data_tests:
+          - dbt_utils.not_null_proportion: {arguments: {at_least: 0.5}}
+    data_tests:
+      - dbt_utils.expression_is_true: {arguments: {expression: "is_legacy or lead_id is not null"}}   # K3: contract with deal reaches its lead
+  - name: int_contracts_monthly
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [contract_id, month]}}
+      - dbt_utils.expression_is_true: {arguments: {expression: "is_active or billed_amount = 0"}}      # nothing billed outside the contract life
+  - name: int_marketing_spend_unified
+    columns:
+      - {name: channel, data_tests: [not_null]}
+      - {name: spend_brl, data_tests: [not_null]}
+  - name: int_acquisition_costs
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, business_line, channel]}}

@@ -216,3 +216,7 @@ dbt Core 1.12.8 + dbt-postgres 1.11.0, packages dbt_utils 1.3.0 and dbt_expectat
 ## Fix found in 1.5
 
 B2C freight (`PED-`, 114,676 rows) was overwritten by the B2B freight (`NF-`, 7,479) when the steps were merged, so the raw load only had `NF-` rows and fix 7 looked fine by accident (the invoice numbers match low order ids). `generator.core.merge_tables` now concatenates the shared table; staging splits `reference` into `order_id` (PED-) and `invoice_id` (NF-); the contract rule K2 is tested by relationships. Raw freight: 122,155 rows.
+
+## Step 1.5 (intermediate)
+
+6 views: int_fx_rates (last quote up to each day, K7), int_orders_enriched, int_deals_contracts, int_contracts_monthly (dbt_utils date spine), int_marketing_spend_unified, int_acquisition_costs. 18 tests pass with no orphans. Reconciliation with the generator: net B2C revenue R$ 38,579,805 in the database vs R$ 38,579,807 in the generator (rounding); B2B CAC R$ 4,399 (generator R$ 4,403); B2C CAC R$ 102.70 against R$ 96.84 in the generator: the model counts customers who signed up in the period and whose first paid order is in it, while the generator divides by all new signups. Decision to keep the stricter definition; to review in 2.x.
