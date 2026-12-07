@@ -44,7 +44,7 @@ def expr(table: str, col: str) -> str:
     if (table, col) == ("google_ads_daily", "metrics_cost_micros"):
         return "metrics_cost_micros,\n    {{ from_micros('metrics_cost_micros') }} as cost"
     if (table, col) == ("freight_charges", "reference"):
-        return "reference,\n    {{ order_number('reference') }} as order_id"
+        return "reference,\n    {{ order_number('reference') }} as order_id,\n    {{ invoice_number('reference') }} as invoice_id"
     return col
 
 

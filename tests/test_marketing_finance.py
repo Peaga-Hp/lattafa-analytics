@@ -11,7 +11,7 @@ import pytest
 from generator.base import build_base
 from generator.b2b import build_b2b
 from generator.b2c import build_b2c
-from generator.core import Sim
+from generator.core import Sim, merge_tables
 from generator.finance import build_finance, kpis as finance_kpis
 from generator.marketing import PAID_STATUS, build_marketing, kpis as marketing_kpis, period_contracts
 from generator.marketing import spend_ledger
@@ -26,7 +26,7 @@ def _build(scale):
     base = build_base(sim)
     b2c = build_b2c(sim, base)
     b2b = build_b2b(sim, base)
-    tables = {**base.tables, **b2c, **b2b}
+    tables = merge_tables(base.tables, b2c, b2b)
     tables.update(build_marketing(sim, base, b2c, b2b))
     ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], tables)
     tables.update(build_finance(sim, tables, ledger))

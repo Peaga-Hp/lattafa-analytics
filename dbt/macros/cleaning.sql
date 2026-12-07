@@ -25,7 +25,12 @@
 
 {# 7. Freight reference PED-000123 -> order number #}
 {% macro order_number(col) -%}
-    substring({{ col }} from '[0-9]+')::integer
+    case when {{ col }} like 'PED-%' then substring({{ col }} from '[0-9]+')::integer end
+{%- endmacro %}
+
+{# Freight reference NF-000123 (B2B box) -> invoice number #}
+{% macro invoice_number(col) -%}
+    case when {{ col }} like 'NF-%' then substring({{ col }} from '[0-9]+')::integer end
 {%- endmacro %}
 
 {# 8. Google Ads cost in micros -> currency units #}

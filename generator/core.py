@@ -141,3 +141,17 @@ def check_frame(contract: dict, table: str, df: pd.DataFrame, pending: tuple[str
     if all(k in df.columns for k in key) and df.duplicated(subset=key).any():
         problems.append(f"{table}: chave {key} repetida")
     return problems
+
+
+def merge_tables(*parts: dict) -> dict:
+    """Merge the table dicts of the steps. A table that two steps both write (raw_logistics.freight_charges: B2C
+    shipments and B2B boxes) is concatenated, not overwritten."""
+    import pandas as pd
+    out: dict = {}
+    for part in parts:
+        for name, df in part.items():
+            out[name] = pd.concat([out[name], df], ignore_index=True) if name in out and name in SHARED_TABLES else df
+    return out
+
+
+SHARED_TABLES = {"raw_logistics.freight_charges"}

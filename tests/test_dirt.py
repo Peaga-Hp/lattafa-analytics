@@ -6,7 +6,7 @@ import pytest
 from generator.b2b import build_b2b
 from generator.b2c import build_b2c
 from generator.base import build_base
-from generator.core import Sim
+from generator.core import Sim, merge_tables
 from generator.dirt import TEST_DOMAIN, apply_dirt, clean_reference
 from generator.finance import build_finance
 from generator.marketing import build_marketing, spend_ledger
@@ -17,7 +17,7 @@ def world():
     sim = Sim.create(scale=0.05)
     base = build_base(sim)
     b2c, b2b = build_b2c(sim, base), build_b2b(sim, base)
-    t = {**base.tables, **b2c, **b2b}
+    t = merge_tables(base.tables, b2c, b2b)
     t.update(build_marketing(sim, base, b2c, b2b))
     t.update(build_finance(sim, t, spend_ledger(sim, base.tables["raw_ads.campaigns"], t)))
     dirty, report = apply_dirt(sim, t)

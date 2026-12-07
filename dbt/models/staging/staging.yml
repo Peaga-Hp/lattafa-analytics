@@ -33,7 +33,9 @@ models:
   - name: stg_logistics__freight_charges
     columns:
       - name: order_id
-        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_shop__orders'), field: order_id}}}]
+        data_tests: [{relationships: {arguments: {to: ref('stg_shop__orders'), field: order_id}}}]
+      - name: invoice_id
+        data_tests: [{relationships: {arguments: {to: ref('stg_billing__invoices'), field: invoice_id}}}]
   - name: stg_crm__accounts
     columns:
       - {name: account_id, data_tests: [unique, not_null]}

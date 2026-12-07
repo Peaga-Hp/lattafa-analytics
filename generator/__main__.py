@@ -22,7 +22,7 @@ from generator.b2c import build_b2c, kpis
 from generator.b2c import contract_problems as b2c_problems
 from generator.b2c import volume_report as b2c_volume_report
 from generator.base import build_base, contract_problems, volume_report
-from generator.core import Sim
+from generator.core import Sim, merge_tables
 from generator.dirt import apply_dirt
 from generator.output import profile_markdown, write_raw
 from generator.finance import build_finance
@@ -71,7 +71,7 @@ def main() -> int:
         print(f"  {name}: {value}")
 
     # marketing (0.8) and finance (0.8): they read every table built so far
-    all_tables = {**base.tables, **tables, **b2b_tables}
+    all_tables = merge_tables(base.tables, tables, b2b_tables)
     t3 = time.perf_counter()
     mk_tables = build_marketing(sim, base, tables, b2b_tables)
     all_tables.update(mk_tables)

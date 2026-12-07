@@ -52,5 +52,5 @@ def test_staging_models_are_current():
 def test_every_cleaning_macro_is_used_by_staging():
     text = "".join(p.read_text(encoding="utf-8") for p in (DBT / "models" / "staging").glob("stg_*.sql"))
     for macro in ["clean_uf", "parse_brl", "to_sao_paulo", "only_digits", "order_number", "from_micros",
-                  "clean_email", "clean_name", "clean_channel", "row_number"]:
+                  "invoice_number", "clean_email", "clean_name", "clean_channel", "row_number"]:
         assert macro in text

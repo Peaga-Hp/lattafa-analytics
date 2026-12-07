@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT))
 from generator.b2b import build_b2b  # noqa: E402
 from generator.b2c import build_b2c  # noqa: E402
 from generator.base import build_base  # noqa: E402
-from generator.core import Sim  # noqa: E402
+from generator.core import Sim, merge_tables  # noqa: E402
 from generator.dirt import apply_dirt  # noqa: E402
 from generator.finance import build_finance  # noqa: E402
 from generator.marketing import build_marketing, spend_ledger  # noqa: E402
@@ -64,7 +64,7 @@ def main() -> None:
     sim = Sim.create()
     base = build_base(sim)
     b2c, b2b = build_b2c(sim, base), build_b2b(sim, base)
-    clean = {**base.tables, **b2c, **b2b}
+    clean = merge_tables(base.tables, b2c, b2b)
     clean.update(build_marketing(sim, base, b2c, b2b))
     clean.update(build_finance(sim, clean, spend_ledger(sim, base.tables["raw_ads.campaigns"], clean)))
     dirty, report = apply_dirt(sim, clean)
@@ -106,8 +106,9 @@ def main() -> None:
     for n, what in [(7, "freight_charges.reference > order_id"), (8, "google_ads_daily.metrics_cost_micros > cost")]:
         d = desc[n]
         if n == 7:
-            r = frame(conn, "select count(*) c, sum((f.order_id is null)::int) nulls, sum((o.order_id is null)::int) orphans "
-                            "from staging.stg_logistics__freight_charges f left join staging.stg_shop__orders o using (order_id)")
+            r = frame(conn, "select sum((f.order_id is null and f.invoice_id is null)::int) nulls, "
+                            "sum((f.order_id is not null and o.order_id is null)::int) orphans from staging.stg_logistics__freight_charges f "
+                            "left join staging.stg_shop__orders o using (order_id)")
             mismatch = int(r.nulls[0] or 0) + int(r.orphans[0] or 0)
         else:
             r = frame(conn, "select abs(sum(cost) - sum(metrics_cost_micros) / 1e6) diff from staging.stg_ads__google_ads_daily")

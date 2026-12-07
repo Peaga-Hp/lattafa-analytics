@@ -212,3 +212,7 @@ dbt Core 1.12.8 + dbt-postgres 1.11.0, packages dbt_utils 1.3.0 and dbt_expectat
 ## Step 1.4 (staging)
 
 31 staging views (`stg_<source>__<table>`, 1 to 1), the 10 fixes as macros in `dbt/macros/cleaning.sql` plus dedupe and test-record filters. `scripts/cleaning_check.py` compares staging with the generator answer key and writes `docs/cleaning_log.md`: 0 mismatches. 31 staging tests pass (unique, not_null, accepted_values, ranges, relationships contract/account by CNPJ and freight/order).
+
+## Fix found in 1.5
+
+B2C freight (`PED-`, 114,676 rows) was overwritten by the B2B freight (`NF-`, 7,479) when the steps were merged, so the raw load only had `NF-` rows and fix 7 looked fine by accident (the invoice numbers match low order ids). `generator.core.merge_tables` now concatenates the shared table; staging splits `reference` into `order_id` (PED-) and `invoice_id` (NF-); the contract rule K2 is tested by relationships. Raw freight: 122,155 rows.
