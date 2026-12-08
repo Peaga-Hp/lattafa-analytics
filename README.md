@@ -36,8 +36,8 @@ Em construção. O case completo chega com a v1.
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 0 | Geração dos dados sintéticos | concluída |
-| 1 | Modelagem e arquitetura (Supabase, dbt) | em revisão |
-| 2 | Refinamento e modelos preditivos | a fazer |
+| 1 | Modelagem e arquitetura (Supabase, dbt) | concluída |
+| 2 | Refinamento e modelos preditivos | em andamento |
 | 3 | Design system e dashboard | a fazer |
 
 ## Estrutura

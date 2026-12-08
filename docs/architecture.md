@@ -32,7 +32,7 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Fontes brutas | `raw_*` (7 schemas) | 31 tabelas | tabela | Guarda o dado como o sistema de origem entregou, com as sujeiras |
 | Apoio | `ref` | 5 seeds | tabela | UF e região, de-para, datas sazonais, alíquota |
 | Staging | `staging` | 31 modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |
-| Intermediate | `intermediate` | 6 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
+| Intermediate | `intermediate` | 7 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
 
 ## Fontes
@@ -81,6 +81,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     int_contracts_monthly --> fct_contract_months
+    int_deal_stage_periods --> fct_leads
     int_deals_contracts --> fct_contract_months
     int_deals_contracts --> fct_contracts
     int_deals_contracts --> int_contracts_monthly
@@ -90,9 +91,11 @@ flowchart LR
     stg_crm__accounts --> int_deals_contracts
     stg_crm__activities --> fct_activities
     stg_crm__deal_stage_changes --> fct_deal_stage_changes
+    stg_crm__deal_stage_changes --> int_deal_stage_periods
     stg_crm__deals --> fct_activities
     stg_crm__deals --> fct_deal_stage_changes
     stg_crm__deals --> fct_leads
+    stg_crm__deals --> int_deal_stage_periods
     stg_crm__deals --> int_deals_contracts
     stg_crm__leads --> fct_activities
     stg_crm__leads --> fct_contracts
@@ -226,7 +229,7 @@ erDiagram
 | `fct_order_items` | item de pedido | transacional | Quantidade, preço e valor bruto em BRL por produto. |
 | `fct_payments` | tentativa de pagamento | transacional | Método, parcelas, status e valor. |
 | `fct_refunds` | estorno ou chargeback | transacional | Data do estorno, valor devolvido e receita líquida revertida. |
-| `fct_leads` | lead | snapshot acumulado | Data de cada etapa do funil. |
+| `fct_leads` | lead | snapshot acumulado | Data de cada etapa do funil, do lead ao ganho ou perda, e valor do negócio. |
 | `fct_deal_stage_changes` | mudança de etapa de um negócio | transacional | Etapa de origem e de destino. |
 | `fct_activities` | atividade comercial | transacional | Tipo e resultado. |
 | `fct_contracts` | contrato | transacional | Valor total, prazo, desconto e cancelamento, na data da assinatura. |
@@ -268,7 +271,8 @@ erDiagram
 | Quanto o e-commerce vendeu por dia, canal, UF ou produto? | `fct_orders`, `fct_order_items` |
 | Quanto da venda voltou como estorno ou chargeback, e quando? | `fct_refunds` |
 | Qual método de pagamento falha mais antes de aprovar? | `fct_payments` |
-| Onde o funil B2B perde leads e quanto tempo cada etapa leva? | `fct_leads`, `fct_deal_stage_changes` |
+| Onde o funil B2B perde leads e quanto tempo cada etapa leva? | `fct_leads`, `int_deal_stage_periods` |
+| Em que etapa cada negócio estava numa data passada? | `int_deal_stage_periods` |
 | Que atividades antecedem um negócio ganho? | `fct_activities`, `fct_deal_stage_changes` |
 | Quanto foi vendido em contratos e quanto é faturado por mês? | `fct_contracts`, `fct_contract_months` |
 | Quanto custou cada canal e campanha? | `fct_marketing_spend` |

@@ -9,6 +9,9 @@ with checks as (
     union all select 'reversed_revenue', (select sum(net_revenue_reversed_brl) from {{ ref('fct_refunds') }}),
         (select sum(net_revenue_brl) from {{ ref('fct_orders') }} where status = 'refunded')
     union all select 'leads', (select count(*) from {{ ref('fct_leads') }}), (select count(*) from {{ ref('stg_crm__leads') }})
+    union all select 'lead_deals', (select count(deal_id) from {{ ref('fct_leads') }}), (select count(*) from {{ ref('stg_crm__deals') }})
+    union all select 'won_value', (select sum(deal_total_value) from {{ ref('fct_leads') }} where won_date is not null),
+        (select sum(total_value) from {{ ref('fct_contracts') }} where not is_legacy)
     union all select 'stage_changes', (select count(*) from {{ ref('fct_deal_stage_changes') }}), (select count(*) from {{ ref('stg_crm__deal_stage_changes') }})
     union all select 'activities', (select count(*) from {{ ref('fct_activities') }}), (select count(*) from {{ ref('stg_crm__activities') }})
     union all select 'contracts', (select count(*) from {{ ref('fct_contracts') }}), (select count(*) from {{ ref('stg_billing__contracts') }})

@@ -34,8 +34,8 @@ Work in progress. The full case study ships with v1.
 | Stage | Content | Status |
 |---|---|---|
 | 0 | Synthetic data generation | done |
-| 1 | Modeling and architecture (Supabase, dbt) | in review |
-| 2 | Refinement and predictive models | to do |
+| 1 | Modeling and architecture (Supabase, dbt) | done |
+| 2 | Refinement and predictive models | in progress |
 | 3 | Design system and dashboard | to do |
 
 ## Layout

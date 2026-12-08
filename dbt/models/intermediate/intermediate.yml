@@ -36,3 +36,12 @@ models:
   - name: int_acquisition_costs
     data_tests:
       - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, business_line, channel]}}
+  - name: int_deal_stage_periods
+    description: "Histórico das etapas de cada negócio (SCD tipo 2), com valid_from e valid_to."
+    columns:
+      - {name: deal_id, data_tests: [not_null]}
+      - {name: valid_from, data_tests: [not_null]}
+      - name: stage
+        data_tests: [{accepted_values: {arguments: {values: [opportunity, proposal, negotiation, won, lost]}}}]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, stage_order]}}

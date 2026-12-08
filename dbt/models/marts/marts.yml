@@ -252,7 +252,7 @@ models:
         combination_of_columns:
         - refund_id
 - name: fct_leads
-  description: Uma linha por lead (snapshot acumulado). Data de cada etapa do funil.
+  description: "Uma linha por lead (snapshot acumulado). Data de cada etapa do funil, do lead ao ganho ou perda, e valor do neg\xF3cio."
   columns:
   - name: date_day
     data_tests:

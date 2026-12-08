@@ -240,3 +240,7 @@ The approved New Revenue subtracts refunds, but no mart carried them. Added `fct
 ## Fix before step 2.1 (budget targets follow the metric dictionary)
 
 The targets used a different definition from the metrics: B2C New Revenue with shipping and without refunds, ROAS on the same base, and B2C CAC divided by sign-ups. Now New Revenue = items - discounts - refunds, CAC divides by first-time buyers, and ROAS targets are restated on that base. Only `raw_finance.budget_monthly` changes (108 of 276 values); sales and media files keep the same hashes. B13 and B14 still calibrate media on the total paid, with shipping, as the benchmarks are quoted. A dbt test compares monthly realized and target. B2C CAC of the generator: R$ 102.90 (model R$ 102.70; the model drops reversed affiliate commissions). `dbt build` 413 of 413.
+
+## Step 2.1 (deal history)
+
+`int_deal_stage_periods` versions the stage of each deal (SCD type 2, 18,637 periods for 5,402 deals). The CRM log records stage changes only, so closer and value are attributes of the deal, not versioned. `fct_leads` became the accumulating snapshot of the whole funnel (opportunity to won or lost, with the deal value). A test rejects holes, overlaps and histories that disagree with the deal. All 419 dbt nodes pass on Supabase (354 in one run, the 65 left in a retry) and 419 of 419 on a local sample. The dbt profile now retries a dropped connection; the failed runs matched the computer going into standby.

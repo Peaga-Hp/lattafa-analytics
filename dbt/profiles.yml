@@ -13,3 +13,4 @@ lattafa:
       sslmode: "{{ env_var('SUPABASE_DB_SSLMODE', 'require') }}"
       threads: 4
       connect_timeout: 15
+      retries: 5          # a short DNS or network drop retries instead of failing the node

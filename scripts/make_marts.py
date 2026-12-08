@@ -128,7 +128,15 @@ def account(expr: str) -> str:
     return sk(f"coalesce({expr}, 0)") + " as account_key"
 
 
-LEAD_ACCOUNT = f"""(select distinct on (lead_id) lead_id, account_id from {ref('stg_crm__deals')} order by lead_id, deal_id)"""
+LEAD_DEAL = f"""(select distinct on (lead_id) lead_id, deal_id, account_id from {ref('stg_crm__deals')} order by lead_id, deal_id)"""
+# one row per deal with the date it reached each stage (step 2.1)
+DEAL_DATES = f"""(select deal_id, max(deal_total_value) as deal_total_value,
+        min(valid_from) filter (where stage = 'opportunity') as opportunity_at,
+        min(valid_from) filter (where stage = 'proposal') as proposal_at,
+        min(valid_from) filter (where stage = 'negotiation') as negotiation_at,
+        min(valid_from) filter (where stage = 'won') as won_at,
+        min(valid_from) filter (where stage = 'lost') as lost_at
+    from {ref('int_deal_stage_periods')} group by 1)"""
 
 # name -> (grain, {fk column: dimension}, sql)
 FK = {"date_day": "dim_date", "channel_key": "dim_channel", "geography_key": "dim_geography", "customer_key": "dim_customer",
@@ -187,9 +195,17 @@ join {ref('stg_shop__customers')} c using (customer_id)
     {local_date('l.mql_at')} as mql_date,
     {local_date('l.sql_at')} as sql_date,
     {local_date('l.converted_at')} as converted_date,
-    {local_date('l.disqualified_at')} as disqualified_date
+    {local_date('l.disqualified_at')} as disqualified_date,
+    d.deal_id,
+    {local_date('p.opportunity_at')} as opportunity_date,
+    {local_date('p.proposal_at')} as proposal_date,
+    {local_date('p.negotiation_at')} as negotiation_date,
+    {local_date('p.won_at')} as won_date,
+    {local_date('p.lost_at')} as lost_date,
+    p.deal_total_value
 from {ref('stg_crm__leads')} l
-left join {LEAD_ACCOUNT} d using (lead_id)
+left join {LEAD_DEAL} d using (lead_id)
+left join {DEAL_DATES} p on p.deal_id = d.deal_id
 """),
     "fct_deal_stage_changes": (["change_id"], ["date_day", "channel_key", "account_key", "seller_key"], f"""select
     s.change_id, s.deal_id,
@@ -295,7 +311,7 @@ FACT_DOCS = {
     "fct_order_items": ("item de pedido", "transacional", "Quantidade, preço e valor bruto em BRL por produto."),
     "fct_payments": ("tentativa de pagamento", "transacional", "Método, parcelas, status e valor."),
     "fct_refunds": ("estorno ou chargeback", "transacional", "Data do estorno, valor devolvido e receita líquida revertida."),
-    "fct_leads": ("lead", "snapshot acumulado", "Data de cada etapa do funil."),
+    "fct_leads": ("lead", "snapshot acumulado", "Data de cada etapa do funil, do lead ao ganho ou perda, e valor do negócio."),
     "fct_deal_stage_changes": ("mudança de etapa de um negócio", "transacional", "Etapa de origem e de destino."),
     "fct_activities": ("atividade comercial", "transacional", "Tipo e resultado."),
     "fct_contracts": ("contrato", "transacional", "Valor total, prazo, desconto e cancelamento, na data da assinatura."),
