@@ -27,7 +27,7 @@ flowchart LR
     final -.-> dash
 ```
 
-Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese). Metric formulas are in [docs/metrics.md](docs/metrics.md), in Portuguese and English. The lead scoring is narrated in [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), the revenue forecast in [notebooks/forecast.ipynb](notebooks/forecast.ipynb), and the alerts in [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb) (all in Portuguese).
+Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese). Metric formulas are in [docs/metrics.md](docs/metrics.md), in Portuguese and English. Methods, results and limits of the three models are in [docs/ml.md](docs/ml.md) (in Portuguese). The lead scoring is narrated in [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), the revenue forecast in [notebooks/forecast.ipynb](notebooks/forecast.ipynb), and the alerts in [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb) (all in Portuguese).
 
 ## Status
 
