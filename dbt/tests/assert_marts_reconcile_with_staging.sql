@@ -4,6 +4,10 @@ with checks as (
         (select count(*) from {{ ref('fct_orders') }})::numeric as mart, (select count(*) from {{ ref('stg_shop__orders') }})::numeric as source
     union all select 'order_items', (select count(*) from {{ ref('fct_order_items') }}), (select count(*) from {{ ref('stg_shop__order_items') }})
     union all select 'payments', (select count(*) from {{ ref('fct_payments') }}), (select count(*) from {{ ref('stg_shop__payments') }})
+    union all select 'refunds', (select count(*) from {{ ref('fct_refunds') }}), (select count(*) from {{ ref('stg_shop__refunds') }})
+    union all select 'refunded_amount', (select sum(amount) from {{ ref('fct_refunds') }}), (select sum(amount) from {{ ref('stg_shop__refunds') }})
+    union all select 'reversed_revenue', (select sum(net_revenue_reversed_brl) from {{ ref('fct_refunds') }}),
+        (select sum(net_revenue_brl) from {{ ref('fct_orders') }} where status = 'refunded')
     union all select 'leads', (select count(*) from {{ ref('fct_leads') }}), (select count(*) from {{ ref('stg_crm__leads') }})
     union all select 'stage_changes', (select count(*) from {{ ref('fct_deal_stage_changes') }}), (select count(*) from {{ ref('stg_crm__deal_stage_changes') }})
     union all select 'activities', (select count(*) from {{ ref('fct_activities') }}), (select count(*) from {{ ref('stg_crm__activities') }})

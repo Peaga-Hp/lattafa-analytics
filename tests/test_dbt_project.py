@@ -69,5 +69,5 @@ def test_marts_are_current_and_every_fact_has_a_grain_test():
     assert before == {p.name: p.read_bytes() for p in folder.iterdir()}
     models = {m["name"]: m for m in yaml.safe_load((folder / "marts.yml").read_text(encoding="utf-8"))["models"]}
     facts = [n for n in models if n.startswith("fct_")]
-    assert len(facts) == 11 and len(models) - len(facts) == 9
+    assert len(facts) == 12 and len(models) - len(facts) == 9
     assert all("data_tests" in models[n] for n in facts)

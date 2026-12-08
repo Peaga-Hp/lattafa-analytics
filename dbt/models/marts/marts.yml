@@ -1,60 +1,70 @@
 version: 2
 models:
 - name: dim_date
+  description: "Um dia de 2023 a 2027, com m\xEAs, trimestre, fim de semana e data sazonal."
   columns:
   - name: date_day
     data_tests:
     - unique
     - not_null
 - name: dim_channel
+  description: Canal de venda ou de origem. Inclui sem_custo (pedido sem campanha paga), nao_informado e all (metas gerais).
   columns:
   - name: channel_key
     data_tests:
     - unique
     - not_null
 - name: dim_geography
+  description: "Pa\xEDs e UF, com a regi\xE3o do Brasil."
   columns:
   - name: geography_key
     data_tests:
     - unique
     - not_null
 - name: dim_campaign
+  description: "Campanha de m\xEDdia, com canal e linha de neg\xF3cio. Inclui sem_campanha."
   columns:
   - name: campaign_key
     data_tests:
     - unique
     - not_null
 - name: dim_customer
+  description: Cliente do e-commerce (B2C).
   columns:
   - name: customer_key
     data_tests:
     - unique
     - not_null
 - name: dim_account
+  description: Conta lojista (B2B), identificada pelo CNPJ. Inclui sem_conta.
   columns:
   - name: account_key
     data_tests:
     - unique
     - not_null
 - name: dim_product_b2c
+  description: "Produto do cat\xE1logo do e-commerce, com pre\xE7o de tabela e data de lan\xE7amento."
   columns:
   - name: product_key
     data_tests:
     - unique
     - not_null
 - name: dim_product_b2b
+  description: Plano mensal vendido aos lojistas.
   columns:
   - name: product_key
     data_tests:
     - unique
     - not_null
 - name: dim_seller
+  description: Pessoa do time comercial (SDR, closer ou gerente). Inclui sem_vendedor.
   columns:
   - name: seller_key
     data_tests:
     - unique
     - not_null
 - name: fct_orders
+  description: "Uma linha por pedido (transacional). Todos os status; receita l\xEDquida e total em BRL e custo do frete."
   columns:
   - name: date_day
     data_tests:
@@ -107,6 +117,7 @@ models:
         combination_of_columns:
         - order_id
 - name: fct_order_items
+  description: "Uma linha por item de pedido (transacional). Quantidade, pre\xE7o e valor bruto em BRL por produto."
   columns:
   - name: date_day
     data_tests:
@@ -163,6 +174,7 @@ models:
         - order_id
         - line_number
 - name: fct_payments
+  description: "Uma linha por tentativa de pagamento (transacional). M\xE9todo, parcelas, status e valor."
   columns:
   - name: date_day
     data_tests:
@@ -196,7 +208,51 @@ models:
       arguments:
         combination_of_columns:
         - payment_id
+- name: fct_refunds
+  description: "Uma linha por estorno ou chargeback (transacional). Data do estorno, valor devolvido e receita l\xEDquida revertida."
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: customer_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_customer')
+          field: customer_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - refund_id
 - name: fct_leads
+  description: Uma linha por lead (snapshot acumulado). Data de cada etapa do funil.
   columns:
   - name: date_day
     data_tests:
@@ -246,6 +302,7 @@ models:
         combination_of_columns:
         - lead_id
 - name: fct_deal_stage_changes
+  description: "Uma linha por mudan\xE7a de etapa de um neg\xF3cio (transacional). Etapa de origem e de destino."
   columns:
   - name: date_day
     data_tests:
@@ -281,6 +338,7 @@ models:
         combination_of_columns:
         - change_id
 - name: fct_activities
+  description: Uma linha por atividade comercial (transacional). Tipo e resultado.
   columns:
   - name: date_day
     data_tests:
@@ -316,6 +374,7 @@ models:
         combination_of_columns:
         - activity_id
 - name: fct_contracts
+  description: Uma linha por contrato (transacional). Valor total, prazo, desconto e cancelamento, na data da assinatura.
   columns:
   - name: date_day
     data_tests:
@@ -371,6 +430,7 @@ models:
         combination_of_columns:
         - contract_id
 - name: fct_contract_months
+  description: "Uma linha por item de contrato em um m\xEAs ativo (snapshot peri\xF3dico). Valor faturado no m\xEAs."
   columns:
   - name: date_day
     data_tests:
@@ -415,6 +475,7 @@ models:
         - line_number
         - date_day
 - name: fct_marketing_spend
+  description: Uma linha por campanha, dia e plataforma (transacional agregado). Investimento em BRL.
   columns:
   - name: date_day
     data_tests:
@@ -450,6 +511,7 @@ models:
         - date_day
         - platform
 - name: fct_payroll
+  description: "Uma linha por \xE1rea e m\xEAs (snapshot peri\xF3dico). Pessoas, sal\xE1rios, comiss\xF5es e encargos."
   columns:
   - name: date_day
     data_tests:
@@ -465,6 +527,7 @@ models:
         - area
         - date_day
 - name: fct_budget
+  description: "Uma linha por KPI, canal, vendedor e m\xEAs (snapshot peri\xF3dico). Meta do or\xE7amento e do time comercial."
   columns:
   - name: date_day
     data_tests:

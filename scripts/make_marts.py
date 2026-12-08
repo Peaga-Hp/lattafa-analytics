@@ -1,4 +1,4 @@
-"""Writes the star schema of step 1.6 (dbt/models/marts): 9 dimensions, 11 facts and marts.yml with the grain and
+"""Writes the star schema of step 1.6 (dbt/models/marts): 9 dimensions, 12 facts and marts.yml with the grain and
 foreign key tests. The model list lives here so the SQL, the grain tests and the bus matrix cannot drift.
 
     python scripts/make_marts.py
@@ -161,6 +161,20 @@ join {ref('stg_shop__customers')} c using (customer_id)
 from {ref('stg_shop__payments')} p
 join {ref('int_orders_enriched')} o using (order_id)
 """),
+    "fct_refunds": (["refund_id"], ["date_day", "channel_key", "geography_key", "customer_key", "campaign_key"], f"""select
+    r.refund_id, r.order_id,
+    {local_date('r.refunded_at')} as date_day,
+    {channel("coalesce(o.campaign_channel, 'sem_custo')")},
+    {geo('c.country_code', 'c.state')},
+    {sk('o.customer_id')} as customer_key,
+    {campaign('o.utm_campaign')},
+    o.order_date, r.refund_type, o.currency, r.amount,
+    round(r.amount * o.fx_rate_buy, 2) as amount_brl,
+    round(o.net_revenue_brl * r.amount / o.total_amount, 2) as net_revenue_reversed_brl
+from {ref('stg_shop__refunds')} r
+join {ref('int_orders_enriched')} o using (order_id)
+join {ref('stg_shop__customers')} c using (customer_id)
+"""),
     "fct_leads": (["lead_id"], ["date_day", "channel_key", "geography_key", "account_key", "seller_key", "campaign_key"], f"""select
     l.lead_id,
     {local_date('l.created_at')} as date_day,
@@ -262,6 +276,36 @@ from {ref('stg_crm__sales_targets')}
 }
 
 
+# Descriptions in Portuguese: they feed marts.yml (dbt docs) and docs/architecture.md.
+DIM_DOCS = {
+    "dim_date": "Um dia de 2023 a 2027, com mês, trimestre, fim de semana e data sazonal.",
+    "dim_channel": "Canal de venda ou de origem. Inclui sem_custo (pedido sem campanha paga), nao_informado e all (metas gerais).",
+    "dim_geography": "País e UF, com a região do Brasil.",
+    "dim_campaign": "Campanha de mídia, com canal e linha de negócio. Inclui sem_campanha.",
+    "dim_customer": "Cliente do e-commerce (B2C).",
+    "dim_account": "Conta lojista (B2B), identificada pelo CNPJ. Inclui sem_conta.",
+    "dim_product_b2c": "Produto do catálogo do e-commerce, com preço de tabela e data de lançamento.",
+    "dim_product_b2b": "Plano mensal vendido aos lojistas.",
+    "dim_seller": "Pessoa do time comercial (SDR, closer ou gerente). Inclui sem_vendedor.",
+}
+
+# fact -> (grain, type, content)
+FACT_DOCS = {
+    "fct_orders": ("pedido", "transacional", "Todos os status; receita líquida e total em BRL e custo do frete."),
+    "fct_order_items": ("item de pedido", "transacional", "Quantidade, preço e valor bruto em BRL por produto."),
+    "fct_payments": ("tentativa de pagamento", "transacional", "Método, parcelas, status e valor."),
+    "fct_refunds": ("estorno ou chargeback", "transacional", "Data do estorno, valor devolvido e receita líquida revertida."),
+    "fct_leads": ("lead", "snapshot acumulado", "Data de cada etapa do funil."),
+    "fct_deal_stage_changes": ("mudança de etapa de um negócio", "transacional", "Etapa de origem e de destino."),
+    "fct_activities": ("atividade comercial", "transacional", "Tipo e resultado."),
+    "fct_contracts": ("contrato", "transacional", "Valor total, prazo, desconto e cancelamento, na data da assinatura."),
+    "fct_contract_months": ("item de contrato em um mês ativo", "snapshot periódico", "Valor faturado no mês."),
+    "fct_marketing_spend": ("campanha, dia e plataforma", "transacional agregado", "Investimento em BRL."),
+    "fct_payroll": ("área e mês", "snapshot periódico", "Pessoas, salários, comissões e encargos."),
+    "fct_budget": ("KPI, canal, vendedor e mês", "snapshot periódico", "Meta do orçamento e do time comercial."),
+}
+
+
 # dbt_expectations: ranges and distributions (step 1.7). They must hold at full scale and in the CI sample.
 RANGES = {
     ("fct_orders", "net_revenue_brl"): [("expect_column_values_to_be_between", {"min_value": 1, "max_value": 30000}),
@@ -273,23 +317,28 @@ RANGES = {
 }
 
 
+def dim_of(fact: str, fk: str) -> str:
+    return FK.get(fk) or ("dim_product_b2b" if fact == "fct_contract_months" else "dim_product_b2c")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     models = []
     for name, (key, sql) in DIMS.items():
         (OUT / f"{name}.sql").write_text(sql, encoding="utf-8", newline="\n")
-        models.append({"name": name, "columns": [{"name": key, "data_tests": ["unique", "not_null"]}]})
+        models.append({"name": name, "description": DIM_DOCS[name], "columns": [{"name": key, "data_tests": ["unique", "not_null"]}]})
     for name, (grain, fks, sql) in FACTS.items():
         (OUT / f"{name}.sql").write_text(sql, encoding="utf-8", newline="\n")
         cols = []
         for fk in fks:
-            dim = FK.get(fk) or ("dim_product_b2b" if name == "fct_contract_months" else "dim_product_b2c")
+            dim = dim_of(name, fk)
             cols.append({"name": fk, "data_tests": ["not_null", {"relationships": {"arguments": {
                 "to": f"ref('{dim}')", "field": DIMS[dim][0]}}}]})
         for (model, column), tests in RANGES.items():
             if model == name:
                 cols.append({"name": column, "data_tests": [{f"dbt_expectations.{t}": {"arguments": a}} for t, a in tests]})
-        models.append({"name": name, "columns": cols, "data_tests": [
+        grain_text, kind, content = FACT_DOCS[name]
+        models.append({"name": name, "description": f"Uma linha por {grain_text} ({kind}). {content}", "columns": cols, "data_tests": [
             {"dbt_utils.unique_combination_of_columns": {"arguments": {"combination_of_columns": grain}}}]})
     (OUT / "marts.yml").write_text(yaml.safe_dump({"version": 2, "models": models}, sort_keys=False, width=200),
                                    encoding="utf-8", newline="\n")

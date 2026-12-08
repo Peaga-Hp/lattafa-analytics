@@ -228,3 +228,7 @@ B2C freight (`PED-`, 114,676 rows) was overwritten by the B2B freight (`NF-`, 7,
 ## Step 1.7 (tests and CI)
 
 dbt_expectations ranges on the facts and a base reconciliation test against raw (orders, contracts, billing, media). `dbt build` passes 405 of 405 on Supabase. `.github/workflows/ci.yml` runs a throwaway Postgres 17, the generator at scale 0.05, the load and dbt build, with no secrets; the same steps pass 400 of 400 on a fresh local PostgreSQL 18. Not yet run on GitHub: there is no remote.
+
+## Fix before G1 (refunds in the marts)
+
+The approved New Revenue subtracts refunds, but no mart carried them. Added `fct_refunds` (one row per refund or chargeback, dated on the refund date): 3,935 rows, R$ 1,334,594 of net revenue reversed, equal to the net revenue of the refunded orders. `dbt build` passes 412 of 412 on Supabase.
