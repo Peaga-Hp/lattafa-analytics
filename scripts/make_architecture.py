@@ -46,6 +46,8 @@ QUESTIONS = [
     ("O negócio deu lucro no mês?", "`mart_admin_monthly`"),
     ("O realizado está acima ou abaixo da meta?", "`mart_kpi_targets`"),
     ("O time comercial bate a meta?", "`mart_seller_targets`"),
+    ("O que se sabia de cada lead quando virou MQL?", "`ml_lead_features`"),
+    ("Quanto da carteira B2B ainda falta faturar?", "`ml_contract_portfolio`"),
 ]
 
 
@@ -83,8 +85,8 @@ def star(facts: list[str]) -> list[str]:
     return lines + ["```"]
 
 
-def metric_lineage(graph: dict) -> list[str]:
-    marts_ = sorted(p.stem for p in (MODELS / "metrics").glob("*.sql"))
+def metric_lineage(graph: dict, layer: str = "metrics") -> list[str]:
+    marts_ = sorted(p.stem for p in (MODELS / layer).glob("*.sql"))
     edges = sorted((parent, m) for m in marts_ for parent in graph[m] if parent.startswith(("int_", "fct_", "mart_", "stg_")))
     return ["```mermaid", "flowchart LR", *[f"    {a} --> {b}" for a, b in edges], "```"]
 
@@ -127,7 +129,8 @@ def render() -> str:
         "    stg --> marts",
         '    seeds["seeds (ref)<br/>tabelas de apoio"] --> stg',
         "    seeds --> marts",
-        '    marts -.-> ml["ML (Etapa 2)"]',
+        '    marts --> mlin["entradas de ML"]',
+        '    mlin -.-> ml["modelos de ML"]',
         '    marts -.-> dash["Dashboard (Etapa 3)"]',
         "    ml -.-> dash",
         "```",
@@ -145,6 +148,7 @@ def render() -> str:
         f"| Intermediate | `intermediate` | {count['intermediate']} modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |",
         f"| Marts | `marts` | {len(marts.DIMS)} dimensões e {len(marts.FACTS)} fatos | tabela | Esquema estrela para análise |",
         f"| Métricas | `marts` | {len(list((MODELS / 'metrics').glob('*.sql')))} marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |",
+        f"| Entradas de ML | `marts` | {len(list((MODELS / 'ml').glob('*.sql')))} tabelas | tabela | Variáveis do lead scoring, receita diária e carteira a faturar |",
         "",
         "## Fontes",
         "",
@@ -168,6 +172,12 @@ def render() -> str:
         "### Marts de métricas",
         "",
         *metric_lineage(graph),
+        "",
+        "### Entradas de ML",
+        "",
+        "Cada variável do lead scoring usa só o que se sabia no momento do MQL; um teste confere.",
+        "",
+        *metric_lineage(graph, "ml"),
         "",
         "## Modelo estrela",
         "",

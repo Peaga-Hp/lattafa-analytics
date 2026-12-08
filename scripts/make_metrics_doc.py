@@ -59,9 +59,9 @@ def exposures(doc: dict) -> dict:
                     "description": f"Página do dashboard (Etapa 3): {names['pt']}.",
                     "depends_on": [f"ref('{m}')" for m in used], "owner": {"name": "Lattafa Analytics"}})
     for name, label, step, models in [
-        ("ml_lead_scoring", "Lead scoring", "2.5", ["fct_leads", "fct_activities", "int_deal_stage_periods"]),
-        ("ml_forecast", "Revenue forecast", "2.6", ["mart_admin_monthly", "fct_orders", "fct_contract_months"]),
-        ("ml_alerts", "Outlier alerts", "2.7", ["fct_orders"]),
+        ("ml_lead_scoring", "Lead scoring", "2.5", ["ml_lead_features"]),
+        ("ml_forecast", "Revenue forecast", "2.6", ["ml_b2c_daily", "ml_contract_portfolio", "mart_admin_monthly"]),
+        ("ml_alerts", "Outlier alerts", "2.7", ["ml_b2c_daily"]),
     ]:
         out.append({"name": name, "label": label, "type": "ml", "maturity": "low",
                     "description": f"Modelo preditivo da subetapa {step}.",

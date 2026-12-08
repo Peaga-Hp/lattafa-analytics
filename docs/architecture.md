@@ -18,7 +18,8 @@ flowchart LR
     stg --> marts
     seeds["seeds (ref)<br/>tabelas de apoio"] --> stg
     seeds --> marts
-    marts -.-> ml["ML (Etapa 2)"]
+    marts --> mlin["entradas de ML"]
+    mlin -.-> ml["modelos de ML"]
     marts -.-> dash["Dashboard (Etapa 3)"]
     ml -.-> dash
 ```
@@ -35,6 +36,7 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Intermediate | `intermediate` | 9 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
 | Métricas | `marts` | 5 marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |
+| Entradas de ML | `marts` | 3 tabelas | tabela | Variáveis do lead scoring, receita diária e carteira a faturar |
 
 ## Fontes
 
@@ -159,6 +161,21 @@ flowchart LR
     stg_finance__payroll_monthly --> mart_admin_monthly
     stg_finance__product_costs --> mart_admin_monthly
     stg_logistics__freight_charges --> mart_admin_monthly
+```
+
+### Entradas de ML
+
+Cada variável do lead scoring usa só o que se sabia no momento do MQL; um teste confere.
+
+```mermaid
+flowchart LR
+    fct_refunds --> ml_b2c_daily
+    int_deals_contracts --> ml_contract_portfolio
+    int_orders_enriched --> ml_b2c_daily
+    stg_billing__contract_items --> ml_contract_portfolio
+    stg_crm__activities --> ml_lead_features
+    stg_crm__deals --> ml_lead_features
+    stg_crm__leads --> ml_lead_features
 ```
 
 ## Modelo estrela
@@ -311,6 +328,8 @@ erDiagram
 | O negócio deu lucro no mês? | `mart_admin_monthly` |
 | O realizado está acima ou abaixo da meta? | `mart_kpi_targets` |
 | O time comercial bate a meta? | `mart_seller_targets` |
+| O que se sabia de cada lead quando virou MQL? | `ml_lead_features` |
+| Quanto da carteira B2B ainda falta faturar? | `ml_contract_portfolio` |
 
 ## Regras da DRE
 

@@ -353,7 +353,7 @@ Negócios (oportunidades): nascem na reunião realizada e terminam ganhos ou per
 | `stage` | text | não | M, T |  |  | opportunity, proposal, negotiation, won ou lost. Bate com a última mudança do log. |
 | `monthly_amount` | numeric(12,2) | não | M |  |  | Mensalidade proposta, já com desconto. Valor do pipeline na previsão. |
 | `term_months` | smallint | não | M, T |  |  | Prazo proposto, de 6 a 12 meses. Valor total do pipeline. |
-| `discount_pct` | numeric(4,3) | não | M, T |  |  | Desconto negociado, de 0 a 0,15. Variável do lead scoring; bate com o contrato. |
+| `discount_pct` | numeric(4,3) | não | M, T |  |  | Desconto negociado, de 0 a 0,15. Bate com o contrato. Fica fora do lead scoring: só existe depois do momento do score. |
 | `closed_at` | timestamptz | sim | M, T |  |  | Ganho ou perda. Ciclo de vendas; vazio só nos negócios abertos. |
 | `lost_reason` | text | sim | M, T |  |  | Motivo de perda. Preenchido só em lost. |
 

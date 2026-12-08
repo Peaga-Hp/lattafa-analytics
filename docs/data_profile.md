@@ -30,7 +30,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | contratos_carteira | 800 | | | |
 | mensalidade_media_brl | 2849 | | | |
 | faturamento_b2b_brl | 2.12e+07 | | | |
-| atividades_por_lead | 3.477 | | | |
+| atividades_por_lead | 3.471 | | | |
 | media_b2c_sobre_receita_paga | 0.16 | 0.15 to 0.17 | B13 | ok |
 | roas_total_b2c | 6.25 | 5.0 to 7.0 | B13 | ok |
 | receita_atribuida_paga | 0.6187 | 0.55 to 0.68 | B14 | ok |
@@ -67,7 +67,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | raw_billing.contracts | 1,854 | 125,946 |
 | raw_billing.invoices | 7,479 | 229,613 |
 | raw_crm.accounts | 6,202 | 440,367 |
-| raw_crm.activities | 156,476 | 7,910,999 |
+| raw_crm.activities | 156,208 | 7,896,046 |
 | raw_crm.deal_stage_changes | 18,637 | 1,185,703 |
 | raw_crm.deals | 5,402 | 619,858 |
 | raw_crm.leads | 45,000 | 9,154,706 |
@@ -93,7 +93,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | 5 | raw_shop.customers | (rows) | 255 |
 | 4 | raw_shop.payments | (rows) | 679 |
 | 3 | raw_shop.orders | created_at | 125,255 |
-| 3 | raw_crm.activities | occurred_at | 156,476 |
+| 3 | raw_crm.activities | occurred_at | 156,208 |
 | 2 | raw_billing.b2b_products | list_monthly_price | 3 |
 | 2 | raw_billing.contracts | total_value | 1,854 |
 | 2 | raw_billing.contract_items | monthly_amount | 1,854 |

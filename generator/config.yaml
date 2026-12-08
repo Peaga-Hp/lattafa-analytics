@@ -146,7 +146,7 @@ b2b:
   geography: BR                 # B2B sells to Brazilian retail only
   term_months: {min: 6, max: 12}
   cancellation: early_only      # no renewal, upgrade or default
-  negotiated_discount: {min: 0.00, max: 0.15}               # set by the closer; becomes a lead-scoring feature
+  negotiated_discount: {min: 0.00, max: 0.15}               # set by the closer, after the lead score moment
   funnel_conversion:            # B16: 45,000 leads -> ~1,250 won contracts
     lead_to_mql: 0.40
     mql_to_sql: 0.45

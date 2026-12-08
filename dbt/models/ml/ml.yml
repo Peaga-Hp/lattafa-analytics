@@ -1,0 +1,41 @@
+version: 2
+
+# meta.role says what each column is: key, feature (known at the score moment), audit or label (looks ahead).
+models:
+  - name: ml_lead_features
+    description: "Variáveis do lead scoring no momento em que o lead vira MQL, com o alvo em até 120 dias."
+    columns:
+      - {name: lead_id, meta: {role: key}, data_tests: [unique, not_null]}
+      - {name: scored_at, meta: {role: key}, description: "Momento do score: a data de MQL.", data_tests: [not_null]}
+      - {name: lead_source, meta: {role: feature}, data_tests: [not_null]}
+      - {name: company_type, meta: {role: feature}, data_tests: [not_null]}
+      - {name: store_count, meta: {role: feature}, data_tests: [not_null]}
+      - {name: state, meta: {role: feature}}
+      - {name: region, meta: {role: feature}}
+      - {name: campaign, meta: {role: feature}}
+      - {name: hours_to_mql, meta: {role: feature}}
+      - {name: first_response_hours, meta: {role: feature}, description: "Vazio quando não houve contato até o MQL."}
+      - {name: activities, meta: {role: feature}, data_tests: [not_null]}
+      - {name: calls, meta: {role: feature}}
+      - {name: emails, meta: {role: feature}}
+      - {name: whatsapps, meta: {role: feature}}
+      - {name: meetings, meta: {role: feature}}
+      - {name: answered, meta: {role: feature}}
+      - {name: last_activity_used_at, meta: {role: audit}}
+      - {name: has_full_window, meta: {role: label}, data_tests: [not_null]}
+      - name: won_within_120d
+        meta: {role: label}
+        description: "1 se o lead teve contrato ganho em até 120 dias do MQL. Vazio sem a janela completa."
+        data_tests: [{accepted_values: {arguments: {values: [0, 1], quote: false}}}]
+  - name: ml_b2c_daily
+    description: "Receita B2C por dia, com o calendário."
+    columns:
+      - {name: date_day, data_tests: [unique, not_null]}
+      - {name: revenue, data_tests: [not_null]}
+  - name: ml_contract_portfolio
+    description: "Carteira B2B ainda a faturar no fim dos dados."
+    columns:
+      - {name: contract_id, data_tests: [unique, not_null]}
+      - name: months_remaining
+        data_tests: [{dbt_utils.accepted_range: {arguments: {min_value: 1, max_value: 12}}}]
+      - {name: monthly_amount, data_tests: [not_null]}

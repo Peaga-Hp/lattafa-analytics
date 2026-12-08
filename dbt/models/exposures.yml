@@ -57,9 +57,7 @@ exposures:
   maturity: low
   description: Modelo preditivo da subetapa 2.5.
   depends_on:
-  - ref('fct_leads')
-  - ref('fct_activities')
-  - ref('int_deal_stage_periods')
+  - ref('ml_lead_features')
   owner:
     name: Lattafa Analytics
 - name: ml_forecast
@@ -68,9 +66,9 @@ exposures:
   maturity: low
   description: Modelo preditivo da subetapa 2.6.
   depends_on:
+  - ref('ml_b2c_daily')
+  - ref('ml_contract_portfolio')
   - ref('mart_admin_monthly')
-  - ref('fct_orders')
-  - ref('fct_contract_months')
   owner:
     name: Lattafa Analytics
 - name: ml_alerts
@@ -79,6 +77,6 @@ exposures:
   maturity: low
   description: Modelo preditivo da subetapa 2.7.
   depends_on:
-  - ref('fct_orders')
+  - ref('ml_b2c_daily')
   owner:
     name: Lattafa Analytics

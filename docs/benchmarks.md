@@ -250,3 +250,11 @@ The targets used a different definition from the metrics: B2C New Revenue with s
 `mart_acquisition_monthly`, `mart_admin_monthly`, `mart_funnel_monthly` and `mart_kpi_targets`. `dbt build` passes 444 of 444; March 2026 recalculated by hand from staging matches the administrative DRE to the cent (`make dre-check`, also in CI). Year: revenue R$ 58.4 M, taxes 19.9 M, CMV 15.6 M, transport 3.8 M, marketing 7.6 M, commercial team 3.3 M, other payroll 7.1 M, operating profit R$ 1.10 M (1.9%); January, February and April lose money.
 
 Choices to review: refunded orders drop revenue and CMV but keep the freight; the shipping fee paid by customers (R$ 710 k) is neither revenue nor a deduction of transport; transport of future contract months is estimated by state; monthly ROI leaves taxes out of the costs. Targets are within 5% of the actuals by construction, so no month is ever red.
+
+## Step 2.4 (ML inputs without leakage)
+
+`ml_lead_features` (17,723 MQL leads, 11,652 with the full 120-day window, 753 won, 6.5%), `ml_b2c_daily` (365 days, same revenue as the management DRE) and `ml_contract_portfolio` (767 contracts, R$ 13.1 M still to bill).
+
+A leak was found in the generator before building the features: each lead had a fixed number of touches spread over its whole life, so leads that went on had fewer touches before MQL (win rate 7.4% with none, about 2% with three or more). Touches now happen at a constant daily rate while the lead is alive. Only `raw_crm.activities` changed. A pytest check fails on the old behaviour (ratio 0.50), and a dbt test recounts the touches up to the score moment.
+
+Open before 2.5: lead outcomes do not depend on any attribute in the generator (win rate between 6.1% and 7.1% by company type), so no lead score can beat the baseline.

@@ -56,7 +56,7 @@ As datas de pico diário estão no config. Os benchmarks da 0.3 calibram esta fo
   - Essencial, R$ 1.500;
   - Vitrine, R$ 2.500;
   - Premium, R$ 4.000.
-- **Desconto.** O closer negocia de 0% a 15%. Esse desconto vira variável do lead scoring.
+- **Desconto.** O closer negocia de 0% a 15%. O desconto só existe na negociação, depois do momento do score (o MQL), então não entra no lead scoring (revisto na 2.4).
 - **Contratos.** Duram de 6 a 12 meses e só podem ser cancelados antecipadamente. As contas ficam só no Brasil.
 - **Tipos de conta.** Valor inicial: revendas 50%, perfumarias 35% e concept stores 15%.
 

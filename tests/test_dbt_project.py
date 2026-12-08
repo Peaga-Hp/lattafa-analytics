@@ -1,6 +1,7 @@
 """Tests of the dbt project files (step 1.3). They need no database."""
 
 import csv
+import re
 import subprocess
 import sys
 
@@ -61,6 +62,21 @@ def test_intermediate_models_exist():
     assert names == {"int_fx_rates", "int_orders_enriched", "int_deals_contracts", "int_contracts_monthly",
                      "int_marketing_spend_unified", "int_acquisition_costs", "int_deal_stage_periods",
                      "int_order_costs", "int_contract_costs"}
+
+
+def test_lead_features_declare_their_role_and_never_read_future_columns():
+    folder = DBT / "models" / "ml"
+    sql = (folder / "ml_lead_features.sql").read_text(encoding="utf-8")
+    yml = yaml.safe_load((folder / "ml.yml").read_text(encoding="utf-8"))
+    columns = next(m for m in yml["models"] if m["name"] == "ml_lead_features")["columns"]
+    declared = {c["name"] for c in columns if c["meta"]["role"] == "feature"}
+    block = sql.split("-- features")[1].split("-- audit")[0]
+    selected = {line.strip().rstrip(",").split()[-1].split(".")[-1] for line in block.splitlines() if line.strip()}
+    assert selected == declared                                  # no feature without a declared role
+    code = " ".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))
+    for future in ["status", "sql_at", "converted_at", "disqualified_at", "owner_user_id", "monthly_amount",
+                   "discount_pct", "term_months"]:
+        assert not re.search(rf"\b{future}\b", code), future
 
 
 def test_marts_are_current_and_every_fact_has_a_grain_test():

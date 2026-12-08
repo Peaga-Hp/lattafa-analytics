@@ -201,6 +201,17 @@ def test_activities_come_after_the_lead_and_by_someone_employed(base, t):
     assert (pd.isna(term) | (term > when)).all()
 
 
+def test_activities_before_mql_do_not_reveal_the_future(t):
+    """The count of touches up to MQL must look the same for leads that later win and leads that do not."""
+    leads, deals, acts = t["raw_crm.leads"], t["raw_crm.deals"], t["raw_crm.activities"]
+    mql = leads.dropna(subset=["mql_at"])[["lead_id", "mql_at"]]
+    joined = acts.merge(mql, on="lead_id")
+    before = joined[joined["occurred_at"] <= joined["mql_at"]].groupby("lead_id").size()
+    counts = mql["lead_id"].map(before).fillna(0)
+    advanced = mql["lead_id"].isin(deals["lead_id"])     # reached a meeting: the larger group, steadier at any scale
+    assert 0.85 < counts[advanced].mean() / counts[~advanced].mean() < 1.18
+
+
 def test_sales_targets_cover_each_seller_month_once(sim, t):
     s = t["raw_crm.sales_targets"]
     assert set(s["kpi"]) == {"sqls", "contracts_won", "new_revenue"}

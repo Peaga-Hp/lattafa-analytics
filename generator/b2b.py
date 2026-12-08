@@ -348,7 +348,12 @@ def _activities(sim: Sim, rng: np.random.Generator, leads: pd.DataFrame, funnel:
         newer = ~np.isnat(v) & (v > last)
         last[newer] = v[newer]
 
-    lead_pos = np.repeat(np.arange(n), rng.poisson(act["per_lead_mean"], n))
+    # Touches happen at a constant daily rate while the lead is alive, so the count up to any moment depends only on
+    # the time elapsed until then, never on what happens later. A fixed count per lead spread over its whole life would
+    # leave fewer touches before MQL for the leads that go on, and a lead score would learn the future from it.
+    life = (last - created).astype("timedelta64[s]").astype(float)
+    per_second = act["per_lead_mean"] * n / life.sum()
+    lead_pos = np.repeat(np.arange(n), rng.poisson(per_second * life))
     c_ns, l_ns = created.astype("int64")[lead_pos], last.astype("int64")[lead_pos]
     t_lead = (c_ns + (rng.random(lead_pos.size) * (l_ns - c_ns)).astype("int64")).astype("datetime64[ns]")
 

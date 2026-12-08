@@ -248,7 +248,7 @@ sources:
           - {name: stage, type: text, use: [M, T], why: "opportunity, proposal, negotiation, won ou lost. Bate com a última mudança do log."}
           - {name: monthly_amount, type: "numeric(12,2)", use: [M], why: "Mensalidade proposta, já com desconto. Valor do pipeline na previsão."}
           - {name: term_months, type: smallint, use: [M, T], why: "Prazo proposto, de 6 a 12 meses. Valor total do pipeline."}
-          - {name: discount_pct, type: "numeric(4,3)", use: [M, T], why: "Desconto negociado, de 0 a 0,15. Variável do lead scoring; bate com o contrato."}
+          - {name: discount_pct, type: "numeric(4,3)", use: [M, T], why: "Desconto negociado, de 0 a 0,15. Bate com o contrato. Fica fora do lead scoring: só existe depois do momento do score."}
           - {name: closed_at, type: timestamptz, nullable: true, use: [M, T], why: "Ganho ou perda. Ciclo de vendas; vazio só nos negócios abertos."}
           - {name: lost_reason, type: text, nullable: true, use: [M, T], why: "Motivo de perda. Preenchido só em lost."}
 

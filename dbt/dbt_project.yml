@@ -10,6 +10,9 @@ test-paths: ["tests"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
+vars:
+  data_end: "2026-11-30"          # last day of the data (generator period)
+
 seeds:
   lattafa_analytics:
     +schema: ref
@@ -24,3 +27,4 @@ models:
     intermediate: {+schema: intermediate, +materialized: view}
     marts: {+schema: marts, +materialized: table}
     metrics: {+schema: marts, +materialized: table}
+    ml: {+schema: marts, +materialized: table}
