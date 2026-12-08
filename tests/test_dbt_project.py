@@ -59,7 +59,8 @@ def test_every_cleaning_macro_is_used_by_staging():
 def test_intermediate_models_exist():
     names = {p.stem for p in (DBT / "models" / "intermediate").glob("int_*.sql")}
     assert names == {"int_fx_rates", "int_orders_enriched", "int_deals_contracts", "int_contracts_monthly",
-                     "int_marketing_spend_unified", "int_acquisition_costs", "int_deal_stage_periods"}
+                     "int_marketing_spend_unified", "int_acquisition_costs", "int_deal_stage_periods",
+                     "int_order_costs", "int_contract_costs"}
 
 
 def test_marts_are_current_and_every_fact_has_a_grain_test():

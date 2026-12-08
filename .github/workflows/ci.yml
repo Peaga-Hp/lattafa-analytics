@@ -41,3 +41,4 @@ jobs:
       - run: python scripts/dbt.py deps
       - run: python scripts/dbt.py seed
       - run: python scripts/dbt.py build --exclude resource_type:seed
+      - run: python scripts/dre_check.py

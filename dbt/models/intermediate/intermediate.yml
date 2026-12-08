@@ -45,3 +45,14 @@ models:
         data_tests: [{accepted_values: {arguments: {values: [opportunity, proposal, negotiation, won, lost]}}}]
     data_tests:
       - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [deal_id, stage_order]}}
+  - name: int_order_costs
+    description: "CMV de cada pedido do e-commerce, pelo custo do mês da venda."
+    columns:
+      - {name: order_id, data_tests: [unique, not_null]}
+      - {name: cogs_brl, data_tests: [not_null]}
+  - name: int_contract_costs
+    description: "CMV e transporte estimado do contrato inteiro, para a visão de aquisição."
+    columns:
+      - {name: contract_id, data_tests: [unique, not_null]}
+      - {name: cogs_brl, data_tests: [not_null]}
+      - {name: shipping_cost_brl, data_tests: [not_null]}

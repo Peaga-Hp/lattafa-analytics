@@ -1,0 +1,35 @@
+-- Board targets against the actuals (step 2.2): month x KPI x business line x channel. Status: green at 100% of the
+-- target or more, yellow from 90%, red below. For CAC, lower is better, so the attainment is inverted.
+-- forecast stays empty until step 2.6.
+with acquisition as (select * from {{ ref('mart_acquisition_monthly') }}),
+actuals as (
+    select month, 'receita_nova' as kpi, business_line, 'all' as channel, sum(new_revenue) as actual
+    from acquisition group by 1, 3
+    union all select month, 'receita_nova', 'total', 'all', sum(new_revenue) from acquisition group by 1
+    union all select month, 'contratos_novos', 'b2b', 'all', sum(sales_count) from acquisition where business_line = 'b2b' group by 1
+    union all select month, 'investimento_midia', business_line, channel, sum(marketing) from acquisition group by 1, 3, 4
+    union all select month, 'investimento_midia', business_line, 'all', sum(marketing) from acquisition group by 1, 3
+    union all select month, 'roas', business_line, channel, sum(new_revenue) / nullif(sum(marketing), 0)
+        from acquisition where business_line = 'b2c' group by 1, 3, 4
+    union all select month, 'cac', business_line, 'all', sum(marketing + commercial_team) / nullif(sum(new_count), 0)
+        from acquisition group by 1, 3
+),
+compared as (
+    select
+        t.budget_month as month, t.kpi, t.business_line, t.channel,
+        a.actual,
+        t.target_value as target,
+        case when t.kpi = 'cac' then t.target_value / nullif(a.actual, 0)
+             else a.actual / nullif(t.target_value, 0) end as attainment
+    from {{ ref('stg_finance__budget_monthly') }} t
+    left join actuals a
+      on a.month = t.budget_month and a.kpi = t.kpi and a.business_line = t.business_line and a.channel = t.channel
+)
+select
+    month, kpi, business_line, channel, actual, target, attainment,
+    case when attainment is null then null
+         when attainment >= 1 then 'green'
+         when attainment >= 0.9 then 'yellow'
+         else 'red' end as status,
+    null::numeric as forecast
+from compared

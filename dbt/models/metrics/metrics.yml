@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: mart_acquisition_monthly
+    description: "DRE de aquisição por mês, linha de negócio e canal, contada na data da venda ou do fechamento."
+    columns:
+      - {name: month, data_tests: [not_null]}
+      - {name: new_revenue, data_tests: [not_null]}
+      - {name: gross_profit, data_tests: [not_null]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, business_line, channel]}}
+  - name: mart_admin_monthly
+    description: "DRE administrativa: uma linha por mês, cada valor no mês em que acontece."
+    columns:
+      - {name: month, data_tests: [unique, not_null]}
+      - {name: operating_profit, data_tests: [not_null]}
+  - name: mart_funnel_monthly
+    description: "Funil B2B por mês, etapa e origem do lead."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, stage, origin]}}
+  - name: mart_kpi_targets
+    description: "Meta contra realizado por mês, KPI, linha de negócio e canal, com status."
+    columns:
+      - {name: target, data_tests: [not_null]}
+      - name: status
+        data_tests: [{accepted_values: {arguments: {values: [green, yellow, red]}}}]
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, kpi, business_line, channel]}}

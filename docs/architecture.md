@@ -32,8 +32,9 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Fontes brutas | `raw_*` (7 schemas) | 31 tabelas | tabela | Guarda o dado como o sistema de origem entregou, com as sujeiras |
 | Apoio | `ref` | 5 seeds | tabela | UF e região, de-para, datas sazonais, alíquota |
 | Staging | `staging` | 31 modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |
-| Intermediate | `intermediate` | 7 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
+| Intermediate | `intermediate` | 9 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
+| Métricas | `marts` | 4 marts | tabela | DRE de aquisição e administrativa, funil e metas |
 
 ## Fontes
 
@@ -129,7 +130,32 @@ flowchart LR
     stg_shop__customers --> int_acquisition_costs
 ```
 
-`int_acquisition_costs` ainda não alimenta nenhum mart: é a base do CAC nos marts de métricas da Etapa 2. A origem de `int_orders_enriched` e `int_deals_contracts` está nos desenhos acima.
+A origem de `int_orders_enriched` e `int_deals_contracts` está nos desenhos acima.
+
+### Marts de métricas
+
+```mermaid
+flowchart LR
+    fct_leads --> mart_funnel_monthly
+    fct_refunds --> mart_admin_monthly
+    int_acquisition_costs --> mart_acquisition_monthly
+    int_contract_costs --> mart_acquisition_monthly
+    int_deals_contracts --> mart_acquisition_monthly
+    int_marketing_spend_unified --> mart_admin_monthly
+    int_order_costs --> mart_acquisition_monthly
+    int_order_costs --> mart_admin_monthly
+    int_orders_enriched --> mart_acquisition_monthly
+    int_orders_enriched --> mart_admin_monthly
+    mart_acquisition_monthly --> mart_admin_monthly
+    mart_acquisition_monthly --> mart_kpi_targets
+    stg_billing__b2b_products --> mart_admin_monthly
+    stg_billing__contract_items --> mart_admin_monthly
+    stg_billing__invoices --> mart_admin_monthly
+    stg_finance__budget_monthly --> mart_kpi_targets
+    stg_finance__payroll_monthly --> mart_admin_monthly
+    stg_finance__product_costs --> mart_admin_monthly
+    stg_logistics__freight_charges --> mart_admin_monthly
+```
 
 ## Modelo estrela
 
@@ -277,9 +303,23 @@ erDiagram
 | Quanto foi vendido em contratos e quanto é faturado por mês? | `fct_contracts`, `fct_contract_months` |
 | Quanto custou cada canal e campanha? | `fct_marketing_spend` |
 | Quanto custa o time, por área e mês? | `fct_payroll` |
-| O realizado está acima ou abaixo da meta? | `fct_budget` contra os demais fatos |
+| Quanto valor novo foi conquistado, e a que custo? | `mart_acquisition_monthly` |
+| O negócio deu lucro no mês? | `mart_admin_monthly` |
+| O realizado está acima ou abaixo da meta? | `mart_kpi_targets` |
 
-Custo dos produtos (`stg_finance__product_costs`) e impostos (seed `aliquotas`) já estão carregados, mas ainda não estão nos marts. Entram com a DRE, na Etapa 2.
+## Regras da DRE
+
+Em cascata: Receita, menos impostos (alíquota única de 34%), menos CMV e transporte (Lucro Bruto), menos marketing e time comercial (Margem de Contribuição), menos a folha das demais áreas (Lucro Operacional).
+
+- **Aquisição** conta na data da venda ou da assinatura; o contrato B2B entra inteiro, receita e custos.
+- **CMV** pelo custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo.
+- **Transporte do contrato:** estimado pelo frete médio por caixa já faturado na mesma UF, porque as entregas futuras ainda não aconteceram.
+- **Pedido estornado:** a receita e o CMV saem (a mercadoria volta); o frete pago continua como custo.
+- **Frete cobrado do cliente** não é receita nem abate o transporte: fica na coluna `shipping_fee_charged`.
+- **ROI Mensal:** Lucro Operacional dividido por CMV, transporte, marketing e folha (sem impostos).
+- **Status da meta:** verde a partir de 100%, amarelo de 90% a 100%, vermelho abaixo. No CAC, menor é melhor.
+
+Um mês é recalculado à mão, a partir do staging, em `dbt/analyses/dre_check.sql` (`make dre-check`).
 
 ## Qualidade
 

@@ -244,3 +244,9 @@ The targets used a different definition from the metrics: B2C New Revenue with s
 ## Step 2.1 (deal history)
 
 `int_deal_stage_periods` versions the stage of each deal (SCD type 2, 18,637 periods for 5,402 deals). The CRM log records stage changes only, so closer and value are attributes of the deal, not versioned. `fct_leads` became the accumulating snapshot of the whole funnel (opportunity to won or lost, with the deal value). A test rejects holes, overlaps and histories that disagree with the deal. All 419 dbt nodes pass on Supabase (354 in one run, the 65 left in a retry) and 419 of 419 on a local sample. The dbt profile now retries a dropped connection; the failed runs matched the computer going into standby.
+
+## Step 2.2 (metric marts)
+
+`mart_acquisition_monthly`, `mart_admin_monthly`, `mart_funnel_monthly` and `mart_kpi_targets`. `dbt build` passes 444 of 444; March 2026 recalculated by hand from staging matches the administrative DRE to the cent (`make dre-check`, also in CI). Year: revenue R$ 58.4 M, taxes 19.9 M, CMV 15.6 M, transport 3.8 M, marketing 7.6 M, commercial team 3.3 M, other payroll 7.1 M, operating profit R$ 1.10 M (1.9%); January, February and April lose money.
+
+Choices to review: refunded orders drop revenue and CMV but keep the freight; the shipping fee paid by customers (R$ 710 k) is neither revenue nor a deduction of transport; transport of future contract months is estimated by state; monthly ROI leaves taxes out of the costs. Targets are within 5% of the actuals by construction, so no month is ever red.

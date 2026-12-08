@@ -30,6 +30,7 @@ help:
 	@echo make dbt-build ... seeds, models and tests
 	@echo make dbt-docs .... generate and serve the dbt catalog and lineage
 	@echo make architecture  render docs/architecture.md
+	@echo make dre-check ... compare one hand-calculated month with the DRE mart
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt
@@ -92,3 +93,6 @@ architecture:
 dbt-docs:
 	$(VENV_PY) scripts/dbt.py docs generate
 	$(VENV_PY) scripts/dbt.py docs serve
+
+dre-check:
+	$(VENV_PY) scripts/dre_check.py

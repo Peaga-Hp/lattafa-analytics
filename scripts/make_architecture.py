@@ -42,7 +42,9 @@ QUESTIONS = [
     ("Quanto foi vendido em contratos e quanto é faturado por mês?", "`fct_contracts`, `fct_contract_months`"),
     ("Quanto custou cada canal e campanha?", "`fct_marketing_spend`"),
     ("Quanto custa o time, por área e mês?", "`fct_payroll`"),
-    ("O realizado está acima ou abaixo da meta?", "`fct_budget` contra os demais fatos"),
+    ("Quanto valor novo foi conquistado, e a que custo?", "`mart_acquisition_monthly`"),
+    ("O negócio deu lucro no mês?", "`mart_admin_monthly`"),
+    ("O realizado está acima ou abaixo da meta?", "`mart_kpi_targets`"),
 ]
 
 
@@ -78,6 +80,12 @@ def star(facts: list[str]) -> list[str]:
         for fk in marts.FACTS[fact][1]:
             lines.append(f'    {marts.dim_of(fact, fk)} ||--o{{ {fact} : "{fk}"')
     return lines + ["```"]
+
+
+def metric_lineage(graph: dict) -> list[str]:
+    marts_ = sorted(p.stem for p in (MODELS / "metrics").glob("*.sql"))
+    edges = sorted((parent, m) for m in marts_ for parent in graph[m] if parent.startswith(("int_", "fct_", "mart_", "stg_")))
+    return ["```mermaid", "flowchart LR", *[f"    {a} --> {b}" for a, b in edges], "```"]
 
 
 def bus_matrix() -> list[str]:
@@ -135,6 +143,7 @@ def render() -> str:
         f"| Staging | `staging` | {count['staging']} modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |",
         f"| Intermediate | `intermediate` | {count['intermediate']} modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |",
         f"| Marts | `marts` | {len(marts.DIMS)} dimensões e {len(marts.FACTS)} fatos | tabela | Esquema estrela para análise |",
+        f"| Métricas | `marts` | {len(list((MODELS / 'metrics').glob('*.sql')))} marts | tabela | DRE de aquisição e administrativa, funil e metas |",
         "",
         "## Fontes",
         "",
@@ -153,8 +162,11 @@ def render() -> str:
         out += ["", f"### {area}", "", *lineage(graph, facts, extra)]
     out += [
         "",
-        "`int_acquisition_costs` ainda não alimenta nenhum mart: é a base do CAC nos marts de métricas da Etapa 2. "
         "A origem de `int_orders_enriched` e `int_deals_contracts` está nos desenhos acima.",
+        "",
+        "### Marts de métricas",
+        "",
+        *metric_lineage(graph),
         "",
         "## Modelo estrela",
         "",
@@ -203,8 +215,21 @@ def render() -> str:
         "|---|---|",
         *[f"| {q} | {w} |" for q, w in QUESTIONS],
         "",
-        "Custo dos produtos (`stg_finance__product_costs`) e impostos (seed `aliquotas`) já estão carregados, mas "
-        "ainda não estão nos marts. Entram com a DRE, na Etapa 2.",
+        "## Regras da DRE",
+        "",
+        "Em cascata: Receita, menos impostos (alíquota única de 34%), menos CMV e transporte (Lucro Bruto), menos "
+        "marketing e time comercial (Margem de Contribuição), menos a folha das demais áreas (Lucro Operacional).",
+        "",
+        "- **Aquisição** conta na data da venda ou da assinatura; o contrato B2B entra inteiro, receita e custos.",
+        "- **CMV** pelo custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo.",
+        "- **Transporte do contrato:** estimado pelo frete médio por caixa já faturado na mesma UF, porque as entregas "
+        "futuras ainda não aconteceram.",
+        "- **Pedido estornado:** a receita e o CMV saem (a mercadoria volta); o frete pago continua como custo.",
+        "- **Frete cobrado do cliente** não é receita nem abate o transporte: fica na coluna `shipping_fee_charged`.",
+        "- **ROI Mensal:** Lucro Operacional dividido por CMV, transporte, marketing e folha (sem impostos).",
+        "- **Status da meta:** verde a partir de 100%, amarelo de 90% a 100%, vermelho abaixo. No CAC, menor é melhor.",
+        "",
+        "Um mês é recalculado à mão, a partir do staging, em `dbt/analyses/dre_check.sql` (`make dre-check`).",
         "",
         "## Qualidade",
         "",
