@@ -27,7 +27,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | ROI de aquisição | Margem de Contribuição ÷ (marketing + time comercial + CMV + transporte). | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Mix B2C e B2B | Receita Nova de cada linha ÷ Receita Nova total. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Receita por UF e país | Receita líquida dos pedidos pagos mais o valor dos contratos novos, por local do cliente ou da conta. | `fct_orders`, `fct_contracts`, `dim_geography` | pedido |
-| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
+| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. Desde a 3.2 também há meta para Receita Líquida Nova, Lucro Novo, Receita Mensal, Lucro Mensal e ROI: a diretoria planeja o lucro como uma margem da receita planejada (config budget_plan_margins), com a mesma variação de ±15%. Lucro Mensal de uma linha de negócio é a margem de contribuição dela; o da empresa é o Lucro Operacional. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
 ## Aquisição E-commerce (B2C)
 
@@ -50,7 +50,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Venda bruta por categoria | Quantidade × preço dos itens de pedidos pagos, antes dos descontos do pedido. | `fct_order_items`, `dim_product_b2c` | item de pedido |
 | Formas de pagamento | Pedidos pagos de cada método ÷ pedidos pagos. | `fct_orders` | pedido |
 | Aprovação na 1ª tentativa | Primeiras tentativas aprovadas ÷ primeiras tentativas, por método. | `fct_payments` | tentativa de pagamento |
-| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
+| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. Desde a 3.2 também há meta para Receita Líquida Nova, Lucro Novo, Receita Mensal, Lucro Mensal e ROI: a diretoria planeja o lucro como uma margem da receita planejada (config budget_plan_margins), com a mesma variação de ±15%. Lucro Mensal de uma linha de negócio é a margem de contribuição dela; o da empresa é o Lucro Operacional. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
 ## Aquisição Comercial (B2B)
 
@@ -77,7 +77,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Meta de closer: contratos | Negócios ganhos pelo closer no mês, contra a meta. Venda de quem já saiu da empresa não entra em meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: receita | Valor total (mensalidade × prazo) dos contratos ganhos no mês, contra a meta. Cancelamento posterior não é descontado. | `mart_seller_targets` | mês × vendedor × KPI |
 | Leads abertos por faixa de score | Leads abertos por faixa de score em mart_open_leads_score (A: 20% com maior chance; B: 30% seguintes; C: o resto). | `mart_open_leads_score` | faixa × origem do lead |
-| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
+| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. Desde a 3.2 também há meta para Receita Líquida Nova, Lucro Novo, Receita Mensal, Lucro Mensal e ROI: a diretoria planeja o lucro como uma margem da receita planejada (config budget_plan_margins), com a mesma variação de ±15%. Lucro Mensal de uma linha de negócio é a margem de contribuição dela; o da empresa é o Lucro Operacional. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
 ## Administrativo
 
@@ -96,7 +96,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Lucro Operacional / Real | Margem de Contribuição − folha das demais áreas. | `mart_admin_monthly` | mês |
 | LTV Mensal | Lucro Bruto da aquisição do mês (contratos inteiros + e-commerce do mês). | `mart_admin_monthly` | mês |
 | ROI Mensal | Lucro Operacional ÷ (CMV + transporte líquido + marketing + folha). Impostos ficam fora dos custos. | `mart_admin_monthly` | mês |
-| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
+| Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. Desde a 3.2 também há meta para Receita Líquida Nova, Lucro Novo, Receita Mensal, Lucro Mensal e ROI: a diretoria planeja o lucro como uma margem da receita planejada (config budget_plan_margins), com a mesma variação de ±15%. Lucro Mensal de uma linha de negócio é a margem de contribuição dela; o da empresa é o Lucro Operacional. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 | Previsão de 3 meses e cenários | Receita Mensal prevista em mart_forecast: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários. | `mart_forecast` | mês × componente |
 | Chance de bater a meta | % dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em mart_forecast. | `mart_forecast` | mês × componente |
 | Alertas de valores fora do padrão | Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em mart_daily_alerts. | `mart_daily_alerts` | dia |
@@ -128,7 +128,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Acquisition ROI | Contribution margin ÷ (marketing + sales team + COGS + shipping). | `mart_acquisition_monthly` | month × business line × channel |
 | B2C and B2B mix | New Revenue of each line ÷ total New Revenue. | `mart_acquisition_monthly` | month × business line × channel |
 | Revenue by state and country | Net revenue of paid orders plus the value of new contracts, by customer or account location. | `fct_orders`, `fct_contracts`, `dim_geography` | order |
-| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
+| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. Since 3.2 there are also targets for Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI: the board plans profit as a margin of the planned revenue (config budget_plan_margins), with the same ±15% spread. A business line's Monthly Profit is its contribution margin; the company's is the Operating Profit. | `mart_kpi_targets` | month × KPI × business line × channel |
 
 ## E-commerce acquisition (B2C)
 
@@ -151,7 +151,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Gross sales by category | Quantity × price of the lines of paid orders, before order discounts. | `fct_order_items`, `dim_product_b2c` | order line |
 | Payment methods | Paid orders per method ÷ paid orders. | `fct_orders` | order |
 | First-attempt approval rate | Approved first attempts ÷ first attempts, by method. | `fct_payments` | payment attempt |
-| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
+| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. Since 3.2 there are also targets for Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI: the board plans profit as a margin of the planned revenue (config budget_plan_margins), with the same ±15% spread. A business line's Monthly Profit is its contribution margin; the company's is the Operating Profit. | `mart_kpi_targets` | month × KPI × business line × channel |
 
 ## Sales acquisition (B2B)
 
@@ -178,7 +178,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Closer target: contracts | Deals won by the closer in the month, against target. Sales of someone who already left count toward no target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: revenue | Total value (monthly fee × term) of the contracts won in the month, against target. Later cancellations are not subtracted. | `mart_seller_targets` | month × seller × KPI |
 | Open leads by score band | Open leads by score band in mart_open_leads_score (A: top 20% by chance; B: next 30%; C: the rest). | `mart_open_leads_score` | band × lead source |
-| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
+| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. Since 3.2 there are also targets for Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI: the board plans profit as a margin of the planned revenue (config budget_plan_margins), with the same ±15% spread. A business line's Monthly Profit is its contribution margin; the company's is the Operating Profit. | `mart_kpi_targets` | month × KPI × business line × channel |
 
 ## Management
 
@@ -197,7 +197,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Operating profit | Contribution margin − other payroll. | `mart_admin_monthly` | month |
 | Monthly LTV | Gross profit of the month's acquisition (whole contracts + e-commerce of the month). | `mart_admin_monthly` | month |
 | Monthly ROI | Operating profit ÷ (COGS + net shipping + marketing + payroll). Taxes are not counted as a cost. | `mart_admin_monthly` | month |
-| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
+| Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. Since 3.2 there are also targets for Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI: the board plans profit as a margin of the planned revenue (config budget_plan_margins), with the same ±15% spread. A business line's Monthly Profit is its contribution margin; the company's is the Operating Profit. | `mart_kpi_targets` | month × KPI × business line × channel |
 | 3-month forecast and scenarios | Forecast monthly revenue in mart_forecast: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios. | `mart_forecast` | month × component |
 | Chance of hitting the target | % of scenarios above the quarter target (same months of last year + 10%), in mart_forecast. | `mart_forecast` | month × component |
 | Outlier alerts | Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in mart_daily_alerts. | `mart_daily_alerts` | day |

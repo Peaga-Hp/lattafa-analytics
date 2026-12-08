@@ -93,7 +93,7 @@ def build_payroll(sim: Sim, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 # --------------------------------------------------------------------------- budget
 
 def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame, payroll: pd.DataFrame) -> pd.DataFrame:
-    """Monthly budget of the five KPIs, by business line and channel. The board approves targets
+    """Monthly budget of the KPIs, by business line and channel. The board approves targets
     around what the plan delivers (config budget_target_noise, for all but ROAS). Targets follow the metric dictionary: B2C New Revenue
     is items - discounts - refunds, without shipping, and the B2C CAC divides by first-time buyers. The config
     ROAS values are measured on the total paid (with shipping and refunded orders), so the targets restate them."""
@@ -109,6 +109,8 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
     net_share = float(kept["_net_brl"].sum()) / float(paid["_total_brl"].sum())
     b2b_rev = contracts.groupby(signed)["total_value"].sum()
     b2b_count = contracts.groupby(signed).size()
+    invoices = tables["raw_billing.invoices"]
+    billed = invoices.groupby(_naive(pd.to_datetime(invoices["competence_month"])).dt.to_period("M").dt.to_timestamp())["amount"].sum()
     spend = ledger.assign(month=_naive(ledger["date"]).dt.to_period("M").dt.to_timestamp()).groupby(["channel", "month"])["spend_brl"].sum()
     first = first_purchases(tables)
     new_customers = first.groupby(_naive(first["created_at"]).dt.to_period("M").dt.to_timestamp()).size()
@@ -120,6 +122,11 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
 
     def target(value: float) -> float:
         return round(float(value) * rng.uniform(1 - noise, 1 + noise), 2)
+
+    plan_rng = sim.rng("finance.budget.plan")   # own stream, so the targets approved before step 3.2 do not move
+
+    def plan_target(value: float, digits: int = 2) -> float:
+        return round(float(value) * plan_rng.uniform(1 - noise, 1 + noise), digits)
 
     channel_business = {c: ("b2b" if c in DAILY_B2B + ["trade_shows"] else "b2c") for c in mk["channels"]}
     rows = []
@@ -142,6 +149,27 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
         cac_b2b = (float(commercial_by_month.get(m, 0.0)) + b2b_media) / max(int(b2b_count.get(m, 0)), 1)
         rows.append(("cac", "b2c", "all", target(cac_b2c)))
         rows.append(("cac", "b2b", "all", target(cac_b2b)))
+        # Step 3.2: Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI, planned from the revenue
+        # plan and the board's margins (config budget_plan_margins).
+        tax = sim.config["finance"]["tax_rate"]
+        plan = sim.config["finance"]["budget_plan_margins"]
+        new_rev = {"b2c": b2c_month, "b2b": b2b_month}
+        month_rev = {"b2c": b2c_month, "b2b": float(billed.get(m, 0.0))}
+        for line in ("b2c", "b2b"):
+            rows.append(("receita_liquida_nova", line, "all", plan_target(new_rev[line] * (1 - tax))))
+        rows.append(("receita_liquida_nova", "total", "all", plan_target((b2c_month + b2b_month) * (1 - tax))))
+        for line in ("b2c", "b2b"):
+            rows.append(("lucro_novo", line, "all", plan_target(new_rev[line] * plan["new_profit"][line])))
+        rows.append(("lucro_novo", "total", "all",
+                     plan_target(sum(new_rev[x] * plan["new_profit"][x] for x in ("b2c", "b2b")))))
+        for line in ("b2c", "b2b"):
+            rows.append(("receita_mensal", line, "all", plan_target(month_rev[line])))
+        rows.append(("receita_mensal", "total", "all", plan_target(sum(month_rev.values()))))
+        for line in ("b2c", "b2b"):
+            rows.append(("lucro_mensal", line, "all", plan_target(month_rev[line] * plan["monthly_profit"][line])))
+        rows.append(("lucro_mensal", "total", "all", plan_target(sum(month_rev.values()) * plan["monthly_profit"]["total"])))
+        for line in ("b2c", "b2b", "total"):
+            rows.append(("roi", line, "all", plan_target(plan["roi"][line], 4)))
 
     budget = pd.DataFrame(rows, columns=["kpi", "business_line", "channel", "target_value"])
     budget.insert(0, "budget_month", np.repeat(months.to_numpy(), len(rows) // len(months)))

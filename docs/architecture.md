@@ -152,6 +152,7 @@ flowchart LR
     int_orders_enriched --> mart_admin_monthly
     mart_acquisition_monthly --> mart_admin_monthly
     mart_acquisition_monthly --> mart_kpi_targets
+    mart_admin_monthly --> mart_kpi_targets
     stg_billing__b2b_products --> mart_admin_monthly
     stg_billing__contract_items --> mart_admin_monthly
     stg_billing__invoices --> mart_admin_monthly
@@ -188,6 +189,7 @@ Leem as saídas dos modelos (schema `ml`) e por isso são construídos depois de
 flowchart LR
     mart_acquisition_monthly --> mart_kpi_targets
     mart_admin_monthly --> mart_forecast
+    mart_admin_monthly --> mart_kpi_targets
     ml_anomalies["ml.anomalies"] --> mart_daily_alerts
     ml_b2c_expected["ml.b2c_expected"] --> mart_daily_alerts
     ml_forecast_monthly["ml.forecast_monthly"] --> mart_forecast

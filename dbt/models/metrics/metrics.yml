@@ -24,7 +24,7 @@ models:
       - {name: target, data_tests: [not_null]}
       - name: forecast
         data_tests:
-          - not_null: {config: {where: "kpi = 'receita_mensal'"}}
+          - not_null: {config: {where: "kpi = 'receita_mensal' and actual is null"}}
       - name: status
         data_tests: [{accepted_values: {arguments: {values: [green, yellow, red]}}}]
     data_tests:

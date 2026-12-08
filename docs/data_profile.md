@@ -73,7 +73,7 @@ Estimated size in the database: **120.3 MB** (limit 500 MB).
 | raw_crm.leads | 45,000 | 9,154,157 |
 | raw_crm.sales_targets | 312 | 9,315 |
 | raw_crm.users | 21 | 1,125 |
-| raw_finance.budget_monthly | 276 | 12,682 |
+| raw_finance.budget_monthly | 456 | 20,272 |
 | raw_finance.payroll_monthly | 762 | 48,911 |
 | raw_finance.product_costs | 516 | 14,832 |
 | raw_fx.ptax_daily | 498 | 14,355 |

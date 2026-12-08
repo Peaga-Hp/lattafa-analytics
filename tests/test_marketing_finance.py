@@ -160,7 +160,8 @@ def test_payroll_covers_the_65_people_of_the_company(full):
 def test_budget_has_one_row_per_kpi_channel_and_month(sample):
     _, _, tables, _ = sample
     budget = tables["raw_finance.budget_monthly"]
-    assert set(budget["kpi"]) == {"receita_nova", "contratos_novos", "investimento_midia", "roas", "cac"}
+    assert set(budget["kpi"]) == {"receita_nova", "contratos_novos", "investimento_midia", "roas", "cac",
+                                  "receita_liquida_nova", "lucro_novo", "receita_mensal", "lucro_mensal", "roi"}
     assert not budget.duplicated(["budget_month", "kpi", "business_line", "channel"]).any()
 
 

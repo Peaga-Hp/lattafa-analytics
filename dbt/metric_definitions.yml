@@ -297,8 +297,8 @@ metrics:
   - id: target_status
     name: {pt: "Meta, atingimento e status", en: "Target, attainment and status"}
     formula:
-      pt: "Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%."
-      en: "Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%."
+      pt: "Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. Desde a 3.2 também há meta para Receita Líquida Nova, Lucro Novo, Receita Mensal, Lucro Mensal e ROI: a diretoria planeja o lucro como uma margem da receita planejada (config budget_plan_margins), com a mesma variação de ±15%. Lucro Mensal de uma linha de negócio é a margem de contribuição dela; o da empresa é o Lucro Operacional."
+      en: "Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. Since 3.2 there are also targets for Net New Revenue, New Profit, Monthly Revenue, Monthly Profit and ROI: the board plans profit as a margin of the planned revenue (config budget_plan_margins), with the same ±15% spread. A business line's Monthly Profit is its contribution margin; the company's is the Operating Profit."
     from: {mart_kpi_targets: [actual, target, attainment, status]}
     pages: [acquisition, ecommerce, sales, admin]
   - id: forecast

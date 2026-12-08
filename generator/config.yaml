@@ -228,6 +228,10 @@ team:
 # ---------------------------------------------------------------- Finance
 finance:
   budget_target_noise: 0.15     # board targets sit within +-15% of what happens (approved 08/12/2026), so some are missed
+  budget_plan_margins:          # step 3.2: the board plans profit as a share of the revenue it plans (the year's actual rates)
+    new_profit: {b2c: 0.183, b2b: 0.147}          # contribution margin of the acquisition / New Revenue
+    monthly_profit: {b2c: 0.183, b2b: 0.094, total: 0.029}  # per line, contribution margin; total, operating profit
+    roi: {b2c: 0.385, b2b: 0.288, total: 0.342}   # acquisition ROI
   tax_rate: 0.34                # B10: single rate on revenue (ICMS 25% SP + PIS/COFINS monophasic)
   cogs_pct_of_net_revenue: 0.35 # B11: ~65% gross margin; per-SKU spread in 0.8
   shipping_cost_brl:            # B12: per B2C order, paid by the company above the free-shipping threshold
