@@ -1,0 +1,49 @@
+version: 2
+
+# Step 2.8: what the Python models wrote comes back into dbt. Everything downstream of source:ml is built after the
+# models run (see `make all`).
+sources:
+  - name: ml
+    schema: ml
+    description: "Saídas dos modelos preditivos, gravadas pelo Python."
+    tables:
+      - name: model_runs
+        columns:
+          - {name: run_id, data_tests: [unique, not_null]}
+      - name: lead_scores
+        columns:
+          - {name: lead_id, data_tests: [unique, not_null]}
+          - name: band
+            data_tests: [not_null, {accepted_values: {arguments: {values: [A, B, C]}}}]
+          - name: probability
+            data_tests: [{dbt_utils.accepted_range: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: forecast_monthly
+        columns:
+          - {name: p50, data_tests: [not_null]}
+      - name: b2c_expected
+        columns:
+          - {name: date_day, data_tests: [unique, not_null]}
+      - name: anomalies
+        columns:
+          - {name: date_day, data_tests: [unique, not_null]}
+          - name: severity
+            data_tests: [not_null, {accepted_values: {arguments: {values: [low, medium, high]}}}]
+
+models:
+  - name: mart_forecast
+    description: "Receita realizada por mês e previsão (p10, p50, p90), com a meta e a chance de batê-la."
+    columns:
+      - {name: month, data_tests: [not_null]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, component]}}
+  - name: mart_daily_alerts
+    description: "Receita B2C de cada dia julgado, a faixa esperada na véspera e o alerta, quando houver."
+    columns:
+      - {name: date_day, data_tests: [unique, not_null]}
+      - {name: is_alert, data_tests: [not_null]}
+  - name: mart_open_leads_score
+    description: "Leads abertos por faixa de score e origem."
+    columns:
+      - {name: open_leads, data_tests: [not_null]}
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [band, lead_source]}}

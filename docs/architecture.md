@@ -20,8 +20,9 @@ flowchart LR
     seeds --> marts
     marts --> mlin["entradas de ML"]
     mlin --> ml[("ml<br/>lead scoring, previsão e alertas")]
+    ml --> final[("marts finais<br/>previsão, alertas, score")]
     marts -.-> dash["Dashboard (Etapa 3)"]
-    ml -.-> dash
+    final -.-> dash
 ```
 
 As setas tracejadas ainda não foram construídas. O banco é um Postgres no Supabase; o CI repete o caminho num Postgres temporário do GitHub Actions, com 5% do volume.
@@ -37,6 +38,7 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
 | Métricas | `marts` | 5 marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |
 | Entradas de ML | `marts` | 3 tabelas | tabela | Variáveis do lead scoring, receita diária e carteira a faturar |
+| Marts finais | `marts` | 3 marts | tabela | Previsão, alertas e leads por faixa, depois que os modelos gravam o schema `ml` |
 
 ## Fontes
 
@@ -176,6 +178,22 @@ flowchart LR
     stg_crm__activities --> ml_lead_features
     stg_crm__deals --> ml_lead_features
     stg_crm__leads --> ml_lead_features
+```
+
+### Marts finais
+
+Leem as saídas dos modelos (schema `ml`) e por isso são construídos depois deles. `make all` faz o caminho inteiro.
+
+```mermaid
+flowchart LR
+    mart_acquisition_monthly --> mart_kpi_targets
+    mart_admin_monthly --> mart_forecast
+    ml_anomalies["ml.anomalies"] --> mart_daily_alerts
+    ml_b2c_expected["ml.b2c_expected"] --> mart_daily_alerts
+    ml_forecast_monthly["ml.forecast_monthly"] --> mart_forecast
+    ml_forecast_monthly["ml.forecast_monthly"] --> mart_kpi_targets
+    ml_lead_features --> mart_open_leads_score
+    ml_lead_scores["ml.lead_scores"] --> mart_open_leads_score
 ```
 
 ## Modelo estrela
@@ -330,6 +348,9 @@ erDiagram
 | O time comercial bate a meta? | `mart_seller_targets` |
 | O que se sabia de cada lead quando virou MQL? | `ml_lead_features` |
 | Quanto da carteira B2B ainda falta faturar? | `ml_contract_portfolio` |
+| Quanto a empresa deve faturar nos próximos meses? | `mart_forecast` |
+| Em que dias o e-commerce saiu do esperado? | `mart_daily_alerts` |
+| Quantos leads abertos há em cada faixa de score? | `mart_open_leads_score` |
 
 ## Regras da DRE
 

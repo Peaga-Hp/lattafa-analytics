@@ -12,12 +12,14 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-core check contract fetch-ptax test clean
+.PHONY: help setup setup-core check contract fetch-ptax test clean all dbt-base dbt-final models
 
 help:
 	@echo Lattafa Analytics - commands
 	@echo make setup ....... create .venv and install every pinned dependency
-	@echo make setup-core .. generator, loader, dbt and tests only (used by CI)
+	@echo make setup-core .. generator, loader, dbt and tests only
+	@echo make all ......... generate, load, dbt build, models and final marts, from an empty database
+	@echo                   (SCALE=0.05 runs a 5 percent sample, as the CI does)
 	@echo make check ....... check Python, packages, the generator config and the data contract
 	@echo make contract .... render docs/data_contract.md from generator/contract.yaml and check it
 	@echo make fetch-ptax .. refresh the PTAX copy in generator/real_data/ (needs internet)
@@ -27,7 +29,7 @@ help:
 	@echo make db-check .... test the database connection
 	@echo make load ........ load data/raw into the raw schemas
 	@echo make dbt-deps .... install the dbt packages
-	@echo make dbt-build ... seeds, models and tests
+	@echo make dbt-build ... seeds, models and tests, after the models ran once
 	@echo make dbt-docs .... generate and serve the dbt catalog and lineage
 	@echo make architecture  render docs/architecture.md
 	@echo make dre-check ... compare one hand-calculated month with the DRE mart
@@ -36,6 +38,29 @@ help:
 	@echo make forecast .... backtest and forecast the next 3 months
 	@echo make anomalies ... flag the days outside the expected range
 	@echo make notebooks ... run the notebooks and save their outputs
+
+# The whole pipeline, in order. Needs `make setup` once and a database in .env (or in the environment).
+# What reads source:ml can only be built after the Python models wrote the ml schema.
+all:
+	$(MAKE) generate
+	$(MAKE) load
+	$(MAKE) dbt-deps
+	$(MAKE) dbt-base
+	$(MAKE) dre-check
+	$(MAKE) models
+	$(MAKE) dbt-final
+
+dbt-base:
+	$(VENV_PY) scripts/dbt.py seed
+	$(VENV_PY) scripts/dbt.py build --exclude resource_type:seed source:ml+
+
+models:
+	$(MAKE) score
+	$(MAKE) forecast
+	$(MAKE) anomalies
+
+dbt-final:
+	$(VENV_PY) scripts/dbt.py build --select source:ml+
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt
@@ -90,7 +115,7 @@ dbt-build:
 	$(VENV_PY) scripts/dbt.py build
 
 generate:
-	$(VENV_PY) -m generator --write
+	$(VENV_PY) -m generator $(if $(SCALE),--scale $(SCALE)) --write
 
 architecture:
 	$(VENV_PY) scripts/make_architecture.py

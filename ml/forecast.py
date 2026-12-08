@@ -328,6 +328,7 @@ def forecast(data: dict, tested: dict, growth: float = TARGET_GROWTH) -> dict:
     noise = np.sqrt(0.5) * shock + np.sqrt(0.5) * rng.normal(0, 1, size=(SCENARIOS, HORIZON))
     parts = {"b2c": level * np.exp(noise * sigma), **simulate_b2b(data, origin, rng, data["scores"])}
     parts["total"] = sum(parts.values())
+    parts["b2b"] = parts["b2b_portfolio"] + parts["b2b_pipeline"] + parts["b2b_new"]
 
     target = actual.loc[last_year, "total"].to_numpy() * (1 + growth)
     rows = []

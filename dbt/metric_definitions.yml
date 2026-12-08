@@ -9,6 +9,9 @@ pages:
   admin: {pt: "Administrativo", en: "Management"}
 
 grains:
+  mart_forecast: {pt: "mês × componente", en: "month × component"}
+  mart_daily_alerts: {pt: "dia", en: "day"}
+  mart_open_leads_score: {pt: "faixa × origem do lead", en: "band × lead source"}
   mart_acquisition_monthly: {pt: "mês × linha de negócio × canal", en: "month × business line × channel"}
   mart_admin_monthly: {pt: "mês", en: "month"}
   mart_funnel_monthly: {pt: "mês × etapa × origem", en: "month × stage × source"}
@@ -208,9 +211,9 @@ metrics:
   - id: open_leads_by_score
     name: {pt: "Leads abertos por faixa de score", en: "Open leads by score band"}
     formula:
-      pt: "Leads abertos por faixa de score em ml.lead_scores (A: 20% com maior chance; B: 30% seguintes; C: o resto)."
-      en: "Open leads by score band in ml.lead_scores (A: top 20% by chance; B: next 30%; C: the rest)."
-    planned: "2.8"
+      pt: "Leads abertos por faixa de score em mart_open_leads_score (A: 20% com maior chance; B: 30% seguintes; C: o resto)."
+      en: "Open leads by score band in mart_open_leads_score (A: top 20% by chance; B: next 30%; C: the rest)."
+    from: {mart_open_leads_score: [band, open_leads]}
     pages: [sales]
 
   # ---------------------------------------------------------------- management DRE
@@ -299,21 +302,21 @@ metrics:
   - id: forecast
     name: {pt: "Previsão de 3 meses e cenários", en: "3-month forecast and scenarios"}
     formula:
-      pt: "Receita Mensal prevista em ml.forecast_monthly: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários."
-      en: "Forecast monthly revenue in ml.forecast_monthly: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios."
-    planned: "2.8"
+      pt: "Receita Mensal prevista em mart_forecast: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários."
+      en: "Forecast monthly revenue in mart_forecast: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios."
+    from: {mart_forecast: [p10, p50, p90]}
     pages: [admin]
   - id: target_probability
     name: {pt: "Chance de bater a meta", en: "Chance of hitting the target"}
     formula:
-      pt: "% dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em ml.forecast_monthly."
-      en: "% of scenarios above the quarter target (same months of last year + 10%), in ml.forecast_monthly."
-    planned: "2.8"
+      pt: "% dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em mart_forecast."
+      en: "% of scenarios above the quarter target (same months of last year + 10%), in mart_forecast."
+    from: {mart_forecast: [target, probability_of_target]}
     pages: [admin]
   - id: alerts
     name: {pt: "Alertas de valores fora do padrão", en: "Outlier alerts"}
     formula:
-      pt: "Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em ml.anomalies."
-      en: "Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in ml.anomalies."
-    planned: "2.8"
+      pt: "Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em mart_daily_alerts."
+      en: "Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in mart_daily_alerts."
+    from: {mart_daily_alerts: [is_alert, severity, expected]}
     pages: [admin]

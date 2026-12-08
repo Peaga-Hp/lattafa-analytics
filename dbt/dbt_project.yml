@@ -28,3 +28,4 @@ models:
     marts: {+schema: marts, +materialized: table}
     metrics: {+schema: marts, +materialized: table}
     ml: {+schema: marts, +materialized: table}
+    final: {+schema: marts, +materialized: table}          # reads source:ml, built after the Python models

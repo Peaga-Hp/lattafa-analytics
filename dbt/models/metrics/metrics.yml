@@ -19,9 +19,12 @@ models:
     data_tests:
       - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, stage, origin]}}
   - name: mart_kpi_targets
-    description: "Meta contra realizado por mês, KPI, linha de negócio e canal, com status."
+    description: "Meta contra realizado por mês, KPI, linha de negócio e canal, com status; nos meses à frente, a previsão."
     columns:
       - {name: target, data_tests: [not_null]}
+      - name: forecast
+        data_tests:
+          - not_null: {config: {where: "kpi = 'receita_mensal'"}}
       - name: status
         data_tests: [{accepted_values: {arguments: {values: [green, yellow, red]}}}]
     data_tests:

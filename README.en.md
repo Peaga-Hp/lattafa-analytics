@@ -21,11 +21,13 @@ flowchart LR
     stg --> int["intermediate<br/>joining sources"]
     int --> marts[("star schema<br/>9 dimensions, 12 facts")]
     stg --> marts
-    marts -.-> ml["predictive models"]
+    marts --> ml["predictive models"]
+    ml --> final[("final marts")]
     marts -.-> dash["dashboard"]
+    final -.-> dash
 ```
 
-Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese). Metric formulas are in [docs/metrics.md](docs/metrics.md), in Portuguese and English. The lead scoring is narrated in [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb) the revenue forecast in [notebooks/forecast.ipynb](notebooks/forecast.ipynb) and the alerts in [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb) (all in Portuguese).
+Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese). Metric formulas are in [docs/metrics.md](docs/metrics.md), in Portuguese and English. The lead scoring is narrated in [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), the revenue forecast in [notebooks/forecast.ipynb](notebooks/forecast.ipynb), and the alerts in [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb) (all in Portuguese).
 
 ## Status
 
@@ -67,10 +69,10 @@ make test      # runs the generator tests at sample scale
 With a Postgres (Supabase) set in `.env`, copied from `.env.example`:
 
 ```
-make generate   # writes the data to data/raw
-make load       # loads the raw sources
-make dbt-deps   # installs the dbt packages
-make dbt-build  # seeds, models and tests
+make all        # the whole path from an empty database: generate, load, dbt, models and final marts
+make generate   # only writes the data to data/raw
+make load       # only loads the raw sources
+make dbt-build  # seeds, models and tests (after the models have run once)
 make dbt-docs   # catalog and interactive lineage
 ```
 

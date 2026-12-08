@@ -76,7 +76,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Meta de SDR: SQLs | SQLs dos leads do SDR no mês, contra a meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: contratos | Negócios ganhos pelo closer no mês, contra a meta. Venda de quem já saiu da empresa não entra em meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: receita | Valor total (mensalidade × prazo) dos contratos ganhos no mês, contra a meta. Cancelamento posterior não é descontado. | `mart_seller_targets` | mês × vendedor × KPI |
-| Leads abertos por faixa de score | Leads abertos por faixa de score em ml.lead_scores (A: 20% com maior chance; B: 30% seguintes; C: o resto). | ainda não construída (subetapa 2.8) |  |
+| Leads abertos por faixa de score | Leads abertos por faixa de score em mart_open_leads_score (A: 20% com maior chance; B: 30% seguintes; C: o resto). | `mart_open_leads_score` | faixa × origem do lead |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
 ## Administrativo
@@ -97,9 +97,9 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | LTV Mensal | Lucro Bruto da aquisição do mês (contratos inteiros + e-commerce do mês). | `mart_admin_monthly` | mês |
 | ROI Mensal | Lucro Operacional ÷ (CMV + transporte + marketing + folha). Impostos ficam fora dos custos. | `mart_admin_monthly` | mês |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
-| Previsão de 3 meses e cenários | Receita Mensal prevista em ml.forecast_monthly: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários. | ainda não construída (subetapa 2.8) |  |
-| Chance de bater a meta | % dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em ml.forecast_monthly. | ainda não construída (subetapa 2.8) |  |
-| Alertas de valores fora do padrão | Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em ml.anomalies. | ainda não construída (subetapa 2.8) |  |
+| Previsão de 3 meses e cenários | Receita Mensal prevista em mart_forecast: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários. | `mart_forecast` | mês × componente |
+| Chance de bater a meta | % dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em mart_forecast. | `mart_forecast` | mês × componente |
+| Alertas de valores fora do padrão | Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em mart_daily_alerts. | `mart_daily_alerts` | dia |
 
 ---
 
@@ -177,7 +177,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | SDR target: SQLs | SQLs of the SDR's leads in the month, against target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: contracts | Deals won by the closer in the month, against target. Sales of someone who already left count toward no target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: revenue | Total value (monthly fee × term) of the contracts won in the month, against target. Later cancellations are not subtracted. | `mart_seller_targets` | month × seller × KPI |
-| Open leads by score band | Open leads by score band in ml.lead_scores (A: top 20% by chance; B: next 30%; C: the rest). | not built yet (step 2.8) |  |
+| Open leads by score band | Open leads by score band in mart_open_leads_score (A: top 20% by chance; B: next 30%; C: the rest). | `mart_open_leads_score` | band × lead source |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
 
 ## Management
@@ -198,6 +198,6 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Monthly LTV | Gross profit of the month's acquisition (whole contracts + e-commerce of the month). | `mart_admin_monthly` | month |
 | Monthly ROI | Operating profit ÷ (COGS + shipping + marketing + payroll). Taxes are not counted as a cost. | `mart_admin_monthly` | month |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
-| 3-month forecast and scenarios | Forecast monthly revenue in ml.forecast_monthly: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios. | not built yet (step 2.8) |  |
-| Chance of hitting the target | % of scenarios above the quarter target (same months of last year + 10%), in ml.forecast_monthly. | not built yet (step 2.8) |  |
-| Outlier alerts | Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in ml.anomalies. | not built yet (step 2.8) |  |
+| 3-month forecast and scenarios | Forecast monthly revenue in mart_forecast: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios. | `mart_forecast` | month × component |
+| Chance of hitting the target | % of scenarios above the quarter target (same months of last year + 10%), in mart_forecast. | `mart_forecast` | month × component |
+| Outlier alerts | Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in mart_daily_alerts. | `mart_daily_alerts` | day |

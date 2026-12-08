@@ -23,8 +23,10 @@ flowchart LR
     stg --> int["intermediate<br/>cruzamento"]
     int --> marts[("esquema estrela<br/>9 dimensões, 12 fatos")]
     stg --> marts
-    marts -.-> ml["modelos preditivos"]
+    marts --> ml["modelos preditivos"]
+    ml --> final[("marts finais")]
     marts -.-> dash["dashboard"]
+    final -.-> dash
 ```
 
 As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md), e as fórmulas das métricas, em [docs/metrics.md](docs/metrics.md). O lead scoring está narrado em [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), a previsão de receita, em [notebooks/forecast.ipynb](notebooks/forecast.ipynb), e os alertas, em [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb).
@@ -69,10 +71,10 @@ make test      # roda os testes do gerador em escala de amostra
 Com um Postgres (Supabase) configurado no `.env`, a partir do modelo `.env.example`:
 
 ```
-make generate   # gera os dados em data/raw
-make load       # carrega as fontes brutas
-make dbt-deps   # instala os pacotes do dbt
-make dbt-build  # seeds, modelos e testes
+make all        # o caminho inteiro, do banco vazio: gera, carrega, dbt, modelos e marts finais
+make generate   # só gera os dados em data/raw
+make load       # só carrega as fontes brutas
+make dbt-build  # seeds, modelos e testes (depois que os modelos já rodaram uma vez)
 make dbt-docs   # catálogo e linhagem interativa
 ```
 

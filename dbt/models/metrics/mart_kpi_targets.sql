@@ -1,6 +1,7 @@
 -- Board targets against the actuals (step 2.2): month x KPI x business line x channel. Status: green at 100% of the
 -- target or more, yellow from 90%, red below. For CAC, lower is better, so the attainment is inverted.
--- forecast stays empty until step 2.6.
+-- Step 2.8 adds the months ahead of the Monthly Revenue (kpi receita_mensal): forecast and quarter-target share of
+-- each month, with no actual and no status yet. This is why the model is built after the predictive models run.
 with acquisition as (select * from {{ ref('mart_acquisition_monthly') }}),
 actuals as (
     select month, 'receita_nova' as kpi, business_line, 'all' as channel, sum(new_revenue) as actual
@@ -33,3 +34,7 @@ select
          else 'red' end as status,
     null::numeric as forecast
 from compared
+union all
+select month, 'receita_mensal', 'total', 'all', null, target::numeric(14, 2), null, null, p50::numeric(14, 2)
+from {{ source('ml', 'forecast_monthly') }}
+where component = 'total'

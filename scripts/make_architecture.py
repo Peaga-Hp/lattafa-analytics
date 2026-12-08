@@ -48,6 +48,9 @@ QUESTIONS = [
     ("O time comercial bate a meta?", "`mart_seller_targets`"),
     ("O que se sabia de cada lead quando virou MQL?", "`ml_lead_features`"),
     ("Quanto da carteira B2B ainda falta faturar?", "`ml_contract_portfolio`"),
+    ("Quanto a empresa deve faturar nos próximos meses?", "`mart_forecast`"),
+    ("Em que dias o e-commerce saiu do esperado?", "`mart_daily_alerts`"),
+    ("Quantos leads abertos há em cada faixa de score?", "`mart_open_leads_score`"),
 ]
 
 
@@ -91,6 +94,17 @@ def metric_lineage(graph: dict, layer: str = "metrics") -> list[str]:
     return ["```mermaid", "flowchart LR", *[f"    {a} --> {b}" for a, b in edges], "```"]
 
 
+def final_lineage(graph: dict) -> list[str]:
+    """Final marts read the tables the Python models wrote (source ml) besides other models."""
+    edges = set()
+    for path in sorted(MODELS.rglob("*.sql")):
+        tables = re.findall(r"source\('ml', '([^']+)'\)", path.read_text(encoding="utf-8"))
+        edges |= {(f'ml_{t}["ml.{t}"]', path.stem) for t in tables}
+        if tables:
+            edges |= {(parent, path.stem) for parent in graph[path.stem] if parent.startswith(("mart_", "ml_"))}
+    return ["```mermaid", "flowchart LR", *[f"    {a} --> {b}" for a, b in sorted(edges)], "```"]
+
+
 def bus_matrix() -> list[str]:
     lines = ["| Fato | " + " | ".join(DIM_LABELS.values()) + " |", "|---|" + "---|" * len(DIM_LABELS)]
     for fact, (_, fks, _) in marts.FACTS.items():
@@ -131,8 +145,9 @@ def render() -> str:
         "    seeds --> marts",
         '    marts --> mlin["entradas de ML"]',
         '    mlin --> ml[("ml<br/>lead scoring, previsão e alertas")]',
+        '    ml --> final[("marts finais<br/>previsão, alertas, score")]',
         '    marts -.-> dash["Dashboard (Etapa 3)"]',
-        "    ml -.-> dash",
+        "    final -.-> dash",
         "```",
         "",
         "As setas tracejadas ainda não foram construídas. O banco é um Postgres no Supabase; o CI repete o caminho num "
@@ -149,6 +164,7 @@ def render() -> str:
         f"| Marts | `marts` | {len(marts.DIMS)} dimensões e {len(marts.FACTS)} fatos | tabela | Esquema estrela para análise |",
         f"| Métricas | `marts` | {len(list((MODELS / 'metrics').glob('*.sql')))} marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |",
         f"| Entradas de ML | `marts` | {len(list((MODELS / 'ml').glob('*.sql')))} tabelas | tabela | Variáveis do lead scoring, receita diária e carteira a faturar |",
+        f"| Marts finais | `marts` | {len(list((MODELS / 'final').glob('*.sql')))} marts | tabela | Previsão, alertas e leads por faixa, depois que os modelos gravam o schema `ml` |",
         "",
         "## Fontes",
         "",
@@ -178,6 +194,12 @@ def render() -> str:
         "Cada variável do lead scoring usa só o que se sabia no momento do MQL; um teste confere.",
         "",
         *metric_lineage(graph, "ml"),
+        "",
+        "### Marts finais",
+        "",
+        "Leem as saídas dos modelos (schema `ml`) e por isso são construídos depois deles. `make all` faz o caminho inteiro.",
+        "",
+        *final_lineage(graph),
         "",
         "## Modelo estrela",
         "",

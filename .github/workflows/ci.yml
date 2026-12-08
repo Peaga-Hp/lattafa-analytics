@@ -1,4 +1,4 @@
-# CI (step 1.7): a throwaway Postgres, the generator in sample mode, the raw load and dbt build. No secrets needed.
+# CI (steps 1.7 and 2.8): a throwaway Postgres and the whole pipeline in sample mode. No secrets needed.
 name: ci
 
 on:
@@ -34,17 +34,7 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt -r requirements-ml.txt
       - run: python -m pytest -q tests
-      - run: python -m generator --scale 0.05 --write
-      - run: python -m loader.load
-      - run: python scripts/dbt.py deps
-      - run: python scripts/dbt.py seed
-      - run: python scripts/dbt.py build --exclude resource_type:seed
-      - run: python scripts/dre_check.py
-      # Predictive models, on the sample: they must train, score and write the ml schema.
-      - run: pip install -r requirements-ml.txt
-      - run: python -m pytest -q tests/test_lead_scoring.py tests/test_forecast.py tests/test_anomalies.py
-      - run: python -m ml.lead_scoring
-      - run: python -m ml.forecast
-      - run: python -m ml.anomalies
+      # The whole pipeline from an empty database, on a 5% sample: the same command used locally.
+      - run: make all VENV_PY=python SCALE=0.05

@@ -38,6 +38,7 @@ exposures:
   - ref('mart_acquisition_monthly')
   - ref('mart_funnel_monthly')
   - ref('mart_kpi_targets')
+  - ref('mart_open_leads_score')
   - ref('mart_seller_targets')
   owner:
     name: Lattafa Analytics
@@ -48,6 +49,8 @@ exposures:
   description: 'Página do dashboard (Etapa 3): Administrativo.'
   depends_on:
   - ref('mart_admin_monthly')
+  - ref('mart_daily_alerts')
+  - ref('mart_forecast')
   - ref('mart_kpi_targets')
   owner:
     name: Lattafa Analytics
