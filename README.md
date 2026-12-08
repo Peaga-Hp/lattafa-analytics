@@ -27,7 +27,7 @@ flowchart LR
     marts -.-> dash["dashboard"]
 ```
 
-As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md).
+As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md), e as fórmulas das métricas, em [docs/metrics.md](docs/metrics.md).
 
 ## Status
 

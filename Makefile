@@ -31,6 +31,7 @@ help:
 	@echo make dbt-docs .... generate and serve the dbt catalog and lineage
 	@echo make architecture  render docs/architecture.md
 	@echo make dre-check ... compare one hand-calculated month with the DRE mart
+	@echo make metrics-doc . render docs/metrics.md and the dbt exposures
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt
@@ -96,3 +97,6 @@ dbt-docs:
 
 dre-check:
 	$(VENV_PY) scripts/dre_check.py
+
+metrics-doc:
+	$(VENV_PY) scripts/make_metrics_doc.py

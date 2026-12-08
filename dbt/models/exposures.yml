@@ -1,0 +1,84 @@
+version: 2
+exposures:
+- name: dashboard_acquisition
+  label: Acquisition (all)
+  type: dashboard
+  maturity: low
+  description: 'Página do dashboard (Etapa 3): Aquisição (consolidado).'
+  depends_on:
+  - ref('dim_geography')
+  - ref('fct_contracts')
+  - ref('fct_orders')
+  - ref('mart_acquisition_monthly')
+  - ref('mart_kpi_targets')
+  owner:
+    name: Lattafa Analytics
+- name: dashboard_ecommerce
+  label: E-commerce acquisition (B2C)
+  type: dashboard
+  maturity: low
+  description: 'Página do dashboard (Etapa 3): Aquisição E-commerce (B2C).'
+  depends_on:
+  - ref('dim_product_b2c')
+  - ref('fct_order_items')
+  - ref('fct_orders')
+  - ref('fct_payments')
+  - ref('int_acquisition_costs')
+  - ref('mart_acquisition_monthly')
+  - ref('mart_kpi_targets')
+  owner:
+    name: Lattafa Analytics
+- name: dashboard_sales
+  label: Sales acquisition (B2B)
+  type: dashboard
+  maturity: low
+  description: 'Página do dashboard (Etapa 3): Aquisição Comercial (B2B).'
+  depends_on:
+  - ref('int_deal_stage_periods')
+  - ref('mart_acquisition_monthly')
+  - ref('mart_funnel_monthly')
+  - ref('mart_kpi_targets')
+  - ref('mart_seller_targets')
+  owner:
+    name: Lattafa Analytics
+- name: dashboard_admin
+  label: Management
+  type: dashboard
+  maturity: low
+  description: 'Página do dashboard (Etapa 3): Administrativo.'
+  depends_on:
+  - ref('mart_admin_monthly')
+  - ref('mart_kpi_targets')
+  owner:
+    name: Lattafa Analytics
+- name: ml_lead_scoring
+  label: Lead scoring
+  type: ml
+  maturity: low
+  description: Modelo preditivo da subetapa 2.5.
+  depends_on:
+  - ref('fct_leads')
+  - ref('fct_activities')
+  - ref('int_deal_stage_periods')
+  owner:
+    name: Lattafa Analytics
+- name: ml_forecast
+  label: Revenue forecast
+  type: ml
+  maturity: low
+  description: Modelo preditivo da subetapa 2.6.
+  depends_on:
+  - ref('mart_admin_monthly')
+  - ref('fct_orders')
+  - ref('fct_contract_months')
+  owner:
+    name: Lattafa Analytics
+- name: ml_alerts
+  label: Outlier alerts
+  type: ml
+  maturity: low
+  description: Modelo preditivo da subetapa 2.7.
+  depends_on:
+  - ref('fct_orders')
+  owner:
+    name: Lattafa Analytics

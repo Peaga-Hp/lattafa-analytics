@@ -45,6 +45,7 @@ QUESTIONS = [
     ("Quanto valor novo foi conquistado, e a que custo?", "`mart_acquisition_monthly`"),
     ("O negócio deu lucro no mês?", "`mart_admin_monthly`"),
     ("O realizado está acima ou abaixo da meta?", "`mart_kpi_targets`"),
+    ("O time comercial bate a meta?", "`mart_seller_targets`"),
 ]
 
 
@@ -143,7 +144,7 @@ def render() -> str:
         f"| Staging | `staging` | {count['staging']} modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |",
         f"| Intermediate | `intermediate` | {count['intermediate']} modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |",
         f"| Marts | `marts` | {len(marts.DIMS)} dimensões e {len(marts.FACTS)} fatos | tabela | Esquema estrela para análise |",
-        f"| Métricas | `marts` | {len(list((MODELS / 'metrics').glob('*.sql')))} marts | tabela | DRE de aquisição e administrativa, funil e metas |",
+        f"| Métricas | `marts` | {len(list((MODELS / 'metrics').glob('*.sql')))} marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |",
         "",
         "## Fontes",
         "",

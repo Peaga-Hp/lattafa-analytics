@@ -1,0 +1,311 @@
+# Metric dictionary (step 2.3): every number of the dashboard, with its formula, model and pages.
+# scripts/make_metrics_doc.py renders docs/metrics.md and dbt/models/exposures.yml from this file.
+# `from` lists model: [columns]. A metric not built yet has `planned: <step>` instead of `from`.
+
+pages:
+  acquisition: {pt: "Aquisição (consolidado)", en: "Acquisition (all)"}
+  ecommerce: {pt: "Aquisição E-commerce (B2C)", en: "E-commerce acquisition (B2C)"}
+  sales: {pt: "Aquisição Comercial (B2B)", en: "Sales acquisition (B2B)"}
+  admin: {pt: "Administrativo", en: "Management"}
+
+grains:
+  mart_acquisition_monthly: {pt: "mês × linha de negócio × canal", en: "month × business line × channel"}
+  mart_admin_monthly: {pt: "mês", en: "month"}
+  mart_funnel_monthly: {pt: "mês × etapa × origem", en: "month × stage × source"}
+  mart_kpi_targets: {pt: "mês × KPI × linha de negócio × canal", en: "month × KPI × business line × channel"}
+  mart_seller_targets: {pt: "mês × vendedor × KPI", en: "month × seller × KPI"}
+  fct_orders: {pt: "pedido", en: "order"}
+  fct_order_items: {pt: "item de pedido", en: "order line"}
+  fct_payments: {pt: "tentativa de pagamento", en: "payment attempt"}
+  fct_contracts: {pt: "contrato", en: "contract"}
+  dim_geography: {pt: "país e UF", en: "country and state"}
+  dim_product_b2c: {pt: "produto", en: "product"}
+  int_acquisition_costs: {pt: "mês × linha de negócio × canal", en: "month × business line × channel"}
+  int_deal_stage_periods: {pt: "negócio × etapa", en: "deal × stage"}
+
+metrics:
+  # ---------------------------------------------------------------- acquisition DRE
+  - id: new_revenue
+    name: {pt: "Receita Nova", en: "New Revenue"}
+    formula:
+      pt: "B2C: itens − descontos − estornos, na data da compra, sem frete. B2B: valor total dos contratos assinados."
+      en: "B2C: items − discounts − refunds, on the purchase date, without shipping. B2B: total value of the contracts signed."
+    from: {mart_acquisition_monthly: [new_revenue]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_taxes
+    name: {pt: "Impostos", en: "Taxes"}
+    formula: {pt: "Receita Nova × alíquota única (34%).", en: "New Revenue × single tax rate (34%)."}
+    from: {mart_acquisition_monthly: [taxes]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_net_revenue
+    name: {pt: "Receita Líquida de aquisição", en: "Acquisition net revenue"}
+    formula: {pt: "Receita Nova − impostos.", en: "New Revenue − taxes."}
+    from: {mart_acquisition_monthly: [net_revenue]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_cogs
+    name: {pt: "CMV de aquisição", en: "Acquisition COGS"}
+    formula:
+      pt: "Unidades × custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo."
+      en: "Units × unit cost of the sale month. A contract uses the signing month cost for its whole term."
+    from: {mart_acquisition_monthly: [cogs]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_shipping
+    name: {pt: "Transporte de aquisição", en: "Acquisition shipping cost"}
+    formula:
+      pt: "B2C: frete pago à transportadora, inclusive de pedidos estornados. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF."
+      en: "B2C: freight paid to the carrier, refunded orders included. B2B: whole-term estimate from the average freight per box in the state."
+    from: {mart_acquisition_monthly: [shipping_cost]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_gross_profit
+    name: {pt: "Lucro Bruto de aquisição", en: "Acquisition gross profit"}
+    formula: {pt: "Receita Líquida − CMV − transporte.", en: "Net revenue − COGS − shipping."}
+    from: {mart_acquisition_monthly: [gross_profit]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_marketing
+    name: {pt: "Marketing", en: "Marketing"}
+    formula:
+      pt: "Investimento em mídia em BRL (PTAX de venda), com comissões de afiliado aprovadas."
+      en: "Media spend in BRL (PTAX sell rate), with approved affiliate commissions."
+    from: {mart_acquisition_monthly: [marketing]}
+    pages: [acquisition, ecommerce, sales]
+  - id: acquisition_commercial_team
+    name: {pt: "Time comercial de aquisição", en: "Acquisition sales team"}
+    formula:
+      pt: "Folha comercial do mês, repartida entre os canais pela parcela de contratos novos."
+      en: "Sales payroll of the month, split across sources by their share of new contracts."
+    from: {mart_acquisition_monthly: [commercial_team]}
+    pages: [acquisition, sales]
+  - id: contribution_margin
+    name: {pt: "Margem de Contribuição de aquisição", en: "Acquisition contribution margin"}
+    formula: {pt: "Lucro Bruto − marketing − time comercial.", en: "Gross profit − marketing − sales team."}
+    from: {mart_acquisition_monthly: [contribution_margin]}
+    pages: [acquisition, ecommerce, sales]
+  - id: sales_count
+    name: {pt: "Vendas", en: "Sales"}
+    formula: {pt: "Pedidos pagos (B2C) ou contratos novos (B2B).", en: "Paid orders (B2C) or new contracts (B2B)."}
+    from: {mart_acquisition_monthly: [sales_count]}
+    pages: [acquisition, ecommerce, sales]
+  - id: new_count
+    name: {pt: "Clientes e contratos novos", en: "New customers and contracts"}
+    formula:
+      pt: "B2C: clientes cadastrados no período, no mês da 1ª compra paga. B2B: contratos assinados."
+      en: "B2C: customers who signed up in the period, in the month of their first paid order. B2B: contracts signed."
+    from: {mart_acquisition_monthly: [new_count]}
+    pages: [acquisition, ecommerce, sales]
+  - id: cac
+    name: {pt: "CAC", en: "CAC"}
+    formula:
+      pt: "B2C: marketing ÷ clientes de 1ª compra. B2B: (marketing + time comercial) ÷ contratos novos. Nunca uma média dos dois."
+      en: "B2C: marketing ÷ first-time buyers. B2B: (marketing + sales team) ÷ new contracts. Never a blend of both."
+    from: {mart_acquisition_monthly: [cac, marketing, commercial_team, new_count]}
+    pages: [acquisition, ecommerce, sales]
+  - id: roas
+    name: {pt: "ROAS", en: "ROAS"}
+    formula:
+      pt: "Receita Nova B2C ÷ investimento em mídia B2C, também por canal."
+      en: "B2C New Revenue ÷ B2C media spend, also by channel."
+    from: {mart_acquisition_monthly: [roas, new_revenue, marketing]}
+    pages: [ecommerce]
+  - id: roi_acquisition
+    name: {pt: "ROI de aquisição", en: "Acquisition ROI"}
+    formula:
+      pt: "Margem de Contribuição ÷ (marketing + time comercial + CMV + transporte)."
+      en: "Contribution margin ÷ (marketing + sales team + COGS + shipping)."
+    from: {mart_acquisition_monthly: [roi]}
+    pages: [acquisition, sales]
+  - id: business_mix
+    name: {pt: "Mix B2C e B2B", en: "B2C and B2B mix"}
+    formula: {pt: "Receita Nova de cada linha ÷ Receita Nova total.", en: "New Revenue of each line ÷ total New Revenue."}
+    from: {mart_acquisition_monthly: [business_line, new_revenue]}
+    pages: [acquisition]
+  - id: revenue_by_geography
+    name: {pt: "Receita por UF e país", en: "Revenue by state and country"}
+    formula:
+      pt: "Receita líquida dos pedidos pagos mais o valor dos contratos novos, por local do cliente ou da conta."
+      en: "Net revenue of paid orders plus the value of new contracts, by customer or account location."
+    from: {fct_orders: [net_revenue_brl, geography_key], fct_contracts: [total_value, geography_key], dim_geography: [state, country_code]}
+    pages: [acquisition]
+  - id: shipping_fee_charged
+    name: {pt: "Frete cobrado do cliente", en: "Shipping fee charged"}
+    formula:
+      pt: "Frete pago pelo cliente nos pedidos pagos. Informativo: não entra na DRE."
+      en: "Shipping paid by customers on paid orders. Informative only: not part of the income statement."
+    from: {mart_acquisition_monthly: [shipping_fee_charged]}
+    pages: [ecommerce]
+
+  # ---------------------------------------------------------------- e-commerce
+  - id: new_vs_returning
+    name: {pt: "Clientes novos e recorrentes", en: "New and returning customers"}
+    formula:
+      pt: "Novos: clientes de 1ª compra no mês. Recorrentes: compradores do mês menos os novos."
+      en: "New: first-time buyers of the month. Returning: buyers of the month minus the new ones."
+    from: {fct_orders: [customer_key, status], int_acquisition_costs: [new_count]}
+    pages: [ecommerce]
+  - id: sales_by_category
+    name: {pt: "Venda bruta por categoria", en: "Gross sales by category"}
+    formula:
+      pt: "Quantidade × preço dos itens de pedidos pagos, antes dos descontos do pedido."
+      en: "Quantity × price of the lines of paid orders, before order discounts."
+    from: {fct_order_items: [gross_amount_brl, product_key, status], dim_product_b2c: [category]}
+    pages: [ecommerce]
+  - id: payment_mix
+    name: {pt: "Formas de pagamento", en: "Payment methods"}
+    formula: {pt: "Pedidos pagos de cada método ÷ pedidos pagos.", en: "Paid orders per method ÷ paid orders."}
+    from: {fct_orders: [payment_method, status]}
+    pages: [ecommerce]
+  - id: approval_rate
+    name: {pt: "Aprovação na 1ª tentativa", en: "First-attempt approval rate"}
+    formula:
+      pt: "Primeiras tentativas aprovadas ÷ primeiras tentativas, por método."
+      en: "Approved first attempts ÷ first attempts, by method."
+    from: {fct_payments: [attempt_number, status, method]}
+    pages: [ecommerce]
+
+  # ---------------------------------------------------------------- B2B
+  - id: funnel_volume
+    name: {pt: "Funil", en: "Funnel"}
+    formula: {pt: "Leads que chegaram a cada etapa no mês.", en: "Leads reaching each stage in the month."}
+    from: {mart_funnel_monthly: [lead_count, stage, origin]}
+    pages: [sales]
+  - id: funnel_conversion
+    name: {pt: "Conversão entre etapas", en: "Stage conversion"}
+    formula:
+      pt: "Leads que chegaram à etapa ÷ leads que chegaram à anterior, no período. É fluxo, não coorte."
+      en: "Leads reaching a stage ÷ leads reaching the previous one, in the period. A flow ratio, not a cohort."
+    from: {mart_funnel_monthly: [lead_count, stage_order]}
+    pages: [sales]
+  - id: pipeline_value
+    name: {pt: "Valor por etapa e Receita do funil", en: "Value by stage and funnel revenue"}
+    formula:
+      pt: "Valor total dos negócios que chegaram à etapa. Em won, é a Receita Nova B2B."
+      en: "Total value of the deals reaching the stage. At won, it is the B2B New Revenue."
+    from: {mart_funnel_monthly: [deal_value]}
+    pages: [sales]
+  - id: time_in_stage
+    name: {pt: "Tempo por etapa", en: "Time in stage"}
+    formula: {pt: "Mediana dos dias entre entrar e sair da etapa.", en: "Median days between entering and leaving a stage."}
+    from: {int_deal_stage_periods: [days_in_stage, stage]}
+    pages: [sales]
+  - id: sdr_sqls
+    name: {pt: "Meta de SDR: SQLs", en: "SDR target: SQLs"}
+    formula: {pt: "SQLs dos leads do SDR no mês, contra a meta.", en: "SQLs of the SDR's leads in the month, against target."}
+    from: {mart_seller_targets: [actual, target, attainment, status]}
+    pages: [sales]
+  - id: closer_contracts
+    name: {pt: "Meta de closer: contratos", en: "Closer target: contracts"}
+    formula:
+      pt: "Negócios ganhos pelo closer no mês, contra a meta. Venda de quem já saiu da empresa não entra em meta."
+      en: "Deals won by the closer in the month, against target. Sales of someone who already left count toward no target."
+    from: {mart_seller_targets: [actual, target, attainment, status]}
+    pages: [sales]
+  - id: closer_revenue
+    name: {pt: "Meta de closer: receita (unidade a definir)", en: "Closer target: revenue (unit to be defined)"}
+    formula:
+      pt: "Valor total e mensalidade dos negócios ganhos. Sem status até definir a unidade da meta."
+      en: "Total value and monthly fee of the deals won. No status until the target unit is defined."
+    from: {mart_seller_targets: [actual, actual_monthly_fee, target]}
+    pages: [sales]
+  - id: open_leads_by_score
+    name: {pt: "Leads abertos por faixa de score", en: "Open leads by score band"}
+    formula: {pt: "Leads abertos agrupados pela probabilidade do lead scoring.", en: "Open leads grouped by lead scoring probability."}
+    planned: "2.5"
+    pages: [sales]
+
+  # ---------------------------------------------------------------- management DRE
+  - id: monthly_revenue
+    name: {pt: "Receita Mensal", en: "Monthly revenue"}
+    formula:
+      pt: "B2C do mês (compras menos estornos do mês) + mensalidades B2B do mês."
+      en: "B2C of the month (purchases minus refunds of the month) + B2B invoices of the month."
+    from: {mart_admin_monthly: [revenue, revenue_b2c, revenue_b2b]}
+    pages: [admin]
+  - id: monthly_taxes
+    name: {pt: "Impostos do mês", en: "Monthly taxes"}
+    formula: {pt: "Receita Mensal × alíquota única.", en: "Monthly revenue × single tax rate."}
+    from: {mart_admin_monthly: [taxes]}
+    pages: [admin]
+  - id: monthly_net_revenue
+    name: {pt: "Receita Líquida Mensal", en: "Monthly net revenue"}
+    formula: {pt: "Receita Mensal − impostos.", en: "Monthly revenue − taxes."}
+    from: {mart_admin_monthly: [net_revenue]}
+    pages: [admin]
+  - id: monthly_cogs
+    name: {pt: "CMV do mês", en: "Monthly COGS"}
+    formula:
+      pt: "Custo dos itens vendidos no mês, menos o dos estornos, mais as caixas B2B faturadas."
+      en: "Cost of the items sold in the month, minus refunds, plus the B2B boxes invoiced."
+    from: {mart_admin_monthly: [cogs]}
+    pages: [admin]
+  - id: monthly_shipping
+    name: {pt: "Transporte do mês", en: "Monthly shipping cost"}
+    formula: {pt: "Faturas da transportadora no mês.", en: "Carrier charges of the month."}
+    from: {mart_admin_monthly: [shipping_cost]}
+    pages: [admin]
+  - id: monthly_gross_profit
+    name: {pt: "Lucro Bruto Mensal", en: "Monthly gross profit"}
+    formula: {pt: "Receita Líquida − CMV − transporte.", en: "Net revenue − COGS − shipping."}
+    from: {mart_admin_monthly: [gross_profit]}
+    pages: [admin]
+  - id: monthly_marketing
+    name: {pt: "Marketing do mês", en: "Monthly marketing"}
+    formula: {pt: "Investimento em mídia do mês.", en: "Media spend of the month."}
+    from: {mart_admin_monthly: [marketing]}
+    pages: [admin]
+  - id: monthly_commercial_team
+    name: {pt: "Time comercial do mês", en: "Monthly sales team"}
+    formula: {pt: "Folha da área comercial.", en: "Payroll of the sales area."}
+    from: {mart_admin_monthly: [commercial_team]}
+    pages: [admin]
+  - id: monthly_contribution_margin
+    name: {pt: "Margem de Contribuição Mensal", en: "Monthly contribution margin"}
+    formula: {pt: "Lucro Bruto − marketing − time comercial.", en: "Gross profit − marketing − sales team."}
+    from: {mart_admin_monthly: [contribution_margin]}
+    pages: [admin]
+  - id: other_payroll
+    name: {pt: "Folha das demais áreas", en: "Other payroll"}
+    formula: {pt: "Folha de todas as áreas, exceto a comercial.", en: "Payroll of every area but sales."}
+    from: {mart_admin_monthly: [other_payroll]}
+    pages: [admin]
+  - id: operating_profit
+    name: {pt: "Lucro Operacional / Real", en: "Operating profit"}
+    formula: {pt: "Margem de Contribuição − folha das demais áreas.", en: "Contribution margin − other payroll."}
+    from: {mart_admin_monthly: [operating_profit]}
+    pages: [admin]
+  - id: ltv_month
+    name: {pt: "LTV Mensal", en: "Monthly LTV"}
+    formula:
+      pt: "Lucro Bruto da aquisição do mês (contratos inteiros + e-commerce do mês)."
+      en: "Gross profit of the month's acquisition (whole contracts + e-commerce of the month)."
+    from: {mart_admin_monthly: [ltv_month]}
+    pages: [admin]
+  - id: roi_month
+    name: {pt: "ROI Mensal", en: "Monthly ROI"}
+    formula:
+      pt: "Lucro Operacional ÷ (CMV + transporte + marketing + folha). Impostos ficam fora dos custos."
+      en: "Operating profit ÷ (COGS + shipping + marketing + payroll). Taxes are not counted as a cost."
+    from: {mart_admin_monthly: [roi_month, total_costs]}
+    pages: [admin]
+
+  # ---------------------------------------------------------------- targets, forecast, alerts
+  - id: target_status
+    name: {pt: "Meta, atingimento e status", en: "Target, attainment and status"}
+    formula:
+      pt: "Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%."
+      en: "Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%."
+    from: {mart_kpi_targets: [actual, target, attainment, status]}
+    pages: [acquisition, ecommerce, sales, admin]
+  - id: forecast
+    name: {pt: "Previsão de 3 meses e cenários", en: "3-month forecast and scenarios"}
+    formula: {pt: "Receita Mensal prevista, com faixa de incerteza.", en: "Forecast monthly revenue with an uncertainty band."}
+    planned: "2.6"
+    pages: [admin]
+  - id: target_probability
+    name: {pt: "Chance de bater a meta", en: "Chance of hitting the target"}
+    formula: {pt: "% dos cenários simulados acima da meta do trimestre.", en: "% of simulated scenarios above the quarter target."}
+    planned: "2.6"
+    pages: [admin]
+  - id: alerts
+    name: {pt: "Alertas de valores fora do padrão", en: "Outlier alerts"}
+    formula: {pt: "Receita B2C diária fora da faixa esperada.", en: "Daily B2C revenue outside the expected band."}
+    planned: "2.7"
+    pages: [admin]

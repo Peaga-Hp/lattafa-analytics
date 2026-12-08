@@ -34,7 +34,7 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Staging | `staging` | 31 modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |
 | Intermediate | `intermediate` | 9 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
-| Métricas | `marts` | 4 marts | tabela | DRE de aquisição e administrativa, funil e metas |
+| Métricas | `marts` | 5 marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |
 
 ## Fontes
 
@@ -151,6 +151,10 @@ flowchart LR
     stg_billing__b2b_products --> mart_admin_monthly
     stg_billing__contract_items --> mart_admin_monthly
     stg_billing__invoices --> mart_admin_monthly
+    stg_crm__deals --> mart_seller_targets
+    stg_crm__leads --> mart_seller_targets
+    stg_crm__sales_targets --> mart_seller_targets
+    stg_crm__users --> mart_seller_targets
     stg_finance__budget_monthly --> mart_kpi_targets
     stg_finance__payroll_monthly --> mart_admin_monthly
     stg_finance__product_costs --> mart_admin_monthly
@@ -306,6 +310,7 @@ erDiagram
 | Quanto valor novo foi conquistado, e a que custo? | `mart_acquisition_monthly` |
 | O negócio deu lucro no mês? | `mart_admin_monthly` |
 | O realizado está acima ou abaixo da meta? | `mart_kpi_targets` |
+| O time comercial bate a meta? | `mart_seller_targets` |
 
 ## Regras da DRE
 

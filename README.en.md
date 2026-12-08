@@ -25,7 +25,7 @@ flowchart LR
     marts -.-> dash["dashboard"]
 ```
 
-Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese).
+Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese). Metric formulas are in [docs/metrics.md](docs/metrics.md), in Portuguese and English.
 
 ## Status
 
