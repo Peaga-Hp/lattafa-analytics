@@ -236,3 +236,7 @@ The approved New Revenue subtracts refunds, but no mart carried them. Added `fct
 ## Step 1.8 (architecture documentation)
 
 `docs/architecture.md` is rendered by `scripts/make_architecture.py` from the `ref()` calls and from `scripts/make_marts.py`, and a test fails if it drifts. Lineage images are Mermaid diagrams, which GitHub draws; the 9 blocks of the READMEs and the doc render with Mermaid 11. `dbt docs generate` builds the catalog locally (`make dbt-docs`). The CI actions moved to `checkout@v6` and `setup-python@v6` (Node 20 deprecation). 105 tests pass.
+
+## Fix before step 2.1 (budget targets follow the metric dictionary)
+
+The targets used a different definition from the metrics: B2C New Revenue with shipping and without refunds, ROAS on the same base, and B2C CAC divided by sign-ups. Now New Revenue = items - discounts - refunds, CAC divides by first-time buyers, and ROAS targets are restated on that base. Only `raw_finance.budget_monthly` changes (108 of 276 values); sales and media files keep the same hashes. B13 and B14 still calibrate media on the total paid, with shipping, as the benchmarks are quoted. A dbt test compares monthly realized and target. B2C CAC of the generator: R$ 102.90 (model R$ 102.70; the model drops reversed affiliate commissions). `dbt build` 413 of 413.

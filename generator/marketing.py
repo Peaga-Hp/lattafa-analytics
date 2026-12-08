@@ -321,6 +321,14 @@ def contract_problems(sim: Sim, tables: dict[str, pd.DataFrame]) -> list[str]:
     return problems
 
 
+def first_purchases(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """The first paid order of each customer who signed up in the period: the denominator of the B2C CAC."""
+    orders, customers = tables["raw_shop.orders"], tables["raw_shop.customers"]
+    new_ids = customers.loc[customers["_is_new"], "customer_id"]
+    paid = orders[orders["status"].isin(PAID_STATUS) & orders["customer_id"].isin(new_ids)]
+    return paid.sort_values("created_at").drop_duplicates("customer_id")
+
+
 def kpis(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame) -> dict[str, float]:
     """B13 to B15 of 0.8, measured on the output tables. `tables` holds the B2C and B2B outputs too."""
     orders = tables["raw_shop.orders"]
@@ -330,12 +338,11 @@ def kpis(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame) -> dic
     b2b_spend = float(ledger.loc[ledger["channel"].isin(DAILY_B2B + ["trade_shows"]), "spend_brl"].sum())
     attributed = paid[paid["utm_campaign"].notna()]
     new_rev = float(period_contracts(sim, tables["raw_billing.contracts"])["total_value"].sum())
-    customers = tables["raw_shop.customers"]
     out = {
         "media_b2c_sobre_receita_paga": round(b2c_spend / paid_rev, 4),
         "roas_total_b2c": round(paid_rev / b2c_spend, 2),
         "receita_atribuida_paga": round(float(attributed["_total_brl"].sum()) / paid_rev, 4),
-        "cac_b2c_brl": round(b2c_spend / float(customers["_is_new"].sum()), 2),
+        "cac_b2c_brl": round(b2c_spend / len(first_purchases(tables)), 2),
         "media_b2b_brl": round(b2b_spend, 2),
     }
     campaign_channel = ledger.drop_duplicates("campaign_name").set_index("campaign_name")["channel"]

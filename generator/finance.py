@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from generator.core import Sim, check_frame
-from generator.marketing import ATTRIBUTION_ORDER, DAILY_B2B, PAID_STATUS, _naive, period_contracts
+from generator.marketing import ATTRIBUTION_ORDER, DAILY_B2B, PAID_STATUS, _naive, first_purchases, period_contracts
 
 PAYROLL = "raw_finance.payroll_monthly"
 BUDGET = "raw_finance.budget_monthly"
@@ -94,20 +94,24 @@ def build_payroll(sim: Sim, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame, payroll: pd.DataFrame) -> pd.DataFrame:
     """Monthly budget of the five KPIs, by business line and channel. The board approves targets
-    close to what the plan delivers (±5% for the volumes); ROAS targets are the config values."""
+    close to what the plan delivers (±5% for the volumes). Targets follow the metric dictionary: B2C New Revenue
+    is items - discounts - refunds, without shipping, and the B2C CAC divides by first-time buyers. The config
+    ROAS values are measured on the total paid (with shipping and refunded orders), so the targets restate them."""
     rng = sim.rng("finance.budget")
     mk = sim.config["marketing"]
     months = pd.date_range(sim.start, sim.end, freq="MS")
     orders = tables["raw_shop.orders"]
     paid = orders[orders["status"].isin(PAID_STATUS)]
     contracts = period_contracts(sim, tables["raw_billing.contracts"])
-    customers = tables["raw_shop.customers"]
     signed = _naive(contracts["signed_on"]).dt.to_period("M").dt.to_timestamp()
-    b2c_rev = paid.groupby(_naive(paid["created_at"]).dt.to_period("M").dt.to_timestamp())["_total_brl"].sum()
+    kept = orders[orders["status"] == "paid"]       # refunds are total, so a refunded order leaves New Revenue
+    b2c_rev = kept.groupby(_naive(kept["created_at"]).dt.to_period("M").dt.to_timestamp())["_net_brl"].sum()
+    net_share = float(kept["_net_brl"].sum()) / float(paid["_total_brl"].sum())
     b2b_rev = contracts.groupby(signed)["total_value"].sum()
     b2b_count = contracts.groupby(signed).size()
     spend = ledger.assign(month=_naive(ledger["date"]).dt.to_period("M").dt.to_timestamp()).groupby(["channel", "month"])["spend_brl"].sum()
-    new_customers = customers[customers["_is_new"]].groupby(_naive(customers["created_at"]).dt.to_period("M").dt.to_timestamp()).size()
+    first = first_purchases(tables)
+    new_customers = first.groupby(_naive(first["created_at"]).dt.to_period("M").dt.to_timestamp()).size()
     commercial = payroll[payroll["area"] == "commercial"]
     commercial_cost = commercial["base_salary"] + commercial["commission"] + commercial["employer_charges"]
     commercial_by_month = commercial_cost.groupby(commercial["payroll_month"]).sum()
@@ -131,7 +135,7 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
         rows.append(("investimento_midia", "b2c", "all", target(b2c_media)))
         rows.append(("investimento_midia", "b2b", "all", target(b2b_media)))
         for c in ATTRIBUTION_ORDER:
-            rows.append(("roas", "b2c", c, float(mk["channels"][c]["roas"])))
+            rows.append(("roas", "b2c", c, round(float(mk["channels"][c]["roas"]) * net_share, 2)))
         cac_b2c = b2c_media / max(int(new_customers.get(m, 0)), 1)
         cac_b2b = (float(commercial_by_month.get(m, 0.0)) + b2b_media) / max(int(b2b_count.get(m, 0)), 1)
         rows.append(("cac", "b2c", "all", target(cac_b2c)))

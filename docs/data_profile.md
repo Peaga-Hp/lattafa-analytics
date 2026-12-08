@@ -34,7 +34,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | media_b2c_sobre_receita_paga | 0.16 | 0.15 to 0.17 | B13 | ok |
 | roas_total_b2c | 6.25 | 5.0 to 7.0 | B13 | ok |
 | receita_atribuida_paga | 0.6187 | 0.55 to 0.68 | B14 | ok |
-| cac_b2c_brl | 96.78 | | | |
+| cac_b2c_brl | 102.9 | | | |
 | media_b2b_brl | 1.356e+06 | | | |
 | roas_meta_ads | 2.8 | 2.5 to 3.1 | B14 | ok |
 | roas_google_search | 6 | 5.4 to 6.6 | B14 | ok |
@@ -73,7 +73,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | raw_crm.leads | 45,000 | 9,154,706 |
 | raw_crm.sales_targets | 312 | 9,219 |
 | raw_crm.users | 21 | 1,125 |
-| raw_finance.budget_monthly | 276 | 12,606 |
+| raw_finance.budget_monthly | 276 | 12,681 |
 | raw_finance.payroll_monthly | 762 | 48,932 |
 | raw_finance.product_costs | 516 | 14,832 |
 | raw_fx.ptax_daily | 498 | 14,355 |
