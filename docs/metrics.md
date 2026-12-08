@@ -75,7 +75,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Tempo por etapa | Mediana dos dias entre entrar e sair da etapa. | `int_deal_stage_periods` | negócio × etapa |
 | Meta de SDR: SQLs | SQLs dos leads do SDR no mês, contra a meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: contratos | Negócios ganhos pelo closer no mês, contra a meta. Venda de quem já saiu da empresa não entra em meta. | `mart_seller_targets` | mês × vendedor × KPI |
-| Meta de closer: receita (unidade a definir) | Valor total e mensalidade dos negócios ganhos. Sem status até definir a unidade da meta. | `mart_seller_targets` | mês × vendedor × KPI |
+| Meta de closer: receita | Valor total (mensalidade × prazo) dos contratos ganhos no mês, contra a meta. Cancelamento posterior não é descontado. | `mart_seller_targets` | mês × vendedor × KPI |
 | Leads abertos por faixa de score | Leads abertos agrupados pela probabilidade do lead scoring. | ainda não construída (subetapa 2.5) |  |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
@@ -176,7 +176,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Time in stage | Median days between entering and leaving a stage. | `int_deal_stage_periods` | deal × stage |
 | SDR target: SQLs | SQLs of the SDR's leads in the month, against target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: contracts | Deals won by the closer in the month, against target. Sales of someone who already left count toward no target. | `mart_seller_targets` | month × seller × KPI |
-| Closer target: revenue (unit to be defined) | Total value and monthly fee of the deals won. No status until the target unit is defined. | `mart_seller_targets` | month × seller × KPI |
+| Closer target: revenue | Total value (monthly fee × term) of the contracts won in the month, against target. Later cancellations are not subtracted. | `mart_seller_targets` | month × seller × KPI |
 | Open leads by score band | Open leads grouped by lead scoring probability. | not built yet (step 2.5) |  |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
 

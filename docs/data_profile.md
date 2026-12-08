@@ -71,7 +71,7 @@ Estimated size in the database: **120.7 MB** (limit 500 MB).
 | raw_crm.deal_stage_changes | 18,637 | 1,185,703 |
 | raw_crm.deals | 5,402 | 619,858 |
 | raw_crm.leads | 45,000 | 9,154,706 |
-| raw_crm.sales_targets | 312 | 9,219 |
+| raw_crm.sales_targets | 312 | 9,315 |
 | raw_crm.users | 21 | 1,125 |
 | raw_finance.budget_monthly | 276 | 12,681 |
 | raw_finance.payroll_monthly | 762 | 48,932 |

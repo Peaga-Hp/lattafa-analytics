@@ -199,11 +199,11 @@ metrics:
     from: {mart_seller_targets: [actual, target, attainment, status]}
     pages: [sales]
   - id: closer_revenue
-    name: {pt: "Meta de closer: receita (unidade a definir)", en: "Closer target: revenue (unit to be defined)"}
+    name: {pt: "Meta de closer: receita", en: "Closer target: revenue"}
     formula:
-      pt: "Valor total e mensalidade dos negócios ganhos. Sem status até definir a unidade da meta."
-      en: "Total value and monthly fee of the deals won. No status until the target unit is defined."
-    from: {mart_seller_targets: [actual, actual_monthly_fee, target]}
+      pt: "Valor total (mensalidade × prazo) dos contratos ganhos no mês, contra a meta. Cancelamento posterior não é descontado."
+      en: "Total value (monthly fee × term) of the contracts won in the month, against target. Later cancellations are not subtracted."
+    from: {mart_seller_targets: [actual, target, attainment, status]}
     pages: [sales]
   - id: open_leads_by_score
     name: {pt: "Leads abertos por faixa de score", en: "Open leads by score band"}

@@ -207,6 +207,15 @@ def test_sales_targets_cover_each_seller_month_once(sim, t):
     assert not s.duplicated(["user_id", "target_month", "kpi"]).any()
 
 
+def test_closer_targets_agree_with_each_other(sim, t):
+    """The revenue target counts whole contracts, so per closing it must be close to the average contract value."""
+    targets = sim.config["b2b"]["sales_targets"]
+    contracts = t["raw_billing.contracts"]
+    new = contracts[pd.to_datetime(contracts["signed_on"]) >= sim.start]
+    per_closing = targets["closer_new_revenue_brl_per_month"] / targets["closer_contracts_won_per_month"]
+    assert 0.8 < per_closing / new["total_value"].astype(float).mean() < 1.2
+
+
 # ------------------------------------------------------------------ benchmarks (full scale)
 
 def test_funnel_follows_b16(sim, stats):

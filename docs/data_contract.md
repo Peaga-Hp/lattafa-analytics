@@ -405,7 +405,7 @@ Metas mensais de cada vendedor.
 |---|---|---|---|---|---|---|
 | `user_id` | integer | não | C |  | `raw_crm.users.user_id` | Vendedor da meta. |
 | `target_month` | date | não | M |  |  | Primeiro dia do mês da meta. |
-| `kpi` | text | não | M, T |  |  | sqls para SDR; contracts_won e new_revenue para closer. |
+| `kpi` | text | não | M, T |  |  | sqls para SDR; contracts_won (fechamentos) e new_revenue (valor total dos contratos ganhos) para closer. |
 | `target_value` | numeric(12,2) | não | M |  |  | Meta. Status verde, amarelo ou vermelho contra o realizado. |
 
 ## `raw_billing` · Cobrança B2B

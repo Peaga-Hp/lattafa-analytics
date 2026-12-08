@@ -185,7 +185,7 @@ b2b:
   sales_targets:                # monthly quotas per seller (calibrate: 0.7)
     sdr_sqls_per_month: 60
     closer_contracts_won_per_month: 12
-    closer_new_revenue_brl_per_month: 36000
+    closer_new_revenue_brl_per_month: 300000   # total value of the contracts won (fee x term), not the monthly fee
 
 # ---------------------------------------------------------------- Team
 team:

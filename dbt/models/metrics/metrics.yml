@@ -31,6 +31,6 @@ models:
     columns:
       - {name: target, data_tests: [not_null]}
       - name: status
-        data_tests: [{accepted_values: {arguments: {values: [green, yellow, red]}}}]
+        data_tests: [not_null, {accepted_values: {arguments: {values: [green, yellow, red]}}}]
     data_tests:
       - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [month, user_id, kpi]}}

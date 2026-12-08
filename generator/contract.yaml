@@ -291,7 +291,7 @@ sources:
         columns:
           - {name: user_id, type: integer, use: [C], ref: raw_crm.users.user_id, why: "Vendedor da meta."}
           - {name: target_month, type: date, use: [M], why: "Primeiro dia do mês da meta."}
-          - {name: kpi, type: text, use: [M, T], why: "sqls para SDR; contracts_won e new_revenue para closer."}
+          - {name: kpi, type: text, use: [M, T], why: "sqls para SDR; contracts_won (fechamentos) e new_revenue (valor total dos contratos ganhos) para closer."}
           - {name: target_value, type: "numeric(12,2)", use: [M], why: "Meta. Status verde, amarelo ou vermelho contra o realizado."}
 
   # ------------------------------------------------------------------ B2B billing
