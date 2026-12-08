@@ -264,3 +264,9 @@ Open before 2.5: lead outcomes do not depend on any attribute in the generator (
 Premises approved on 2026-12-08 (`b2b.lead_signal` in the generator config): chance of winning by origin, company type, number of stores, first contact within 24 h and answer of the lead. Every funnel stage keeps its B16 average. Touches up to MQL are now drawn with the funnel, because they change the later stages. Totals moved little: 1,060 new contracts (1,054 before), B2B billed R$ 20.98 M (21.20 M), CAC B2B R$ 4,423 (4,399). B2C files are unchanged.
 
 Test period (23 May to 3 August 2026, 3,508 leads): AUC 0.647 for the calibrated gradient boosting (95% interval 0.605 to 0.684), 0.643 for the logistic regression, 0.558 for the origin-only baseline; log loss 0.2334 against 0.2420 of the base rate; the top 20% wins 1.9 times the average. Ranking by the generator's own rule gives an AUC of about 0.65, so the models are close to the ceiling. `dbt build` 476 of 476 on Supabase after the reload.
+
+## Step 2.6 (revenue forecast)
+
+Rolling-origin backtest, six origins (April to September 2026), three months ahead. B2C WAPE: ETS 13.0%, last week repeated 13.3%, 28-day mean 15.0%, Prophet 17.9%. B2B built from contracts, open deals and new business: 2.7% (last month repeated: 11.0%). Total: 8.7% against 10.5% and 10.9% of the naive methods. The 80% band held the actual in 72% of 18 cases.
+
+Ahead (December 2026 to February 2027): R$ 15.4 M in the base scenario (14.1 pessimistic, 16.9 optimistic). Quarter target, a premise: same months of last year + 10% = R$ 14.9 M; chance of hitting it 67% (97% with +0%, 43% with +15%). The B2C level of the months ahead is the same month of last year, because a single year cannot be used to test the yearly season; the daily model alone would put January and February at R$ 3.6 M and 3.3 M instead of 1.9 M.

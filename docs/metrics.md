@@ -97,8 +97,8 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | LTV Mensal | Lucro Bruto da aquisição do mês (contratos inteiros + e-commerce do mês). | `mart_admin_monthly` | mês |
 | ROI Mensal | Lucro Operacional ÷ (CMV + transporte + marketing + folha). Impostos ficam fora dos custos. | `mart_admin_monthly` | mês |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
-| Previsão de 3 meses e cenários | Receita Mensal prevista, com faixa de incerteza. | ainda não construída (subetapa 2.6) |  |
-| Chance de bater a meta | % dos cenários simulados acima da meta do trimestre. | ainda não construída (subetapa 2.6) |  |
+| Previsão de 3 meses e cenários | Receita Mensal prevista em ml.forecast_monthly: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários. | ainda não construída (subetapa 2.8) |  |
+| Chance de bater a meta | % dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em ml.forecast_monthly. | ainda não construída (subetapa 2.8) |  |
 | Alertas de valores fora do padrão | Receita B2C diária fora da faixa esperada. | ainda não construída (subetapa 2.7) |  |
 
 ---
@@ -198,6 +198,6 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Monthly LTV | Gross profit of the month's acquisition (whole contracts + e-commerce of the month). | `mart_admin_monthly` | month |
 | Monthly ROI | Operating profit ÷ (COGS + shipping + marketing + payroll). Taxes are not counted as a cost. | `mart_admin_monthly` | month |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
-| 3-month forecast and scenarios | Forecast monthly revenue with an uncertainty band. | not built yet (step 2.6) |  |
-| Chance of hitting the target | % of simulated scenarios above the quarter target. | not built yet (step 2.6) |  |
+| 3-month forecast and scenarios | Forecast monthly revenue in ml.forecast_monthly: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios. | not built yet (step 2.8) |  |
+| Chance of hitting the target | % of scenarios above the quarter target (same months of last year + 10%), in ml.forecast_monthly. | not built yet (step 2.8) |  |
 | Outlier alerts | Daily B2C revenue outside the expected band. | not built yet (step 2.7) |  |

@@ -298,13 +298,17 @@ metrics:
     pages: [acquisition, ecommerce, sales, admin]
   - id: forecast
     name: {pt: "Previsão de 3 meses e cenários", en: "3-month forecast and scenarios"}
-    formula: {pt: "Receita Mensal prevista, com faixa de incerteza.", en: "Forecast monthly revenue with an uncertainty band."}
-    planned: "2.6"
+    formula:
+      pt: "Receita Mensal prevista em ml.forecast_monthly: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários."
+      en: "Forecast monthly revenue in ml.forecast_monthly: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios."
+    planned: "2.8"
     pages: [admin]
   - id: target_probability
     name: {pt: "Chance de bater a meta", en: "Chance of hitting the target"}
-    formula: {pt: "% dos cenários simulados acima da meta do trimestre.", en: "% of simulated scenarios above the quarter target."}
-    planned: "2.6"
+    formula:
+      pt: "% dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em ml.forecast_monthly."
+      en: "% of scenarios above the quarter target (same months of last year + 10%), in ml.forecast_monthly."
+    planned: "2.8"
     pages: [admin]
   - id: alerts
     name: {pt: "Alertas de valores fora do padrão", en: "Outlier alerts"}

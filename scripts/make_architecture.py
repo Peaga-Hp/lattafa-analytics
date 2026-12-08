@@ -130,12 +130,12 @@ def render() -> str:
         '    seeds["seeds (ref)<br/>tabelas de apoio"] --> stg',
         "    seeds --> marts",
         '    marts --> mlin["entradas de ML"]',
-        '    mlin --> ml[("ml<br/>lead scoring")]',
+        '    mlin --> ml[("ml<br/>lead scoring e previsão")]',
         '    marts -.-> dash["Dashboard (Etapa 3)"]',
         "    ml -.-> dash",
         "```",
         "",
-        "As setas tracejadas ainda não foram construídas; no ML, faltam a previsão e os alertas. O banco é um Postgres no Supabase; o CI repete o caminho num "
+        "As setas tracejadas ainda não foram construídas; no ML, faltam os alertas. O banco é um Postgres no Supabase; o CI repete o caminho num "
         "Postgres temporário do GitHub Actions, com 5% do volume.",
         "",
         "## Camadas",

@@ -33,6 +33,7 @@ help:
 	@echo make dre-check ... compare one hand-calculated month with the DRE mart
 	@echo make metrics-doc . render docs/metrics.md and the dbt exposures
 	@echo make score ....... train the lead scoring and write the ml schema
+	@echo make forecast .... backtest and forecast the next 3 months
 	@echo make notebooks ... run the notebooks and save their outputs
 
 setup: setup-core
@@ -106,5 +107,9 @@ metrics-doc:
 score:
 	$(VENV_PY) -m ml.lead_scoring
 
+forecast:
+	$(VENV_PY) -m ml.forecast
+
 notebooks:
 	$(VENV_PY) scripts/run_notebook.py notebooks/lead_scoring.ipynb
+	$(VENV_PY) scripts/run_notebook.py notebooks/forecast.ipynb
