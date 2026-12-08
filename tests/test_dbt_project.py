@@ -60,3 +60,14 @@ def test_intermediate_models_exist():
     names = {p.stem for p in (DBT / "models" / "intermediate").glob("int_*.sql")}
     assert names == {"int_fx_rates", "int_orders_enriched", "int_deals_contracts", "int_contracts_monthly",
                      "int_marketing_spend_unified", "int_acquisition_costs"}
+
+
+def test_marts_are_current_and_every_fact_has_a_grain_test():
+    folder = DBT / "models" / "marts"
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_marts.py")], check=True)
+    assert before == {p.name: p.read_bytes() for p in folder.iterdir()}
+    models = {m["name"]: m for m in yaml.safe_load((folder / "marts.yml").read_text(encoding="utf-8"))["models"]}
+    facts = [n for n in models if n.startswith("fct_")]
+    assert len(facts) == 11 and len(models) - len(facts) == 9
+    assert all("data_tests" in models[n] for n in facts)

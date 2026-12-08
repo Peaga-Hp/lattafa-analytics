@@ -1,0 +1,465 @@
+version: 2
+models:
+- name: dim_date
+  columns:
+  - name: date_day
+    data_tests:
+    - unique
+    - not_null
+- name: dim_channel
+  columns:
+  - name: channel_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_geography
+  columns:
+  - name: geography_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_campaign
+  columns:
+  - name: campaign_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_customer
+  columns:
+  - name: customer_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_account
+  columns:
+  - name: account_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_product_b2c
+  columns:
+  - name: product_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_product_b2b
+  columns:
+  - name: product_key
+    data_tests:
+    - unique
+    - not_null
+- name: dim_seller
+  columns:
+  - name: seller_key
+    data_tests:
+    - unique
+    - not_null
+- name: fct_orders
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: customer_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_customer')
+          field: customer_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - order_id
+- name: fct_order_items
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: customer_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_customer')
+          field: customer_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  - name: product_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_product_b2c')
+          field: product_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - order_id
+        - line_number
+- name: fct_payments
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: customer_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_customer')
+          field: customer_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - payment_id
+- name: fct_leads
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: account_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_account')
+          field: account_key
+  - name: seller_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_seller')
+          field: seller_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - lead_id
+- name: fct_deal_stage_changes
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: account_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_account')
+          field: account_key
+  - name: seller_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_seller')
+          field: seller_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - change_id
+- name: fct_activities
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: account_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_account')
+          field: account_key
+  - name: seller_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_seller')
+          field: seller_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - activity_id
+- name: fct_contracts
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: account_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_account')
+          field: account_key
+  - name: seller_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_seller')
+          field: seller_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - contract_id
+- name: fct_contract_months
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: geography_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_geography')
+          field: geography_key
+  - name: account_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_account')
+          field: account_key
+  - name: product_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_product_b2b')
+          field: product_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - contract_id
+        - line_number
+        - date_day
+- name: fct_marketing_spend
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: campaign_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_campaign')
+          field: campaign_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - campaign_key
+        - date_day
+        - platform
+- name: fct_payroll
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - area
+        - date_day
+- name: fct_budget
+  columns:
+  - name: date_day
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_date')
+          field: date_day
+  - name: channel_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_channel')
+          field: channel_key
+  - name: seller_key
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_seller')
+          field: seller_key
+  data_tests:
+  - dbt_utils.unique_combination_of_columns:
+      arguments:
+        combination_of_columns:
+        - kpi
+        - business_line
+        - channel_key
+        - seller_key
+        - date_day
