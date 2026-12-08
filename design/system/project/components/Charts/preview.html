@@ -1,0 +1,62 @@
+<!-- @dsCard group="Dados" height=440 width=1100 subtitle="Barras com destaque, eixo zero e pílula de valor" -->
+<div class="lt lt-ambient g-root">
+  <span class="lt-glow"></span>
+  <article class="lt-material g-card">
+    <div class="g-head"><div><h3 class="title-3">Lucro operacional por mês</h3><p class="footnote sec">R$ mil · três meses no prejuízo</p></div>
+      <div class="g-legend footnote"><span><i class="sw" style="background:var(--rose-500)"></i>Melhor mês</span><span><i class="sw" style="background:var(--data-muted)"></i>Demais meses</span></div></div>
+    <div class="g-chart" id="op"></div>
+  </article>
+  <article class="lt-material g-card g-side">
+    <h3 class="title-3">Regras</h3>
+    <ul class="subhead sec">
+      <li>Um destaque por gráfico, em rose-500; o resto em data-muted.</li>
+      <li>Linha de 2,5px; barra até 24px, ponta arredondada de 6px, base reta.</li>
+      <li>Linha de grade em separator; sem grade vertical no tempo.</li>
+      <li>O valor em destaque vai numa pílula inverse.</li>
+      <li>Status (verde, amarelo, vermelho) nunca dentro do gráfico.</li>
+      <li>Dourado nunca em dado.</li>
+    </ul>
+  </article>
+</div>
+<style>
+  body { margin: 0; }
+  .g-root { padding: 28px; min-height: 440px; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+  .g-card { padding: 20px; display: flex; flex-direction: column; }
+  .g-card h3, .g-card p { margin: 0; }
+  .sec { color: var(--ink-secondary); }
+  .g-head { display: flex; justify-content: space-between; align-items: flex-start; }
+  .g-legend { display: flex; gap: 14px; color: var(--ink-secondary); }
+  .g-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .g-chart { flex: 1; position: relative; min-height: 0; margin-top: 12px; }
+  .g-chart svg { position: absolute; inset: 0; overflow: visible; }
+  .g-side ul { margin: 12px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+</style>
+<script>
+(function () {
+  var m = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'];
+  var v = [758, 1, -67, 78, -44, 195, 51, -4, 172, 64, 69, 392];
+  var box = document.getElementById('op'), hi = 0;
+  function draw() {
+    var W = box.clientWidth, H = box.clientHeight, padL = 40, padB = 26, padT = 40, lo = -200, up = 800;
+    var y = function (val) { return padT + (1 - (val - lo) / (up - lo)) * (H - padT - padB); };
+    var step = (W - padL) / v.length, bw = Math.min(24, step * .5), r = 6, svg = '';
+    [-200, 0, 200, 400, 600, 800].forEach(function (g) { svg += '<line x1="' + padL + '" x2="' + W + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="' + (g === 0 ? 'var(--ink-tertiary)' : 'var(--separator)') + '"/><text x="' + (padL - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end" class="caption-1" fill="var(--ink-secondary)">' + g + '</text>'; });
+    v.forEach(function (val, i) {
+      var cx = padL + step * i + step / 2, x0 = cx - bw / 2, top = y(Math.max(val, 0)), bot = y(Math.min(val, 0)), h = Math.max(bot - top, 2), fill = i === hi ? 'var(--rose-500)' : 'var(--data-muted)';
+      var d = val >= 0
+        ? 'M' + x0 + ',' + bot + ' V' + (top + r) + ' Q' + x0 + ',' + top + ' ' + (x0 + r) + ',' + top + ' H' + (x0 + bw - r) + ' Q' + (x0 + bw) + ',' + top + ' ' + (x0 + bw) + ',' + (top + r) + ' V' + bot + ' Z'
+        : 'M' + x0 + ',' + top + ' V' + (bot - r) + ' Q' + x0 + ',' + bot + ' ' + (x0 + r) + ',' + bot + ' H' + (x0 + bw - r) + ' Q' + (x0 + bw) + ',' + bot + ' ' + (x0 + bw) + ',' + (bot - r) + ' V' + top + ' Z';
+      if (h < r * 2) d = 'M' + x0 + ',' + top + ' h' + bw + ' v' + h + ' h-' + bw + ' Z';
+      svg += '<path d="' + d + '" fill="' + fill + '" data-i="' + i + '" style="cursor:pointer"/>';
+      svg += '<rect x="' + (cx - step / 2) + '" y="' + padT + '" width="' + step + '" height="' + (H - padT - padB) + '" fill="transparent" data-i="' + i + '" style="cursor:pointer"/>';
+      svg += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle" class="caption-1" fill="' + (i === hi ? 'var(--ink)' : 'var(--ink-secondary)') + '">' + m[i] + '</text>';
+    });
+    var hx = padL + step * hi + step / 2;
+    box.innerHTML = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Lucro operacional por mês; prejuízo em fevereiro, abril e julho">' + svg + '</svg>' +
+      '<span class="lt-pill-value" style="position:absolute;white-space:nowrap;left:' + Math.max(0, Math.min(hx - 40, W - 92)) + 'px;top:' + (y(Math.max(v[hi], 0)) - 36) + 'px">R$ ' + v[hi].toLocaleString('pt-BR') + ' mil</span>';
+    box.querySelectorAll('[data-i]').forEach(function (el) { el.addEventListener('mouseenter', function () { hi = +el.getAttribute('data-i'); draw(); }); });
+  }
+  draw(); new ResizeObserver(draw).observe(box);
+})();
+</script>

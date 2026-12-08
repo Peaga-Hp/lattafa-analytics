@@ -1,0 +1,131 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap");
+@import url("https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css");
+@import url("https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css");
+
+/* Lattafa Analytics · componentes. Todo valor vem de tokens.css (var(--…)). */
+
+.lt, .lt * { box-sizing: border-box; }
+.lt {
+  font-family: var(--font-text);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+.lt-num { font-family: var(--font-display); font-variant-numeric: tabular-nums lining-nums; }
+
+/* Chão com luz ambiente: três manchas desfocadas, como o brilho das referências 1 a 3. */
+.lt-ambient { position: relative; background: var(--canvas); overflow: hidden; isolation: isolate; }
+.lt-ambient::before, .lt-ambient::after, .lt-ambient > .lt-glow {
+  content: ""; position: absolute; z-index: -1; border-radius: 50%; filter: blur(90px); pointer-events: none;
+}
+.lt-ambient::before { width: 58%; height: 70%; left: -8%; top: -18%; background: var(--glow-rose); opacity: .7; }
+.lt-ambient::after { width: 52%; height: 64%; right: -10%; bottom: -20%; background: var(--glow-peach); opacity: .95; }
+.lt-ambient > .lt-glow { width: 40%; height: 46%; left: 38%; top: 30%; background: var(--glow-sand); }
+
+/* Materiais da camada de conteúdo. */
+.lt-material {
+  position: relative; background: var(--material-regular);
+  -webkit-backdrop-filter: var(--backdrop-regular); backdrop-filter: var(--backdrop-regular);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+}
+.lt-material--thick { background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); }
+
+/* Liquid Glass: só navegação e controles. A borda especular é um anel em gradiente. */
+.lt-glass {
+  position: relative; background: var(--glass-regular);
+  -webkit-backdrop-filter: var(--backdrop-regular); backdrop-filter: var(--backdrop-regular);
+  box-shadow: var(--shadow-glass);
+}
+.lt-glass--clear { background: var(--glass-clear); -webkit-backdrop-filter: var(--backdrop-clear); backdrop-filter: var(--backdrop-clear); }
+.lt-glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,255,255,.18) 38%, rgba(255,255,255,.04) 62%, rgba(255,255,255,.55));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+[data-theme="dark"] .lt-glass::before {
+  background: linear-gradient(160deg, rgba(255,255,255,.35), rgba(255,255,255,.06) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.18));
+}
+
+/* Janela do painel. */
+.lt-window { border-radius: var(--radius-xl); background: rgba(255,255,255,.28); box-shadow: var(--shadow-window), inset 0 0 0 1px var(--glass-rim); padding: var(--space-2); }
+[data-theme="dark"] .lt-window { background: rgba(30,22,17,.45); }
+
+/* Trilho de navegação (Liquid Glass escuro, a âncora da tela). */
+.lt-rail { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-2); border-radius: var(--radius-lg); width: 76px; }
+.lt-rail__brand { width: 52px; height: 52px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-3); }
+.lt-wordmark { font-family: var(--font-display); font-weight: 300; font-size: 11px; letter-spacing: .14em; color: var(--ink); }
+.lt-rail__item { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: var(--ink-secondary); font-size: 22px; transition: background var(--duration-fast) var(--ease-ios), color var(--duration-fast) var(--ease-ios); }
+.lt-rail__item:hover { background: rgba(255,255,255,.55); color: var(--ink); }
+[data-theme="dark"] .lt-rail__item:hover { background: rgba(255,255,255,.08); }
+.lt-rail__item[aria-current="page"] { background: var(--surface-solid); color: var(--rose-600); box-shadow: 0 4px 14px -6px rgba(194,50,95,.45), inset 0 0 0 .5px var(--glass-edge); }
+.lt-rail__spacer { flex: 1; }
+.lt-rail--chrome { background: var(--chrome); }
+.lt-rail--chrome::before { background: linear-gradient(160deg, rgba(255,255,255,.45), rgba(255,255,255,.06) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.2)); }
+.lt-rail--chrome .lt-rail__item { color: var(--on-chrome-secondary); }
+.lt-rail--chrome .lt-rail__item:hover { background: rgba(255,255,255,.10); color: var(--on-chrome); }
+.lt-rail--chrome .lt-rail__item[aria-current="page"] { background: rgba(255,255,255,.16); color: var(--on-chrome); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.lt-rail--chrome .lt-rail__item[aria-current="page"]::after { content: ""; position: absolute; left: -8px; width: 4px; height: 18px; border-radius: 0 4px 4px 0; background: var(--rose-500); }
+.lt-rail__item { position: relative; }
+.lt-rail--chrome .lt-wordmark { color: var(--brand-gold); }
+
+/* Botões. */
+.lt-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); font: 600 15px/1 var(--font-text); letter-spacing: -.01em; cursor: pointer; transition: transform var(--duration-fast) var(--ease-ios), filter var(--duration-fast) var(--ease-ios); }
+.lt-btn:active { transform: scale(.97); }
+.lt-btn:focus-visible, .lt-seg button:focus-visible, .lt-icon-btn:focus-visible, .lt-rail__item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lt-btn--primary { background: var(--inverse); color: var(--on-inverse); }
+.lt-btn--rose { background: var(--rose-600); color: var(--on-rose); }
+.lt-btn--glass { color: var(--ink); }
+.lt-btn--small { height: 34px; padding: 0 var(--space-4); font-size: 13px; }
+.lt-icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); font-size: 20px; cursor: pointer; }
+
+/* Controle segmentado (pílula com polegar que desliza). */
+.lt-seg { position: relative; display: inline-flex; padding: 4px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.lt-seg__thumb { position: absolute; top: 4px; bottom: 4px; border-radius: var(--radius-pill); background: var(--surface-solid); box-shadow: 0 3px 10px -4px rgba(28,23,20,.3), inset 0 0 0 .5px var(--glass-edge); transition: left var(--duration-base) var(--ease-spring), width var(--duration-base) var(--ease-spring); }
+.lt-seg button { position: relative; z-index: 1; border: 0; background: none; height: 32px; padding: 0 var(--space-4); border-radius: var(--radius-pill); font: 500 13px/1 var(--font-text); color: var(--ink-secondary); cursor: pointer; }
+.lt-seg button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.lt-seg--glass { background: var(--glass-regular); -webkit-backdrop-filter: var(--backdrop-regular); backdrop-filter: var(--backdrop-regular); box-shadow: var(--shadow-glass); }
+
+/* Selo de status: ícone, palavra e cor juntos. */
+.lt-badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 8px; border-radius: var(--radius-pill); font: 600 12px/1 var(--font-text); white-space: nowrap; }
+.lt-badge i { font-size: 14px; }
+.lt-badge--good { background: var(--status-good-bg); color: var(--status-good); }
+.lt-badge--warn { background: var(--status-warn-bg); color: var(--status-warn); }
+.lt-badge--bad { background: var(--status-bad-bg); color: var(--status-bad); }
+.lt-badge--rose { background: var(--rose-100); color: var(--rose-600); }
+.lt-delta { display: inline-flex; align-items: center; gap: 2px; font: 600 13px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.lt-delta--up { color: var(--status-good); }
+.lt-delta--down { color: var(--status-bad); }
+
+/* Pílula de valor (tooltip). */
+.lt-tip { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--surface-solid); box-shadow: var(--shadow-float), inset 0 0 0 .5px var(--glass-edge); }
+.lt-tip__label { font: 500 11px/13px var(--font-text); color: var(--ink-secondary); }
+.lt-tip__value { font: 600 15px/18px var(--font-display); font-variant-numeric: tabular-nums; color: var(--ink); }
+.lt-pill-value { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--inverse); color: var(--on-inverse); font: 600 12px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* Linha de lista em azulejo (referência 1). */
+.lt-row { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-md); background: rgba(255,255,255,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 0 0 .5px var(--glass-edge); }
+[data-theme="dark"] .lt-row { background: rgba(255,255,255,.05); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 .5px rgba(0,0,0,.4); }
+.lt-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 600 15px/1 var(--font-display); color: var(--ink); background: linear-gradient(145deg, var(--rose-100), var(--glow-peach)); box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 3px var(--glass-edge); overflow: hidden; }
+.lt-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.lt-logo-tile { width: 44px; height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; background: var(--surface-solid); box-shadow: inset 0 0 0 .5px var(--glass-edge); font-size: 22px; color: var(--ink); }
+
+/* Medidor. */
+.lt-meter { height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+.lt-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--rose-500); }
+
+/* Espaço reservado de imagem: diz o que vai entrar e em que formato. */
+.lt-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--radius-md); border: 1px dashed rgba(107,96,90,.45); color: var(--ink-secondary); font: 500 12px/16px var(--font-text); text-align: center; padding: var(--space-3); }
+
+/* Acessibilidade: menos transparência, mais contraste, menos movimento. */
+@media (prefers-reduced-transparency: reduce) {
+  .lt-material, .lt-material--thick, .lt-glass, .lt-glass--clear, .lt-seg--glass { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .lt-ambient::before, .lt-ambient::after, .lt-ambient > .lt-glow { opacity: .35; }
+}
+@media (prefers-contrast: more) {
+  .lt-material, .lt-glass, .lt-row { box-shadow: 0 0 0 1px var(--ink-secondary); }
+  .lt-glass::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt *, .lt *::before, .lt *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}

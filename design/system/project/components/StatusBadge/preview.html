@@ -1,0 +1,29 @@
+<!-- @dsCard group="Dados" height=220 width=900 subtitle="Status de meta e variação: ícone, palavra e cor juntos" -->
+<div class="lt lt-ambient s-root">
+  <span class="lt-glow"></span>
+  <div class="lt-material s-card">
+    <p class="footnote sec">Status de meta (verde ≥ 100%, amarelo 90 a 100%, vermelho &lt; 90%)</p>
+    <div class="s-line">
+      <span class="lt-badge lt-badge--good"><i class="ph-fill ph-check-circle"></i>Na meta · 104%</span>
+      <span class="lt-badge lt-badge--warn"><i class="ph-fill ph-warning-circle"></i>Perto · 94%</span>
+      <span class="lt-badge lt-badge--bad"><i class="ph-fill ph-x-circle"></i>Abaixo · 82%</span>
+      <span class="lt-badge lt-badge--rose"><i class="ph-fill ph-crown-simple"></i>Destaque</span>
+    </div>
+  </div>
+  <div class="lt-material s-card">
+    <p class="footnote sec">Variação contra o período anterior</p>
+    <div class="s-line">
+      <span class="lt-delta lt-delta--up"><i class="ph ph-arrow-up-right"></i>12,4%</span>
+      <span class="lt-delta lt-delta--down"><i class="ph ph-arrow-down-right"></i>3,1%</span>
+      <span class="lt-delta" style="color:var(--ink-secondary)"><i class="ph ph-minus"></i>0,0%</span>
+    </div>
+  </div>
+</div>
+<style>
+  body { margin: 0; }
+  .s-root { padding: 28px; min-height: 220px; display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-content: center; }
+  .s-card { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .s-card p { margin: 0; }
+  .sec { color: var(--ink-secondary); }
+  .s-line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>

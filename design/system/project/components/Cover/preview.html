@@ -1,0 +1,40 @@
+<!-- @dsCard height=300 -->
+<div class="cv">
+  <svg class="cv-art" viewBox="480 0 480 300" width="480" height="300" aria-hidden="true">
+    <!--
+      blocks: glow-peach 300x220 bleeding top-right, rose-500 220x140, chrome 200x140 bleeding bottom-right, rose-100 pill 120x72, brand-gold disc r18
+      arrangement: one warm slab off the top-right edge, the rose block and the dark chrome slab stepping down to the bottom-right
+      pattern: concentric rounded rectangles inside the rose block, because concentric radii (34 > 26 > 18 > 12) are this system's signature rule
+      scales: radius-xl 34, radius-lg 26, radius-md 18, radius-sm 12; insets of space-2 (8px)
+    -->
+    <rect class="peach r-xl" x="700" y="-40" width="300" height="220"/>
+    <rect class="tint" x="500" y="34" width="120" height="72" rx="36"/>
+    <rect class="rose r-lg" x="540" y="128" width="220" height="140"/>
+    <rect class="ring r-md" x="548" y="136" width="204" height="124"/>
+    <rect class="ring r-sm" x="556" y="144" width="188" height="108"/>
+    <rect class="chrome r-xl" x="792" y="206" width="210" height="140"/>
+    <circle class="gold" cx="742" cy="70" r="18"/>
+  </svg>
+  <div class="cv-text">
+    <p class="cv-name">Lattafa<br>Analytics</p>
+    <p class="cv-tag">Vidro claro sobre luz quente: o painel em linguagem iOS.</p>
+  </div>
+</div>
+<style>
+  body { margin: 0; background: var(--canvas); }
+  .cv { position: relative; width: 960px; height: 300px; overflow: hidden; background: var(--canvas); }
+  .cv-art { position: absolute; left: 480px; top: 0; }
+  .peach { fill: var(--glow-peach); }
+  .tint { fill: var(--rose-100); }
+  .rose { fill: var(--rose-500); }
+  .ring { fill: none; stroke: var(--rose-300); stroke-width: 1.5; }
+  .chrome { fill: var(--ink); }
+  .gold { fill: var(--brand-gold); }
+  .r-xl { rx: var(--radius-xl); }
+  .r-lg { rx: var(--radius-lg); }
+  .r-md { rx: var(--radius-md); }
+  .r-sm { rx: var(--radius-sm); }
+  .cv-text { position: absolute; left: 40px; bottom: 32px; max-width: 440px; }
+  .cv-name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 80px; line-height: .95; letter-spacing: -0.035em; color: var(--ink); }
+  .cv-tag { margin: 16px 0 0; font-family: var(--font-text); font-size: 14px; line-height: 20px; color: var(--ink-secondary); }
+</style>

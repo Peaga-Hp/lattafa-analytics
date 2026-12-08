@@ -1,0 +1,45 @@
+<!-- @dsCard group="Controles" height=260 width=1000 subtitle="Botões, botão de ícone e controle segmentado" -->
+<div class="lt lt-ambient c-root">
+  <span class="lt-glow"></span>
+  <div class="c-col">
+    <p class="footnote sec">Botões: um principal por tela</p>
+    <div class="c-line">
+      <button class="lt-btn lt-btn--primary"><i class="ph ph-download-simple"></i>Exportar</button>
+      <button class="lt-btn lt-btn--rose">Ver alertas</button>
+      <button class="lt-btn lt-btn--glass lt-glass">Comparar</button>
+      <button class="lt-btn lt-btn--glass lt-glass lt-btn--small">Ver todos</button>
+    </div>
+  </div>
+  <div class="c-col">
+    <p class="footnote sec">Botões de ícone: 44px, área de toque da Apple</p>
+    <div class="c-line">
+      <button class="lt-glass lt-icon-btn" aria-label="Buscar"><i class="ph ph-magnifying-glass"></i></button>
+      <button class="lt-glass lt-icon-btn" aria-label="Alertas"><i class="ph ph-bell"></i></button>
+      <button class="lt-glass lt-icon-btn" aria-label="Idioma"><i class="ph ph-translate"></i></button>
+      <button class="lt-icon-btn" style="background:var(--inverse);color:var(--on-inverse)" aria-label="Próximo"><i class="ph ph-caret-right"></i></button>
+    </div>
+  </div>
+  <div class="c-col">
+    <p class="footnote sec">Controle segmentado: sólido no cartão, vidro na barra</p>
+    <div class="c-line">
+      <div class="lt-seg"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="true">Trimestre</button><button aria-pressed="false">Ano</button></div>
+      <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="true">B2C</button><button aria-pressed="false">B2B</button><button aria-pressed="false">Tudo</button></div>
+    </div>
+  </div>
+</div>
+<style>
+  body { margin: 0; }
+  .c-root { padding: 32px; min-height: 260px; display: grid; grid-template-columns: 1.3fr 1fr 1.2fr; gap: 32px; align-content: center; }
+  .c-col { display: flex; flex-direction: column; gap: 14px; }
+  .c-col p { margin: 0; }
+  .sec { color: var(--ink-secondary); }
+  .c-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+<script>
+document.querySelectorAll('.lt-seg').forEach(function (seg) {
+  var thumb = seg.querySelector('.lt-seg__thumb');
+  function place() { var on = seg.querySelector('[aria-pressed="true"]'); thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; }
+  seg.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); place(); }); });
+  place(); document.fonts && document.fonts.ready.then(place);
+});
+</script>

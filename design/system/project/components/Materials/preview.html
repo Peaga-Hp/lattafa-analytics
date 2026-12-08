@@ -1,0 +1,29 @@
+<!-- @dsCard group="Fundações" height=380 width=1100 subtitle="Os cinco materiais sobre o mesmo fundo" -->
+<div class="lt lt-ambient m-root">
+  <span class="lt-glow"></span>
+  <div class="m-busy" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="m-row">
+    <div class="lt-material m-tile"><p class="headline">material-regular</p><p class="footnote sec">Cartões de conteúdo: gráficos e KPIs.</p><p class="lt-num num-l">R$ 58,2 mi</p></div>
+    <div class="lt-material lt-material--thick m-tile"><p class="headline">material-thick</p><p class="footnote sec">Tabelas, listas e texto miúdo.</p><p class="lt-num num-l">110.741</p></div>
+    <div class="lt-glass m-tile pill-tile"><p class="headline">glass-regular</p><p class="footnote sec">Barras, controles e popovers.</p><div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb" style="left:4px;width:64px"></span><button aria-pressed="true" style="width:64px">Ano</button><button aria-pressed="false">Mês</button></div></div>
+    <div class="m-photo"><div class="lt-glass lt-glass--clear m-tile"><p class="headline on-photo">glass-clear</p><p class="footnote on-photo">Só sobre foto, com glass-dim por baixo.</p></div></div>
+    <div class="lt-glass lt-rail--chrome m-tile chrome-tile"><p class="headline" style="color:var(--on-chrome)">chrome</p><p class="footnote" style="color:var(--on-chrome-secondary)">O trilho escuro, âncora da tela.</p><p class="lt-wordmark" style="color:var(--brand-gold);margin-top:14px">LATTAFA</p></div>
+  </div>
+</div>
+<style>
+  body { margin: 0; }
+  .m-root { padding: 36px; min-height: 380px; }
+  .m-root p { margin: 0; }
+  .sec { color: var(--ink-secondary); }
+  .m-busy { position: absolute; inset: 0; display: flex; gap: 70px; transform: rotate(-12deg) scale(1.4); z-index: 0; opacity: .5; }
+  .m-busy span { width: 40px; background: var(--data-1); border-radius: 20px; }
+  .m-busy span:nth-child(2n) { background: var(--data-2); }
+  .m-busy span:nth-child(3n) { background: var(--data-3); }
+  .m-row { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; align-items: stretch; }
+  .m-tile { padding: 20px; border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: 6px; min-height: 280px; }
+  .m-tile .lt-num { margin-top: auto; }
+  .pill-tile .lt-seg { margin-top: auto; align-self: flex-start; }
+  .m-photo { border-radius: var(--radius-lg); padding: 12px; display: flex; align-items: flex-end; background: radial-gradient(80% 70% at 30% 20%, #f7d7a8, #b8643a 60%, #3b1d12); }
+  .m-photo .m-tile { min-height: 0; width: 100%; background: linear-gradient(var(--glass-dim), var(--glass-dim)), var(--glass-clear); }
+  .on-photo { color: #fff; }
+</style>

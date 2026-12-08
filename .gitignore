@@ -26,3 +26,6 @@ _local/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local preview server config
+.claude/
