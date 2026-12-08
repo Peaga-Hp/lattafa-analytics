@@ -46,4 +46,4 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 **Imagens.**
 
 - Vendedores: retratos em `_local/images/sellers/`, ligados aos vendedores em `mapping.csv`.
-- Produtos: espaço reservado até as fotos chegarem.
+- Produtos: fotos do site oficial (lattafabrasil.com) em `_local/images/products/`, fora do Git; 31 de 40 SKUs com foto, os outros 9 com ícone neutro.
