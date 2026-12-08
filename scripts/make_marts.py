@@ -302,7 +302,7 @@ FACT_DOCS = {
     "fct_contract_months": ("item de contrato em um mês ativo", "snapshot periódico", "Valor faturado no mês."),
     "fct_marketing_spend": ("campanha, dia e plataforma", "transacional agregado", "Investimento em BRL."),
     "fct_payroll": ("área e mês", "snapshot periódico", "Pessoas, salários, comissões e encargos."),
-    "fct_budget": ("KPI, canal, vendedor e mês", "snapshot periódico", "Meta do orçamento e do time comercial."),
+    "fct_budget": ("KPI, linha de negócio, canal, vendedor e mês", "snapshot periódico", "Meta do orçamento e do time comercial."),
 }
 
 

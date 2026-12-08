@@ -14,14 +14,29 @@ O caminho dos dados é este:
 4. Modelos preditivos.
 5. Dashboard em HTML.
 
+## Arquitetura
+
+```mermaid
+flowchart LR
+    gen["Gerador em Python"] --> raw[("7 fontes brutas")]
+    raw --> stg["staging<br/>limpeza"]
+    stg --> int["intermediate<br/>cruzamento"]
+    int --> marts[("esquema estrela<br/>9 dimensões, 12 fatos")]
+    stg --> marts
+    marts -.-> ml["modelos preditivos"]
+    marts -.-> dash["dashboard"]
+```
+
+As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md).
+
 ## Status
 
 Em construção. O case completo chega com a v1.
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
-| 0 | Geração dos dados sintéticos | em andamento |
-| 1 | Modelagem e arquitetura (Supabase, dbt) | a fazer |
+| 0 | Geração dos dados sintéticos | concluída |
+| 1 | Modelagem e arquitetura (Supabase, dbt) | em revisão |
 | 2 | Refinamento e modelos preditivos | a fazer |
 | 3 | Design system e dashboard | a fazer |
 
@@ -49,6 +64,16 @@ make check   # confere o Python, os pacotes, o config do gerador e o contrato de
 make contract  # refaz docs/data_contract.md a partir de generator/contract.yaml
 make fetch-ptax  # atualiza a cópia da PTAX em generator/real_data/ (precisa de internet)
 make test      # roda os testes do gerador em escala de amostra
+```
+
+Com um Postgres (Supabase) configurado no `.env`, a partir do modelo `.env.example`:
+
+```
+make generate   # gera os dados em data/raw
+make load       # carrega as fontes brutas
+make dbt-deps   # instala os pacotes do dbt
+make dbt-build  # seeds, modelos e testes
+make dbt-docs   # catálogo e linhagem interativa
 ```
 
 O projeto custa R$ 0: usa o Supabase Free, o GitHub Actions e o GitHub Pages.

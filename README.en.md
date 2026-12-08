@@ -12,14 +12,29 @@ This is an end-to-end data pipeline for a perfume house with two businesses: e-c
 4. Predictive models.
 5. An HTML dashboard.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    gen["Python generator"] --> raw[("7 raw sources")]
+    raw --> stg["staging<br/>cleaning"]
+    stg --> int["intermediate<br/>joining sources"]
+    int --> marts[("star schema<br/>9 dimensions, 12 facts")]
+    stg --> marts
+    marts -.-> ml["predictive models"]
+    marts -.-> dash["dashboard"]
+```
+
+Dashed arrows are not built yet. Lineage, star schema and bus matrix are in [docs/architecture.md](docs/architecture.md) (in Portuguese).
+
 ## Status
 
 Work in progress. The full case study ships with v1.
 
 | Stage | Content | Status |
 |---|---|---|
-| 0 | Synthetic data generation | in progress |
-| 1 | Modeling and architecture (Supabase, dbt) | to do |
+| 0 | Synthetic data generation | done |
+| 1 | Modeling and architecture (Supabase, dbt) | in review |
 | 2 | Refinement and predictive models | to do |
 | 3 | Design system and dashboard | to do |
 
@@ -47,6 +62,16 @@ make check   # checks Python, packages, the generator config and the data contra
 make contract  # renders docs/data_contract.md from generator/contract.yaml
 make fetch-ptax  # refreshes the PTAX copy in generator/real_data/ (needs internet)
 make test      # runs the generator tests at sample scale
+```
+
+With a Postgres (Supabase) set in `.env`, copied from `.env.example`:
+
+```
+make generate   # writes the data to data/raw
+make load       # loads the raw sources
+make dbt-deps   # installs the dbt packages
+make dbt-build  # seeds, models and tests
+make dbt-docs   # catalog and interactive lineage
 ```
 
 The project runs at zero cost on Supabase Free, GitHub Actions and GitHub Pages.

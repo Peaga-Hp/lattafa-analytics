@@ -23,6 +23,13 @@ help:
 	@echo make fetch-ptax .. refresh the PTAX copy in generator/real_data/ (needs internet)
 	@echo make test ........ run the tests (generator at sample scale)
 	@echo make clean ....... remove .venv and caches
+	@echo make generate .... write the synthetic data to data/raw
+	@echo make db-check .... test the database connection
+	@echo make load ........ load data/raw into the raw schemas
+	@echo make dbt-deps .... install the dbt packages
+	@echo make dbt-build ... seeds, models and tests
+	@echo make dbt-docs .... generate and serve the dbt catalog and lineage
+	@echo make architecture  render docs/architecture.md
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt
@@ -75,3 +82,13 @@ cleaning-log:
 
 dbt-build:
 	$(VENV_PY) scripts/dbt.py build
+
+generate:
+	$(VENV_PY) -m generator --write
+
+architecture:
+	$(VENV_PY) scripts/make_architecture.py
+
+dbt-docs:
+	$(VENV_PY) scripts/dbt.py docs generate
+	$(VENV_PY) scripts/dbt.py docs serve

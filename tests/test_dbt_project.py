@@ -71,3 +71,13 @@ def test_marts_are_current_and_every_fact_has_a_grain_test():
     facts = [n for n in models if n.startswith("fct_")]
     assert len(facts) == 12 and len(models) - len(facts) == 9
     assert all("data_tests" in models[n] for n in facts)
+
+
+def test_architecture_doc_is_current_and_covers_every_mart():
+    doc = ROOT / "docs" / "architecture.md"
+    before = doc.read_bytes()
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_architecture.py")], check=True)
+    assert before.splitlines() == doc.read_bytes().splitlines()
+    text = doc.read_text(encoding="utf-8")
+    for path in (DBT / "models" / "marts").glob("*.sql"):
+        assert f"`{path.stem}`" in text

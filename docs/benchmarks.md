@@ -232,3 +232,7 @@ dbt_expectations ranges on the facts and a base reconciliation test against raw 
 ## Fix before G1 (refunds in the marts)
 
 The approved New Revenue subtracts refunds, but no mart carried them. Added `fct_refunds` (one row per refund or chargeback, dated on the refund date): 3,935 rows, R$ 1,334,594 of net revenue reversed, equal to the net revenue of the refunded orders. `dbt build` passes 412 of 412 on Supabase.
+
+## Step 1.8 (architecture documentation)
+
+`docs/architecture.md` is rendered by `scripts/make_architecture.py` from the `ref()` calls and from `scripts/make_marts.py`, and a test fails if it drifts. Lineage images are Mermaid diagrams, which GitHub draws; the 9 blocks of the READMEs and the doc render with Mermaid 11. `dbt docs generate` builds the catalog locally (`make dbt-docs`). The CI actions moved to `checkout@v6` and `setup-python@v6` (Node 20 deprecation). 105 tests pass.
