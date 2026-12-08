@@ -312,6 +312,8 @@ metrics:
     pages: [admin]
   - id: alerts
     name: {pt: "Alertas de valores fora do padrão", en: "Outlier alerts"}
-    formula: {pt: "Receita B2C diária fora da faixa esperada.", en: "Daily B2C revenue outside the expected band."}
-    planned: "2.7"
+    formula:
+      pt: "Receita B2C do dia fora da faixa de 95% prevista na véspera, com severidade pelo desvio, em ml.anomalies."
+      en: "Daily B2C revenue outside the 95% band forecast the day before, with severity by deviation, in ml.anomalies."
+    planned: "2.8"
     pages: [admin]

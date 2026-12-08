@@ -27,7 +27,7 @@ flowchart LR
     marts -.-> dash["dashboard"]
 ```
 
-As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md), e as fórmulas das métricas, em [docs/metrics.md](docs/metrics.md). O lead scoring está narrado em [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), e a previsão de receita, em [notebooks/forecast.ipynb](notebooks/forecast.ipynb).
+As setas tracejadas ainda não foram construídas. Linhagem, modelo estrela e matriz de barramento estão em [docs/architecture.md](docs/architecture.md), e as fórmulas das métricas, em [docs/metrics.md](docs/metrics.md). O lead scoring está narrado em [notebooks/lead_scoring.ipynb](notebooks/lead_scoring.ipynb), a previsão de receita, em [notebooks/forecast.ipynb](notebooks/forecast.ipynb), e os alertas, em [notebooks/anomalies.ipynb](notebooks/anomalies.ipynb).
 
 ## Status
 

@@ -34,6 +34,7 @@ help:
 	@echo make metrics-doc . render docs/metrics.md and the dbt exposures
 	@echo make score ....... train the lead scoring and write the ml schema
 	@echo make forecast .... backtest and forecast the next 3 months
+	@echo make anomalies ... flag the days outside the expected range
 	@echo make notebooks ... run the notebooks and save their outputs
 
 setup: setup-core
@@ -110,6 +111,10 @@ score:
 forecast:
 	$(VENV_PY) -m ml.forecast
 
+anomalies:
+	$(VENV_PY) -m ml.anomalies
+
 notebooks:
 	$(VENV_PY) scripts/run_notebook.py notebooks/lead_scoring.ipynb
 	$(VENV_PY) scripts/run_notebook.py notebooks/forecast.ipynb
+	$(VENV_PY) scripts/run_notebook.py notebooks/anomalies.ipynb
