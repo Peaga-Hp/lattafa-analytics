@@ -91,6 +91,16 @@ models:
         arguments:
           to: ref('dim_campaign')
           field: campaign_key
+  - name: net_revenue_brl
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 1
+          max_value: 30000
+    - dbt_expectations.expect_column_mean_to_be_between:
+        arguments:
+          min_value: 250
+          max_value: 420
   data_tests:
   - dbt_utils.unique_combination_of_columns:
       arguments:
@@ -140,6 +150,12 @@ models:
         arguments:
           to: ref('dim_product_b2c')
           field: product_key
+  - name: quantity
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 1
+          max_value: 20
   data_tests:
   - dbt_utils.unique_combination_of_columns:
       arguments:
@@ -169,6 +185,12 @@ models:
         arguments:
           to: ref('dim_customer')
           field: customer_key
+  - name: installments
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 1
+          max_value: 12
   data_tests:
   - dbt_utils.unique_combination_of_columns:
       arguments:
@@ -337,6 +359,12 @@ models:
         arguments:
           to: ref('dim_campaign')
           field: campaign_key
+  - name: term_months
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 6
+          max_value: 12
   data_tests:
   - dbt_utils.unique_combination_of_columns:
       arguments:
@@ -409,6 +437,11 @@ models:
         arguments:
           to: ref('dim_campaign')
           field: campaign_key
+  - name: spend_brl
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
   data_tests:
   - dbt_utils.unique_combination_of_columns:
       arguments:

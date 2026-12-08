@@ -262,6 +262,17 @@ from {ref('stg_crm__sales_targets')}
 }
 
 
+# dbt_expectations: ranges and distributions (step 1.7). They must hold at full scale and in the CI sample.
+RANGES = {
+    ("fct_orders", "net_revenue_brl"): [("expect_column_values_to_be_between", {"min_value": 1, "max_value": 30000}),
+                                        ("expect_column_mean_to_be_between", {"min_value": 250, "max_value": 420})],
+    ("fct_order_items", "quantity"): [("expect_column_values_to_be_between", {"min_value": 1, "max_value": 20})],
+    ("fct_payments", "installments"): [("expect_column_values_to_be_between", {"min_value": 1, "max_value": 12})],
+    ("fct_contracts", "term_months"): [("expect_column_values_to_be_between", {"min_value": 6, "max_value": 12})],
+    ("fct_marketing_spend", "spend_brl"): [("expect_column_values_to_be_between", {"min_value": 0})],
+}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     models = []
@@ -275,6 +286,9 @@ def main() -> None:
             dim = FK.get(fk) or ("dim_product_b2b" if name == "fct_contract_months" else "dim_product_b2c")
             cols.append({"name": fk, "data_tests": ["not_null", {"relationships": {"arguments": {
                 "to": f"ref('{dim}')", "field": DIMS[dim][0]}}}]})
+        for (model, column), tests in RANGES.items():
+            if model == name:
+                cols.append({"name": column, "data_tests": [{f"dbt_expectations.{t}": {"arguments": a}} for t, a in tests]})
         models.append({"name": name, "columns": cols, "data_tests": [
             {"dbt_utils.unique_combination_of_columns": {"arguments": {"combination_of_columns": grain}}}]})
     (OUT / "marts.yml").write_text(yaml.safe_dump({"version": 2, "models": models}, sort_keys=False, width=200),

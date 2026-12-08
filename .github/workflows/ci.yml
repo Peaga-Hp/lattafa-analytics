@@ -1,0 +1,43 @@
+# CI (step 1.7): a throwaway Postgres, the generator in sample mode, the raw load and dbt build. No secrets needed.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci_only_throwaway
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SUPABASE_DB_HOST: localhost
+      SUPABASE_DB_PORT: "5432"
+      SUPABASE_DB_NAME: postgres
+      SUPABASE_DB_USER: postgres
+      SUPABASE_DB_PASSWORD: ci_only_throwaway
+      SUPABASE_DB_SSLMODE: disable
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+      - run: python -m generator --scale 0.05 --write
+      - run: python -m loader.load
+      - run: python scripts/dbt.py deps
+      - run: python scripts/dbt.py seed
+      - run: python scripts/dbt.py build --exclude resource_type:seed
