@@ -55,9 +55,9 @@ metrics:
   - id: acquisition_shipping
     name: {pt: "Transporte de aquisição", en: "Acquisition shipping cost"}
     formula:
-      pt: "B2C: frete pago à transportadora, inclusive de pedidos estornados. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF."
-      en: "B2C: freight paid to the carrier, refunded orders included. B2B: whole-term estimate from the average freight per box in the state."
-    from: {mart_acquisition_monthly: [shipping_cost]}
+      pt: "B2C: frete pago à transportadora (inclusive de pedidos estornados) menos o frete cobrado do cliente. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF."
+      en: "B2C: freight paid to the carrier (refunded orders included) minus the shipping fee charged to the customer. B2B: whole-term estimate from the average freight per box in the state."
+    from: {mart_acquisition_monthly: [shipping_net, shipping_cost]}
     pages: [acquisition, ecommerce, sales]
   - id: acquisition_gross_profit
     name: {pt: "Lucro Bruto de aquisição", en: "Acquisition gross profit"}
@@ -131,8 +131,8 @@ metrics:
   - id: shipping_fee_charged
     name: {pt: "Frete cobrado do cliente", en: "Shipping fee charged"}
     formula:
-      pt: "Frete pago pelo cliente nos pedidos pagos. Informativo: não entra na DRE."
-      en: "Shipping paid by customers on paid orders. Informative only: not part of the income statement."
+      pt: "Frete pago pelo cliente nos pedidos pagos. Não é receita: abate o custo de transporte."
+      en: "Shipping paid by customers on paid orders. Not revenue: it is deducted from the transport cost."
     from: {mart_acquisition_monthly: [shipping_fee_charged]}
     pages: [ecommerce]
 
@@ -243,8 +243,10 @@ metrics:
     pages: [admin]
   - id: monthly_shipping
     name: {pt: "Transporte do mês", en: "Monthly shipping cost"}
-    formula: {pt: "Faturas da transportadora no mês.", en: "Carrier charges of the month."}
-    from: {mart_admin_monthly: [shipping_cost]}
+    formula:
+      pt: "Frete pago à transportadora no mês menos o frete cobrado dos clientes (devolvido nos estornos)."
+      en: "Freight paid to the carrier in the month minus the shipping fee charged to customers (returned on refunds)."
+    from: {mart_admin_monthly: [shipping_net, shipping_cost, shipping_fee_charged]}
     pages: [admin]
   - id: monthly_gross_profit
     name: {pt: "Lucro Bruto Mensal", en: "Monthly gross profit"}
@@ -286,8 +288,8 @@ metrics:
   - id: roi_month
     name: {pt: "ROI Mensal", en: "Monthly ROI"}
     formula:
-      pt: "Lucro Operacional ÷ (CMV + transporte + marketing + folha). Impostos ficam fora dos custos."
-      en: "Operating profit ÷ (COGS + shipping + marketing + payroll). Taxes are not counted as a cost."
+      pt: "Lucro Operacional ÷ (CMV + transporte líquido + marketing + folha). Impostos ficam fora dos custos."
+      en: "Operating profit ÷ (COGS + net shipping + marketing + payroll). Taxes are not counted as a cost."
     from: {mart_admin_monthly: [roi_month, total_costs]}
     pages: [admin]
 

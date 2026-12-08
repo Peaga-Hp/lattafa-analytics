@@ -22,6 +22,10 @@ checks as (
         (select sum(spend_brl) from {{ ref('fct_marketing_spend') }})
     union all select 'shipping of admin = carrier invoices', (select sum(shipping_cost) from adm),
         (select sum(freight_cost_brl) from {{ ref('stg_logistics__freight_charges') }})
+    union all select 'shipping fee of the year is the same in both views',
+        (select sum(shipping_fee_charged) from adm), (select sum(shipping_fee_charged) from acq)
+    union all select 'transport line = carrier cost - fee charged',
+        (select sum(shipping_net) from adm), (select sum(shipping_cost - shipping_fee_charged) from adm)
     union all select 'payroll of admin = payroll', (select sum(commercial_team + other_payroll) from adm),
         (select sum(total_cost) from {{ ref('fct_payroll') }})
     union all select 'commercial team of acquisition = payroll of the months with new contracts',

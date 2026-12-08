@@ -16,7 +16,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Impostos | Receita Nova × alíquota única (34%). | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Receita Líquida de aquisição | Receita Nova − impostos. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | CMV de aquisição | Unidades × custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
-| Transporte de aquisição | B2C: frete pago à transportadora, inclusive de pedidos estornados. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
+| Transporte de aquisição | B2C: frete pago à transportadora (inclusive de pedidos estornados) menos o frete cobrado do cliente. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Lucro Bruto de aquisição | Receita Líquida − CMV − transporte. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Marketing | Investimento em mídia em BRL (PTAX de venda), com comissões de afiliado aprovadas. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Time comercial de aquisição | Folha comercial do mês, repartida entre os canais pela parcela de contratos novos. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
@@ -37,7 +37,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Impostos | Receita Nova × alíquota única (34%). | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Receita Líquida de aquisição | Receita Nova − impostos. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | CMV de aquisição | Unidades × custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
-| Transporte de aquisição | B2C: frete pago à transportadora, inclusive de pedidos estornados. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
+| Transporte de aquisição | B2C: frete pago à transportadora (inclusive de pedidos estornados) menos o frete cobrado do cliente. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Lucro Bruto de aquisição | Receita Líquida − CMV − transporte. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Marketing | Investimento em mídia em BRL (PTAX de venda), com comissões de afiliado aprovadas. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Margem de Contribuição de aquisição | Lucro Bruto − marketing − time comercial. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
@@ -45,7 +45,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Clientes e contratos novos | B2C: clientes cadastrados no período, no mês da 1ª compra paga. B2B: contratos assinados. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | CAC | B2C: marketing ÷ clientes de 1ª compra. B2B: (marketing + time comercial) ÷ contratos novos. Nunca uma média dos dois. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | ROAS | Receita Nova B2C ÷ investimento em mídia B2C, também por canal. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
-| Frete cobrado do cliente | Frete pago pelo cliente nos pedidos pagos. Informativo: não entra na DRE. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
+| Frete cobrado do cliente | Frete pago pelo cliente nos pedidos pagos. Não é receita: abate o custo de transporte. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Clientes novos e recorrentes | Novos: clientes de 1ª compra no mês. Recorrentes: compradores do mês menos os novos. | `fct_orders`, `int_acquisition_costs` | pedido |
 | Venda bruta por categoria | Quantidade × preço dos itens de pedidos pagos, antes dos descontos do pedido. | `fct_order_items`, `dim_product_b2c` | item de pedido |
 | Formas de pagamento | Pedidos pagos de cada método ÷ pedidos pagos. | `fct_orders` | pedido |
@@ -60,7 +60,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Impostos | Receita Nova × alíquota única (34%). | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Receita Líquida de aquisição | Receita Nova − impostos. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | CMV de aquisição | Unidades × custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
-| Transporte de aquisição | B2C: frete pago à transportadora, inclusive de pedidos estornados. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
+| Transporte de aquisição | B2C: frete pago à transportadora (inclusive de pedidos estornados) menos o frete cobrado do cliente. B2B: estimativa do prazo inteiro pelo frete médio por caixa na UF. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Lucro Bruto de aquisição | Receita Líquida − CMV − transporte. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Marketing | Investimento em mídia em BRL (PTAX de venda), com comissões de afiliado aprovadas. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
 | Time comercial de aquisição | Folha comercial do mês, repartida entre os canais pela parcela de contratos novos. | `mart_acquisition_monthly` | mês × linha de negócio × canal |
@@ -87,7 +87,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Impostos do mês | Receita Mensal × alíquota única. | `mart_admin_monthly` | mês |
 | Receita Líquida Mensal | Receita Mensal − impostos. | `mart_admin_monthly` | mês |
 | CMV do mês | Custo dos itens vendidos no mês, menos o dos estornos, mais as caixas B2B faturadas. | `mart_admin_monthly` | mês |
-| Transporte do mês | Faturas da transportadora no mês. | `mart_admin_monthly` | mês |
+| Transporte do mês | Frete pago à transportadora no mês menos o frete cobrado dos clientes (devolvido nos estornos). | `mart_admin_monthly` | mês |
 | Lucro Bruto Mensal | Receita Líquida − CMV − transporte. | `mart_admin_monthly` | mês |
 | Marketing do mês | Investimento em mídia do mês. | `mart_admin_monthly` | mês |
 | Time comercial do mês | Folha da área comercial. | `mart_admin_monthly` | mês |
@@ -95,7 +95,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Folha das demais áreas | Folha de todas as áreas, exceto a comercial. | `mart_admin_monthly` | mês |
 | Lucro Operacional / Real | Margem de Contribuição − folha das demais áreas. | `mart_admin_monthly` | mês |
 | LTV Mensal | Lucro Bruto da aquisição do mês (contratos inteiros + e-commerce do mês). | `mart_admin_monthly` | mês |
-| ROI Mensal | Lucro Operacional ÷ (CMV + transporte + marketing + folha). Impostos ficam fora dos custos. | `mart_admin_monthly` | mês |
+| ROI Mensal | Lucro Operacional ÷ (CMV + transporte líquido + marketing + folha). Impostos ficam fora dos custos. | `mart_admin_monthly` | mês |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 | Previsão de 3 meses e cenários | Receita Mensal prevista em mart_forecast: p10 (pessimista), p50 (base) e p90 (otimista) de 10.000 cenários. | `mart_forecast` | mês × componente |
 | Chance de bater a meta | % dos cenários acima da meta do trimestre (mesmos meses do ano anterior + 10%), em mart_forecast. | `mart_forecast` | mês × componente |
@@ -117,7 +117,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Taxes | New Revenue × single tax rate (34%). | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition net revenue | New Revenue − taxes. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition COGS | Units × unit cost of the sale month. A contract uses the signing month cost for its whole term. | `mart_acquisition_monthly` | month × business line × channel |
-| Acquisition shipping cost | B2C: freight paid to the carrier, refunded orders included. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
+| Acquisition shipping cost | B2C: freight paid to the carrier (refunded orders included) minus the shipping fee charged to the customer. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition gross profit | Net revenue − COGS − shipping. | `mart_acquisition_monthly` | month × business line × channel |
 | Marketing | Media spend in BRL (PTAX sell rate), with approved affiliate commissions. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition sales team | Sales payroll of the month, split across sources by their share of new contracts. | `mart_acquisition_monthly` | month × business line × channel |
@@ -138,7 +138,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Taxes | New Revenue × single tax rate (34%). | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition net revenue | New Revenue − taxes. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition COGS | Units × unit cost of the sale month. A contract uses the signing month cost for its whole term. | `mart_acquisition_monthly` | month × business line × channel |
-| Acquisition shipping cost | B2C: freight paid to the carrier, refunded orders included. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
+| Acquisition shipping cost | B2C: freight paid to the carrier (refunded orders included) minus the shipping fee charged to the customer. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition gross profit | Net revenue − COGS − shipping. | `mart_acquisition_monthly` | month × business line × channel |
 | Marketing | Media spend in BRL (PTAX sell rate), with approved affiliate commissions. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition contribution margin | Gross profit − marketing − sales team. | `mart_acquisition_monthly` | month × business line × channel |
@@ -146,7 +146,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | New customers and contracts | B2C: customers who signed up in the period, in the month of their first paid order. B2B: contracts signed. | `mart_acquisition_monthly` | month × business line × channel |
 | CAC | B2C: marketing ÷ first-time buyers. B2B: (marketing + sales team) ÷ new contracts. Never a blend of both. | `mart_acquisition_monthly` | month × business line × channel |
 | ROAS | B2C New Revenue ÷ B2C media spend, also by channel. | `mart_acquisition_monthly` | month × business line × channel |
-| Shipping fee charged | Shipping paid by customers on paid orders. Informative only: not part of the income statement. | `mart_acquisition_monthly` | month × business line × channel |
+| Shipping fee charged | Shipping paid by customers on paid orders. Not revenue: it is deducted from the transport cost. | `mart_acquisition_monthly` | month × business line × channel |
 | New and returning customers | New: first-time buyers of the month. Returning: buyers of the month minus the new ones. | `fct_orders`, `int_acquisition_costs` | order |
 | Gross sales by category | Quantity × price of the lines of paid orders, before order discounts. | `fct_order_items`, `dim_product_b2c` | order line |
 | Payment methods | Paid orders per method ÷ paid orders. | `fct_orders` | order |
@@ -161,7 +161,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Taxes | New Revenue × single tax rate (34%). | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition net revenue | New Revenue − taxes. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition COGS | Units × unit cost of the sale month. A contract uses the signing month cost for its whole term. | `mart_acquisition_monthly` | month × business line × channel |
-| Acquisition shipping cost | B2C: freight paid to the carrier, refunded orders included. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
+| Acquisition shipping cost | B2C: freight paid to the carrier (refunded orders included) minus the shipping fee charged to the customer. B2B: whole-term estimate from the average freight per box in the state. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition gross profit | Net revenue − COGS − shipping. | `mart_acquisition_monthly` | month × business line × channel |
 | Marketing | Media spend in BRL (PTAX sell rate), with approved affiliate commissions. | `mart_acquisition_monthly` | month × business line × channel |
 | Acquisition sales team | Sales payroll of the month, split across sources by their share of new contracts. | `mart_acquisition_monthly` | month × business line × channel |
@@ -188,7 +188,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Monthly taxes | Monthly revenue × single tax rate. | `mart_admin_monthly` | month |
 | Monthly net revenue | Monthly revenue − taxes. | `mart_admin_monthly` | month |
 | Monthly COGS | Cost of the items sold in the month, minus refunds, plus the B2B boxes invoiced. | `mart_admin_monthly` | month |
-| Monthly shipping cost | Carrier charges of the month. | `mart_admin_monthly` | month |
+| Monthly shipping cost | Freight paid to the carrier in the month minus the shipping fee charged to customers (returned on refunds). | `mart_admin_monthly` | month |
 | Monthly gross profit | Net revenue − COGS − shipping. | `mart_admin_monthly` | month |
 | Monthly marketing | Media spend of the month. | `mart_admin_monthly` | month |
 | Monthly sales team | Payroll of the sales area. | `mart_admin_monthly` | month |
@@ -196,7 +196,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | Other payroll | Payroll of every area but sales. | `mart_admin_monthly` | month |
 | Operating profit | Contribution margin − other payroll. | `mart_admin_monthly` | month |
 | Monthly LTV | Gross profit of the month's acquisition (whole contracts + e-commerce of the month). | `mart_admin_monthly` | month |
-| Monthly ROI | Operating profit ÷ (COGS + shipping + marketing + payroll). Taxes are not counted as a cost. | `mart_admin_monthly` | month |
+| Monthly ROI | Operating profit ÷ (COGS + net shipping + marketing + payroll). Taxes are not counted as a cost. | `mart_admin_monthly` | month |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
 | 3-month forecast and scenarios | Forecast monthly revenue in mart_forecast: p10 (pessimistic), p50 (base) and p90 (optimistic) of 10,000 scenarios. | `mart_forecast` | month × component |
 | Chance of hitting the target | % of scenarios above the quarter target (same months of last year + 10%), in mart_forecast. | `mart_forecast` | month × component |

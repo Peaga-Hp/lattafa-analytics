@@ -194,6 +194,9 @@ def test_budget_targets_follow_the_metric_dictionary(full):
     realized = kept.groupby(kept["created_at"].dt.tz_localize(None).dt.to_period("M"))["_net_brl"].sum()
     rows = budget[(budget["kpi"] == "receita_nova") & (budget["business_line"] == "b2c")]
     target = rows.set_index(pd.to_datetime(rows["budget_month"]).dt.to_period("M"))["target_value"].astype(float)
-    assert (realized / target).between(0.95, 1.055).all()
+    noise = sim.config["finance"]["budget_target_noise"]
+    attainment = realized / target
+    assert attainment.between(0.995 / (1 + noise), 1.005 / (1 - noise)).all()
+    assert (attainment < 0.9).any() and (attainment >= 1).any()          # some months miss the target, some beat it
     roas = budget[(budget["kpi"] == "roas") & (budget["channel"] == "meta_ads")]["target_value"].astype(float)
     assert roas.nunique() == 1 and 0.92 * 2.8 < roas.iloc[0] < 0.97 * 2.8      # restated without shipping and refunds

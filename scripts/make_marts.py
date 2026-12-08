@@ -178,7 +178,8 @@ join {ref('int_orders_enriched')} o using (order_id)
     {campaign('o.utm_campaign')},
     o.order_date, r.refund_type, o.currency, r.amount,
     round(r.amount * o.fx_rate_buy, 2) as amount_brl,
-    round(o.net_revenue_brl * r.amount / o.total_amount, 2) as net_revenue_reversed_brl
+    round(o.net_revenue_brl * r.amount / o.total_amount, 2) as net_revenue_reversed_brl,
+    round(o.shipping_fee * o.fx_rate_buy * r.amount / o.total_amount, 2) as shipping_fee_reversed_brl
 from {ref('stg_shop__refunds')} r
 join {ref('int_orders_enriched')} o using (order_id)
 join {ref('stg_shop__customers')} c using (customer_id)
@@ -310,7 +311,7 @@ FACT_DOCS = {
     "fct_orders": ("pedido", "transacional", "Todos os status; receita líquida e total em BRL e custo do frete."),
     "fct_order_items": ("item de pedido", "transacional", "Quantidade, preço e valor bruto em BRL por produto."),
     "fct_payments": ("tentativa de pagamento", "transacional", "Método, parcelas, status e valor."),
-    "fct_refunds": ("estorno ou chargeback", "transacional", "Data do estorno, valor devolvido e receita líquida revertida."),
+    "fct_refunds": ("estorno ou chargeback", "transacional", "Data do estorno, valor devolvido, receita líquida e frete cobrado revertidos."),
     "fct_leads": ("lead", "snapshot acumulado", "Data de cada etapa do funil, do lead ao ganho ou perda, e valor do negócio."),
     "fct_deal_stage_changes": ("mudança de etapa de um negócio", "transacional", "Etapa de origem e de destino."),
     "fct_activities": ("atividade comercial", "transacional", "Tipo e resultado."),

@@ -94,7 +94,7 @@ def build_payroll(sim: Sim, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame, payroll: pd.DataFrame) -> pd.DataFrame:
     """Monthly budget of the five KPIs, by business line and channel. The board approves targets
-    close to what the plan delivers (±5% for the volumes). Targets follow the metric dictionary: B2C New Revenue
+    around what the plan delivers (config budget_target_noise, for all but ROAS). Targets follow the metric dictionary: B2C New Revenue
     is items - discounts - refunds, without shipping, and the B2C CAC divides by first-time buyers. The config
     ROAS values are measured on the total paid (with shipping and refunded orders), so the targets restate them."""
     rng = sim.rng("finance.budget")
@@ -116,8 +116,10 @@ def build_budget(sim: Sim, tables: dict[str, pd.DataFrame], ledger: pd.DataFrame
     commercial_cost = commercial["base_salary"] + commercial["commission"] + commercial["employer_charges"]
     commercial_by_month = commercial_cost.groupby(commercial["payroll_month"]).sum()
 
+    noise = sim.config["finance"]["budget_target_noise"]
+
     def target(value: float) -> float:
-        return round(float(value) * rng.uniform(0.95, 1.05), 2)
+        return round(float(value) * rng.uniform(1 - noise, 1 + noise), 2)
 
     channel_business = {c: ("b2b" if c in DAILY_B2B + ["trade_shows"] else "b2c") for c in mk["channels"]}
     rows = []

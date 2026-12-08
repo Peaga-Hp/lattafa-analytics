@@ -258,7 +258,8 @@ def render() -> str:
         "- **Transporte do contrato:** estimado pelo frete médio por caixa já faturado na mesma UF, porque as entregas "
         "futuras ainda não aconteceram.",
         "- **Pedido estornado:** a receita e o CMV saem (a mercadoria volta); o frete pago continua como custo.",
-        "- **Frete cobrado do cliente** não é receita nem abate o transporte: fica na coluna `shipping_fee_charged`.",
+        "- **Frete cobrado do cliente** não é receita: abate o custo de transporte. A linha de transporte da DRE é "
+        "`shipping_net`; `shipping_cost` guarda o valor pago à transportadora.",
         "- **ROI Mensal:** Lucro Operacional dividido por CMV, transporte, marketing e folha (sem impostos).",
         "- **Status da meta:** verde a partir de 100%, amarelo de 90% a 100%, vermelho abaixo. No CAC, menor é melhor.",
         "",

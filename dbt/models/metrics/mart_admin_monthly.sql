@@ -1,10 +1,12 @@
 -- Administrative DRE (step 2.2): one row per month, each amount in the month it happens. B2C sales count in the month
--- of purchase and refunds in the month of the refund; B2B counts the invoices of the month.
+-- of purchase and refunds in the month of the refund; B2B counts the invoices of the month. The shipping fee charged to
+-- the customer is deducted from the carrier cost (shipping_net), which is the transport line of the DRE.
 with months as (
     select distinct month_start as month from {{ ref('dim_date') }} where date_day between '2025-12-01' and '2026-11-30'
 ),
 sales as (
-    select date_trunc('month', o.order_date)::date as month, sum(o.net_revenue_brl) as revenue, sum(c.cogs_brl) as cogs
+    select date_trunc('month', o.order_date)::date as month, sum(o.net_revenue_brl) as revenue, sum(c.cogs_brl) as cogs,
+        sum(round(o.shipping_fee * o.fx_rate_buy, 2)) as shipping_fee
     from {{ ref('int_orders_enriched') }} o
     left join {{ ref('int_order_costs') }} c using (order_id)
     where o.status in ('paid', 'refunded')
@@ -12,7 +14,8 @@ sales as (
 ),
 refunds as (
     select date_trunc('month', r.date_day)::date as month, sum(r.net_revenue_reversed_brl) as revenue,
-        sum(c.cogs_brl * r.amount / o.total_amount) as cogs
+        sum(c.cogs_brl * r.amount / o.total_amount) as cogs,
+        sum(r.shipping_fee_reversed_brl) as shipping_fee
     from {{ ref('fct_refunds') }} r
     join {{ ref('int_orders_enriched') }} o using (order_id)
     join {{ ref('int_order_costs') }} c using (order_id)
@@ -53,6 +56,7 @@ base as (
         coalesce(b.revenue, 0) as revenue_b2b,
         coalesce(s.cogs, 0) - coalesce(r.cogs, 0) + coalesce(g.cogs, 0) as cogs,
         coalesce(f.shipping_cost, 0) as shipping_cost,
+        coalesce(s.shipping_fee, 0) - coalesce(r.shipping_fee, 0) as shipping_fee_charged,
         coalesce(k.marketing, 0) as marketing,
         coalesce(p.commercial_team, 0) as commercial_team,
         coalesce(p.other_payroll, 0) as other_payroll,
@@ -68,20 +72,20 @@ base as (
     left join acquired a using (month)
 ),
 dre as (
-    select b.*, revenue_b2c + revenue_b2b as revenue, (revenue_b2c + revenue_b2b) * {{ tax_rate('b.month') }} as taxes
+    select b.*, shipping_cost - shipping_fee_charged as shipping_net, revenue_b2c + revenue_b2b as revenue, (revenue_b2c + revenue_b2b) * {{ tax_rate('b.month') }} as taxes
     from base b
 ),
 profit as (
     select d.*,
         revenue - taxes as net_revenue,
-        revenue - taxes - cogs - shipping_cost as gross_profit,
-        revenue - taxes - cogs - shipping_cost - marketing - commercial_team as contribution_margin,
-        revenue - taxes - cogs - shipping_cost - marketing - commercial_team - other_payroll as operating_profit,
-        cogs + shipping_cost + marketing + commercial_team + other_payroll as total_costs
+        revenue - taxes - cogs - shipping_net as gross_profit,
+        revenue - taxes - cogs - shipping_net - marketing - commercial_team as contribution_margin,
+        revenue - taxes - cogs - shipping_net - marketing - commercial_team - other_payroll as operating_profit,
+        cogs + shipping_net + marketing + commercial_team + other_payroll as total_costs
     from dre d
 )
 select
-    month, revenue_b2c, revenue_b2b, revenue, taxes, net_revenue, cogs, shipping_cost, gross_profit, marketing,
+    month, revenue_b2c, revenue_b2b, revenue, taxes, net_revenue, cogs, shipping_cost, shipping_fee_charged, shipping_net, gross_profit, marketing,
     commercial_team, contribution_margin, other_payroll, operating_profit, ltv_month, total_costs,
     operating_profit / nullif(total_costs, 0) as roi_month
 from profit

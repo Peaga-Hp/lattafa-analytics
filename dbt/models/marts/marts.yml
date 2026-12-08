@@ -209,7 +209,7 @@ models:
         combination_of_columns:
         - payment_id
 - name: fct_refunds
-  description: "Uma linha por estorno ou chargeback (transacional). Data do estorno, valor devolvido e receita l\xEDquida revertida."
+  description: "Uma linha por estorno ou chargeback (transacional). Data do estorno, valor devolvido, receita l\xEDquida e frete cobrado revertidos."
   columns:
   - name: date_day
     data_tests:

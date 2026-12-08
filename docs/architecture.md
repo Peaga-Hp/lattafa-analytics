@@ -293,7 +293,7 @@ erDiagram
 | `fct_orders` | pedido | transacional | Todos os status; receita líquida e total em BRL e custo do frete. |
 | `fct_order_items` | item de pedido | transacional | Quantidade, preço e valor bruto em BRL por produto. |
 | `fct_payments` | tentativa de pagamento | transacional | Método, parcelas, status e valor. |
-| `fct_refunds` | estorno ou chargeback | transacional | Data do estorno, valor devolvido e receita líquida revertida. |
+| `fct_refunds` | estorno ou chargeback | transacional | Data do estorno, valor devolvido, receita líquida e frete cobrado revertidos. |
 | `fct_leads` | lead | snapshot acumulado | Data de cada etapa do funil, do lead ao ganho ou perda, e valor do negócio. |
 | `fct_deal_stage_changes` | mudança de etapa de um negócio | transacional | Etapa de origem e de destino. |
 | `fct_activities` | atividade comercial | transacional | Tipo e resultado. |
@@ -360,7 +360,7 @@ Em cascata: Receita, menos impostos (alíquota única de 34%), menos CMV e trans
 - **CMV** pelo custo do mês da venda. No contrato, o custo do mês da assinatura vale para todo o prazo.
 - **Transporte do contrato:** estimado pelo frete médio por caixa já faturado na mesma UF, porque as entregas futuras ainda não aconteceram.
 - **Pedido estornado:** a receita e o CMV saem (a mercadoria volta); o frete pago continua como custo.
-- **Frete cobrado do cliente** não é receita nem abate o transporte: fica na coluna `shipping_fee_charged`.
+- **Frete cobrado do cliente** não é receita: abate o custo de transporte. A linha de transporte da DRE é `shipping_net`; `shipping_cost` guarda o valor pago à transportadora.
 - **ROI Mensal:** Lucro Operacional dividido por CMV, transporte, marketing e folha (sem impostos).
 - **Status da meta:** verde a partir de 100%, amarelo de 90% a 100%, vermelho abaixo. No CAC, menor é melhor.
 

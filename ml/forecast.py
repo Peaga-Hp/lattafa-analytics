@@ -27,7 +27,7 @@ from ml.lead_scoring import connect
 SEED = 42
 SCENARIOS = 10_000
 HORIZON = 3
-TARGET_GROWTH = 0.10             # quarter target: same months of last year + 10% (premise, open to change)
+TARGET_GROWTH = 0.10             # quarter target: same months of last year + 10% (approved 08/12/2026)
 MIN_B2C_SIGMA = 0.15             # floor of the B2C uncertainty ahead: one year of season is a single observation
 OPEN_STAGES = ("opportunity", "proposal", "negotiation")
 BACKTEST_MONTHS = 6              # origins: the last 6 months that still have 3 months of actuals

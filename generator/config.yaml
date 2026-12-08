@@ -227,6 +227,7 @@ team:
 
 # ---------------------------------------------------------------- Finance
 finance:
+  budget_target_noise: 0.15     # board targets sit within +-15% of what happens (approved 08/12/2026), so some are missed
   tax_rate: 0.34                # B10: single rate on revenue (ICMS 25% SP + PIS/COFINS monophasic)
   cogs_pct_of_net_revenue: 0.35 # B11: ~65% gross margin; per-SKU spread in 0.8
   shipping_cost_brl:            # B12: per B2C order, paid by the company above the free-shipping threshold

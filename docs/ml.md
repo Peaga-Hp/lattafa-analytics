@@ -58,7 +58,7 @@ O projeto tem três modelos. Os três erram menos que métodos simples, com folg
 | B2B: negócios abertos | Chance da etapa, ajustada pelo lead score, e mês provável de fechamento |
 | B2B: negócios que ainda não existem | O que esse grupo faturou nos meses passados |
 
-São 10.000 cenários. A **meta do trimestre** é uma premissa: os mesmos meses do ano anterior mais 10%.
+São 10.000 cenários. A **meta do trimestre** é uma premissa, aprovada em 08/12/2026: os mesmos meses do ano anterior mais 10%.
 
 ### Teste com meses passados (*backtest*)
 
