@@ -21,6 +21,7 @@ from generator.geo import STATES
 
 Z90 = 1.2816                      # 90th percentile of the standard normal
 LOST_REASONS = (["preco", "concorrente", "sem_orcamento", "timing"], [0.35, 0.30, 0.20, 0.15])
+ANSWERED = ("connected", "replied", "held")     # outcomes in which the lead answered
 ACTIVITY_OUTCOMES = {             # outcome of each activity type: (values, probabilities)
     "call": (["connected", "no_answer"], [0.35, 0.65]),
     "email": (["replied", "sent"], [0.20, 0.80]),
@@ -128,7 +129,74 @@ def _lead_origins(sim: Sim, rng: np.random.Generator, campaigns: pd.DataFrame, n
     return created, origin, campaign
 
 
-def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray, origin: np.ndarray) -> dict[str, np.ndarray]:
+def _touch_rate(sim: Sim) -> float:
+    """Touches per second of lead life: the mean per lead over the expected life of a lead, both from the config."""
+    b2b = sim.config["b2b"]
+    f, lag = b2b["funnel_conversion"], b2b["lag_days"]
+    meeting = (lag["meeting"]["min"] + lag["meeting"]["max"]) / 2
+    after_mql = (1 - f["mql_to_sql"]) * lag["stall_mean"] + f["mql_to_sql"] * (lag["sql_mean"] + meeting)
+    life = (1 - f["lead_to_mql"]) * lag["disqualify_mean"] + f["lead_to_mql"] * (lag["mql_mean"] + after_mql)
+    return b2b["activities"]["per_lead_mean"] / (life * 86400)
+
+
+def _touches(sim: Sim, rng: np.random.Generator, start: np.ndarray, stop: np.ndarray):
+    """Touches at a constant rate between start and stop: lead position and moment of each one. A constant rate means
+    that the count up to any moment depends only on the time elapsed until then, never on what happens later."""
+    life = (stop - start).astype("timedelta64[s]").astype(float)
+    pos = np.repeat(np.arange(start.size), rng.poisson(_touch_rate(sim) * life))
+    a, b = start.astype("int64")[pos], stop.astype("int64")[pos]
+    return pos, (a + (rng.random(pos.size) * (b - a)).astype("int64")).astype("datetime64[ns]")
+
+
+def _activity_kinds(sim: Sim, rng: np.random.Generator, n: int):
+    """Type and outcome of n activities."""
+    share = sim.config["b2b"]["activities"]["types"]
+    p = np.array(list(share.values()), dtype=float)
+    types = rng.choice(list(share), size=n, p=p / p.sum())
+    outcome = np.empty(n, dtype=object)
+    for t in share:
+        m = types == t
+        values, probs = ACTIVITY_OUTCOMES[t]
+        outcome[m] = rng.choice(values, size=m.sum(), p=probs)
+    return types, outcome
+
+
+def _lead_signal(sim: Sim, leads: pd.DataFrame, origin: np.ndarray, created: np.ndarray, touches: dict) -> np.ndarray:
+    """Relative chance of winning of each lead, from what is known at MQL (config b2b.lead_signal)."""
+    s = sim.config["b2b"]["lead_signal"]
+    pos, when = touches["pos"], touches["when"]
+    first = np.full(created.size, np.inf)
+    np.minimum.at(first, pos, (when - created[pos]).astype("timedelta64[s]").astype(float))
+    answered = np.zeros(created.size, dtype=bool)
+    answered[pos[np.isin(touches["outcome"], ANSWERED)]] = True
+
+    signal = np.array([s["origin"][o] for o in origin], dtype=float)
+    signal *= leads["company_type"].map(s["company_type"]).to_numpy(dtype=float)
+    signal *= leads["store_count"].map(s["store_count"]).to_numpy(dtype=float)
+    signal *= np.where(np.isinf(first), s["no_contact_before_mql"],
+                       np.where(first <= 86400, s["contact_within_24h"], 1.0))
+    signal *= np.where(answered, s["lead_answered"], 1.0)
+    return signal
+
+
+def _stage_chances(sim: Sim, signal: np.ndarray, is_mql: np.ndarray) -> dict[str, np.ndarray]:
+    """Chance of passing each stage after MQL. The average of every stage stays at the B16 rate, and between two leads
+    the chance of going all the way is proportional to their signal."""
+    b2b = sim.config["b2b"]
+    split = b2b["lead_signal"]["stage_split"]
+    reach = is_mql.astype(float)                       # chance of each lead being at the stage
+    out = {}
+    for stage, rate in b2b["funnel_conversion"].items():
+        if stage not in split:
+            continue
+        factor = signal ** split[stage]
+        out[stage] = np.clip(rate * factor / np.average(factor, weights=reach), 0, 0.95)
+        reach = reach * out[stage]
+    return out
+
+
+def _funnel(sim: Sim, rng: np.random.Generator, leads: pd.DataFrame, created: np.ndarray,
+            origin: np.ndarray) -> dict[str, np.ndarray]:
     """Lead stages (B16) with the lags between them. Returns the visible dates and statuses."""
     b2b = sim.config["b2b"]
     f, lag, cyc = b2b["funnel_conversion"], b2b["lag_days"], b2b["sales_cycle_days"]
@@ -137,9 +205,7 @@ def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray, origin: np.
     end = (sim.end + pd.Timedelta(days=1)).to_datetime64()          # first instant after the period
 
     mql_plan = rng.random(n) < f["lead_to_mql"] * lead_conversion_factor(sim, created, origin)   # shocks (0.10)
-    sql_plan = mql_plan & (rng.random(n) < f["mql_to_sql"])
-    held = sql_plan & (rng.random(n) < f["sql_to_opportunity"])
-    won = held & (rng.random(n) < f["opportunity_to_won"])
+    to_sql, to_meeting, to_won = rng.random(n), rng.random(n), rng.random(n)
 
     mql = _add_days(created, rng.exponential(lag["mql_mean"], n))
     sql = _add_days(mql, rng.exponential(lag["sql_mean"], n))
@@ -149,10 +215,26 @@ def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray, origin: np.
                         _add_days(meeting, 1))
 
     disq_top = _add_days(created, rng.exponential(lag["disqualify_mean"], n))
-    disq_stall = _add_days(mql, rng.exponential(lag["stall_mean"], n))
-    disq = np.where(~mql_plan, disq_top, np.where(mql_plan & ~sql_plan, disq_stall, meeting))
+    stall_days = rng.exponential(lag["stall_mean"], n)
 
     mql_ok = mql_plan & (mql < end)
+
+    # Touches until the score moment (MQL), or until a lead that never becomes one is dropped. They come before the
+    # later stages because what happened in them changes the chance of winning.
+    touch_rng = sim.rng("b2b.touches")
+    # A lead still open on the last day is alive until then, so it keeps being touched.
+    first_stop = np.where(mql_ok, mql, np.minimum(np.where(mql_plan, end, disq_top), end))
+    pos, when = _touches(sim, touch_rng, created, first_stop)
+    types, outcome = _activity_kinds(sim, touch_rng, pos.size)
+    touches = {"pos": pos, "when": when, "type": types, "outcome": outcome}
+    chance = _stage_chances(sim, _lead_signal(sim, leads, origin, created, touches), mql_ok)
+    sql_plan = mql_plan & (to_sql < chance["mql_to_sql"])
+    held = sql_plan & (to_meeting < chance["sql_to_opportunity"])
+    won = held & (to_won < chance["opportunity_to_won"])
+    disq_stall = _add_days(mql, stall_days)
+    disq = np.where(~mql_plan, disq_top, np.where(mql_plan & ~sql_plan, disq_stall, meeting))
+    alive_until = np.minimum(disq, end)              # dropped, or turned into an opportunity (meeting held)
+
     sql_ok = sql_plan & mql_ok & (sql < end)
     meet_ok = held & sql_ok & (meeting < end)
     disq_ok = np.where(~mql_plan, disq_top < end,
@@ -164,7 +246,7 @@ def _funnel(sim: Sim, rng: np.random.Generator, created: np.ndarray, origin: np.
         "mql_at": np.where(mql_ok, mql, nat), "sql_at": np.where(sql_ok, sql, nat),
         "converted_at": np.where(meet_ok, meeting, nat), "disqualified_at": np.where(disq_ok, disq, nat),
         "status": status, "held": held, "won": won, "closed_plan": closed,
-        "meeting": meeting, "sql": sql,
+        "meeting": meeting, "sql": sql, "mql_ok": mql_ok, "touches": touches, "alive_until": alive_until,
     }
 
 
@@ -335,27 +417,18 @@ def _activities(sim: Sim, rng: np.random.Generator, leads: pd.DataFrame, funnel:
                 users: pd.DataFrame) -> pd.DataFrame:
     """Calls, e-mails, WhatsApp and meetings on leads (SDR) and on deals after the meeting (closer)."""
     act = sim.config["b2b"]["activities"]
-    types = list(act["types"])
-    type_p = np.array(list(act["types"].values()), dtype=float)
-    type_p = type_p / type_p.sum()
     n = len(leads)
     end = (sim.end + pd.Timedelta(days=1)).to_datetime64()
+    touch_rng = sim.rng("b2b.touches")
 
-    created = leads["created_at"].to_numpy()
-    last = created.copy()
-    for key in ("mql_at", "sql_at", "converted_at", "disqualified_at"):
-        v = funnel[key]
-        newer = ~np.isnat(v) & (v > last)
-        last[newer] = v[newer]
-
-    # Touches happen at a constant daily rate while the lead is alive, so the count up to any moment depends only on
-    # the time elapsed until then, never on what happens later. A fixed count per lead spread over its whole life would
-    # leave fewer touches before MQL for the leads that go on, and a lead score would learn the future from it.
-    life = (last - created).astype("timedelta64[s]").astype(float)
-    per_second = act["per_lead_mean"] * n / life.sum()
-    lead_pos = np.repeat(np.arange(n), rng.poisson(per_second * life))
-    c_ns, l_ns = created.astype("int64")[lead_pos], last.astype("int64")[lead_pos]
-    t_lead = (c_ns + (rng.random(lead_pos.size) * (l_ns - c_ns)).astype("int64")).astype("datetime64[ns]")
+    # Lead touches: the ones up to MQL were drawn with the funnel; here, the ones after it, at the same rate.
+    early = funnel["touches"]
+    alive_until = funnel["alive_until"]
+    after = np.where(funnel["mql_ok"], funnel["mql_at"], alive_until)
+    late_pos, late_when = _touches(sim, touch_rng, after, alive_until)
+    late_type, late_outcome = _activity_kinds(sim, touch_rng, late_pos.size)
+    lead_pos = np.concatenate([early["pos"], late_pos])
+    t_lead = np.concatenate([early["when"], late_when])
 
     conv_at = funnel["converted_at"]
     deal_of_lead = np.full(n, -1)
@@ -389,12 +462,9 @@ def _activities(sim: Sim, rng: np.random.Generator, leads: pd.DataFrame, funnel:
         if need.size:
             user[need] = _pick_active(rng, users, role, when[need])
 
-    types_arr = rng.choice(types, size=when.size, p=type_p)
-    outcome = np.empty(when.size, dtype=object)
-    for t in types:
-        m = types_arr == t
-        values, probs = ACTIVITY_OUTCOMES[t]
-        outcome[m] = rng.choice(values, size=m.sum(), p=probs)
+    deal_type, deal_outcome = _activity_kinds(sim, rng, d_pos.size)
+    types_arr = np.concatenate([early["type"], late_type, deal_type])
+    outcome = np.concatenate([early["outcome"], late_outcome, deal_outcome])
 
     order = np.argsort(when, kind="stable")
     out = pd.DataFrame({
@@ -443,7 +513,7 @@ def build_b2b(sim: Sim, base: Base) -> dict[str, pd.DataFrame]:
     # Leads stay in naive wall time until the output: the activities and the contracts compare dates.
     leads = t["raw_crm.leads"].copy()
     created, origin, campaign = _lead_origins(sim, rng, campaigns, len(leads))
-    funnel = _funnel(sim, rng, created, origin)
+    funnel = _funnel(sim, rng, leads, created, origin)
     leads["created_at"] = created
     leads["lead_source"] = origin
     leads["utm_campaign"] = campaign
@@ -596,10 +666,12 @@ def volume_report(sim: Sim, tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
         ("contas (carteira + oportunidades)", sim.scaled(vol["b2b_legacy_contracts"]) + len(deals),
          len(tables["raw_crm.accounts"]), 0.0),
         ("mudanças de etapa (≈3,5 por negócio)", 3.5 * len(deals), len(tables["raw_crm.deal_stage_changes"]), 0.05),
+        # lead touches come at a constant rate while the lead is open, so their count is random and a little below the
+        # mean where the end of the period cuts leads short
         ("atividades (≈3 por lead + ≈4 por negócio)",
          sim.config["b2b"]["activities"]["per_lead_mean"] * n_leads
          + sim.config["b2b"]["activities"]["per_deal_mean"] * len(deals),
-         len(tables["raw_crm.activities"]), 0.03),
+         len(tables["raw_crm.activities"]), 0.05),
         ("faturas (sem meta no config)", np.nan, len(tables["raw_billing.invoices"]), np.nan),
         ("linhas de frete B2B (uma por fatura)", len(tables["raw_billing.invoices"]),
          len(tables["raw_logistics.freight_charges"]), 0.0),

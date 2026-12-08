@@ -32,6 +32,8 @@ help:
 	@echo make architecture  render docs/architecture.md
 	@echo make dre-check ... compare one hand-calculated month with the DRE mart
 	@echo make metrics-doc . render docs/metrics.md and the dbt exposures
+	@echo make score ....... train the lead scoring and write the ml schema
+	@echo make notebooks ... run the notebooks and save their outputs
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt
@@ -100,3 +102,9 @@ dre-check:
 
 metrics-doc:
 	$(VENV_PY) scripts/make_metrics_doc.py
+
+score:
+	$(VENV_PY) -m ml.lead_scoring
+
+notebooks:
+	$(VENV_PY) scripts/run_notebook.py notebooks/lead_scoring.ipynb

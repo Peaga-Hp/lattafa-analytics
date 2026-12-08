@@ -201,15 +201,31 @@ def test_activities_come_after_the_lead_and_by_someone_employed(base, t):
     assert (pd.isna(term) | (term > when)).all()
 
 
-def test_activities_before_mql_do_not_reveal_the_future(t):
-    """The count of touches up to MQL must look the same for leads that later win and leads that do not."""
+def test_activities_before_mql_do_not_reveal_the_future():
+    """With the lead signal switched off, the touches up to MQL must look the same for leads that later advance and
+    leads that do not: any difference would be the future leaking into the count."""
+    sim = Sim.create()
+    signal = sim.config["b2b"]["lead_signal"]
+    for key in ("origin", "company_type", "store_count"):
+        signal[key] = {k: 1.0 for k in signal[key]}
+    for key in ("contact_within_24h", "no_contact_before_mql", "lead_answered"):
+        signal[key] = 1.0
+    t = build_b2b(sim, build_base(sim))
     leads, deals, acts = t["raw_crm.leads"], t["raw_crm.deals"], t["raw_crm.activities"]
     mql = leads.dropna(subset=["mql_at"])[["lead_id", "mql_at"]]
     joined = acts.merge(mql, on="lead_id")
     before = joined[joined["occurred_at"] <= joined["mql_at"]].groupby("lead_id").size()
     counts = mql["lead_id"].map(before).fillna(0)
-    advanced = mql["lead_id"].isin(deals["lead_id"])     # reached a meeting: the larger group, steadier at any scale
-    assert 0.85 < counts[advanced].mean() / counts[~advanced].mean() < 1.18
+    advanced = mql["lead_id"].isin(deals["lead_id"])
+    assert 0.9 < counts[advanced].mean() / counts[~advanced].mean() < 1.1
+
+
+def test_the_lead_signal_changes_who_wins(sim, t):
+    leads, deals = t["raw_crm.leads"], t["raw_crm.deals"]
+    mql = leads.dropna(subset=["mql_at"])
+    won = mql["lead_id"].isin(deals.loc[deals["stage"] == "won", "lead_id"])
+    by_origin = won.groupby(mql["lead_source"]).mean()
+    assert by_origin["referral"] > 1.7 * by_origin["outbound_sdr"]
 
 
 def test_sales_targets_cover_each_seller_month_once(sim, t):

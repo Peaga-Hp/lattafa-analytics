@@ -76,7 +76,7 @@ Razões (CAC, ROAS, ROI) são calculadas por linha. Para agregar, some os valore
 | Meta de SDR: SQLs | SQLs dos leads do SDR no mês, contra a meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: contratos | Negócios ganhos pelo closer no mês, contra a meta. Venda de quem já saiu da empresa não entra em meta. | `mart_seller_targets` | mês × vendedor × KPI |
 | Meta de closer: receita | Valor total (mensalidade × prazo) dos contratos ganhos no mês, contra a meta. Cancelamento posterior não é descontado. | `mart_seller_targets` | mês × vendedor × KPI |
-| Leads abertos por faixa de score | Leads abertos agrupados pela probabilidade do lead scoring. | ainda não construída (subetapa 2.5) |  |
+| Leads abertos por faixa de score | Leads abertos por faixa de score em ml.lead_scores (A: 20% com maior chance; B: 30% seguintes; C: o resto). | ainda não construída (subetapa 2.8) |  |
 | Meta, atingimento e status | Atingimento = realizado ÷ meta (no CAC, meta ÷ realizado). Verde ≥ 100%, amarelo de 90% a 100%, vermelho < 90%. | `mart_kpi_targets` | mês × KPI × linha de negócio × canal |
 
 ## Administrativo
@@ -177,7 +177,7 @@ Ratios (CAC, ROAS, ROI) are computed per row. To aggregate, add the amounts and 
 | SDR target: SQLs | SQLs of the SDR's leads in the month, against target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: contracts | Deals won by the closer in the month, against target. Sales of someone who already left count toward no target. | `mart_seller_targets` | month × seller × KPI |
 | Closer target: revenue | Total value (monthly fee × term) of the contracts won in the month, against target. Later cancellations are not subtracted. | `mart_seller_targets` | month × seller × KPI |
-| Open leads by score band | Open leads grouped by lead scoring probability. | not built yet (step 2.5) |  |
+| Open leads by score band | Open leads by score band in ml.lead_scores (A: top 20% by chance; B: next 30%; C: the rest). | not built yet (step 2.8) |  |
 | Target, attainment and status | Attainment = actual ÷ target (for CAC, target ÷ actual). Green ≥ 100%, yellow 90% to 100%, red < 90%. | `mart_kpi_targets` | month × KPI × business line × channel |
 
 ## Management

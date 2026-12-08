@@ -42,3 +42,7 @@ jobs:
       - run: python scripts/dbt.py seed
       - run: python scripts/dbt.py build --exclude resource_type:seed
       - run: python scripts/dre_check.py
+      # Predictive models, on the sample: they must train, score and write the ml schema.
+      - run: pip install -r requirements-ml.txt
+      - run: python -m pytest -q tests/test_lead_scoring.py
+      - run: python -m ml.lead_scoring

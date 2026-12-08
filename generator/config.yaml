@@ -152,6 +152,14 @@ b2b:
     mql_to_sql: 0.45
     sql_to_opportunity: 0.70    # SQL only exists after a booked meeting
     opportunity_to_won: 0.22
+  lead_signal:                  # relative chance of winning by what is known at MQL (approved 2026-12-08, step 2.5)
+    origin: {referral: 1.6, trade_shows: 1.3, google_search_b2b: 1.1, organic_inbound: 1.0, linkedin_ads: 0.8, outbound_sdr: 0.6}
+    company_type: {perfumaria: 1.2, concept_store: 1.0, revenda: 0.9}
+    store_count: {1: 0.95, 2: 1.3, 3: 1.3, 4: 0.8, 5: 0.8}
+    contact_within_24h: 1.3     # first touch up to 24 h after the lead arrives (later than that: 1.0)
+    no_contact_before_mql: 0.7
+    lead_answered: 1.5          # connected, replied or held before MQL
+    stage_split: {mql_to_sql: 0.35, sql_to_opportunity: 0.15, opportunity_to_won: 0.50}  # exponents, add up to 1
   sales_cycle_days: {median: 30, p90: 75}                    # B17: SQL to close
   early_cancellation_monthly: 0.025                          # B18: ~20% of contracts end early
   plans:                        # monthly box; contents and COGS defined in 0.7

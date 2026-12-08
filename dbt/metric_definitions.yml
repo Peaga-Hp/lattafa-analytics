@@ -207,8 +207,10 @@ metrics:
     pages: [sales]
   - id: open_leads_by_score
     name: {pt: "Leads abertos por faixa de score", en: "Open leads by score band"}
-    formula: {pt: "Leads abertos agrupados pela probabilidade do lead scoring.", en: "Open leads grouped by lead scoring probability."}
-    planned: "2.5"
+    formula:
+      pt: "Leads abertos por faixa de score em ml.lead_scores (A: 20% com maior chance; B: 30% seguintes; C: o resto)."
+      en: "Open leads by score band in ml.lead_scores (A: top 20% by chance; B: next 30%; C: the rest)."
+    planned: "2.8"
     pages: [sales]
 
   # ---------------------------------------------------------------- management DRE

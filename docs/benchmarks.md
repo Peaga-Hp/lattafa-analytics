@@ -258,3 +258,9 @@ Choices to review: refunded orders drop revenue and CMV but keep the freight; th
 A leak was found in the generator before building the features: each lead had a fixed number of touches spread over its whole life, so leads that went on had fewer touches before MQL (win rate 7.4% with none, about 2% with three or more). Touches now happen at a constant daily rate while the lead is alive. Only `raw_crm.activities` changed. A pytest check fails on the old behaviour (ratio 0.50), and a dbt test recounts the touches up to the score moment.
 
 Open before 2.5: lead outcomes do not depend on any attribute in the generator (win rate between 6.1% and 7.1% by company type), so no lead score can beat the baseline.
+
+## Step 2.5 (lead scoring)
+
+Premises approved on 2026-12-08 (`b2b.lead_signal` in the generator config): chance of winning by origin, company type, number of stores, first contact within 24 h and answer of the lead. Every funnel stage keeps its B16 average. Touches up to MQL are now drawn with the funnel, because they change the later stages. Totals moved little: 1,060 new contracts (1,054 before), B2B billed R$ 20.98 M (21.20 M), CAC B2B R$ 4,423 (4,399). B2C files are unchanged.
+
+Test period (23 May to 3 August 2026, 3,508 leads): AUC 0.647 for the calibrated gradient boosting (95% interval 0.605 to 0.684), 0.643 for the logistic regression, 0.558 for the origin-only baseline; log loss 0.2334 against 0.2420 of the base rate; the top 20% wins 1.9 times the average. Ranking by the generator's own rule gives an AUC of about 0.65, so the models are close to the ceiling. `dbt build` 476 of 476 on Supabase after the reload.
