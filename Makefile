@@ -38,6 +38,7 @@ help:
 	@echo make forecast .... backtest and forecast the next 3 months
 	@echo make anomalies ... flag the days outside the expected range
 	@echo make notebooks ... run the notebooks and save their outputs
+	@echo make export ...... write the dashboard JSON in dashboard/data
 
 # The whole pipeline, in order. Needs `make setup` once and a database in .env (or in the environment).
 # What reads source:ml can only be built after the Python models wrote the ml schema.
@@ -49,6 +50,7 @@ all:
 	$(MAKE) dre-check
 	$(MAKE) models
 	$(MAKE) dbt-final
+	$(MAKE) export
 
 dbt-base:
 	$(VENV_PY) scripts/dbt.py seed
@@ -61,6 +63,9 @@ models:
 
 dbt-final:
 	$(VENV_PY) scripts/dbt.py build --select source:ml+
+
+export:
+	$(VENV_PY) scripts/export_dashboard.py
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt

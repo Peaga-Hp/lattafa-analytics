@@ -9,7 +9,7 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Generated data: the generator recreates it from config.yaml and the seed
-data/
+/data/
 
 # dbt
 dbt/target/
@@ -29,3 +29,6 @@ Thumbs.db
 
 # Local preview server config
 .claude/
+
+# Brand photos and AI portraits: local only until the publication decision (G3)
+dashboard/img/
