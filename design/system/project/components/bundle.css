@@ -159,14 +159,51 @@
 .lt-bar-track > span { height: 100%; border-radius: var(--radius-pill); }
 .lt-bar-row .lt-num { min-width: 84px; text-align: right; }
 
-/* Intervalo de datas: pílula de vidro com dois campos de data nativos (o calendário é o do sistema).
-   Fica ao lado do controle segmentado; .is-on quando o recorte personalizado está valendo. */
-.lt-date-range { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--ink-secondary); box-shadow: var(--shadow-glass); }
-.lt-date-range > i { font-size: 17px; }
-.lt-date-range input { border: 0; background: none; font: 500 13px/1 var(--font-text); color: var(--ink-secondary); padding: 6px 4px; border-radius: var(--radius-xs); color-scheme: light dark; cursor: pointer; }
-.lt-date-range input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.lt-date-range.is-on { color: var(--rose-600); }
-.lt-date-range.is-on input { color: var(--ink); font-weight: 600; }
+/* Intervalo de datas: uma pílula de vidro mostra o período; tocar abre um calendário num cartão de material espesso,
+   como o seletor de datas do iOS. Primeiro toque marca o início, o segundo o fim; o intervalo vira uma faixa rosa
+   com as pontas em círculo cheio. */
+.lt-date-range { position: relative; display: inline-flex; }
+.lt-date-range__btn { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); font: 500 13px/1 var(--font-text); color: var(--ink-secondary); box-shadow: var(--shadow-glass); cursor: pointer; transition: color var(--duration-fast) var(--ease-ios); }
+.lt-date-range__btn > i { font-size: 17px; }
+.lt-date-range__btn .ph-caret-down { font-size: 12px; transition: transform var(--duration-base) var(--ease-ios); }
+.lt-date-range.is-open .lt-date-range__btn .ph-caret-down { transform: rotate(180deg); }
+.lt-date-range.is-on .lt-date-range__btn { color: var(--ink); font-weight: 600; }
+.lt-date-range.is-on .lt-date-range__btn > i:first-child { color: var(--rose-600); }
+.lt-date-range__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lt-cal { position: absolute; top: calc(100% + var(--space-2)); right: 0; z-index: 30; width: 308px; padding: var(--space-4); border-radius: var(--radius-lg); box-shadow: var(--shadow-float), inset 0 0 0 .5px var(--glass-edge); transform-origin: top right; animation: lt-pop var(--duration-base) var(--ease-spring); }
+@keyframes lt-pop { from { opacity: 0; transform: scale(.94) translateY(-6px); } }
+.lt-cal__head { display: flex; align-items: center; justify-content: space-between; margin: 0 var(--space-1) var(--space-2); }
+.lt-cal__title { font: 600 17px/22px var(--font-text); color: var(--ink); }
+.lt-cal__nav { display: flex; gap: 2px; }
+.lt-cal__nav button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--rose-600); font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.lt-cal__nav button:hover:not(:disabled) { background: var(--surface-sunken); }
+.lt-cal__nav button:disabled { color: var(--ink-tertiary); opacity: .4; cursor: default; }
+.lt-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.lt-cal__wd { font: 600 11px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-tertiary); text-align: center; padding: var(--space-1) 0 var(--space-2); }
+.lt-cal__day { position: relative; height: 38px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; font: 400 15px/1 var(--font-text); color: var(--ink); cursor: pointer; }
+.lt-cal__day > span { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background var(--duration-fast) var(--ease-ios); }
+.lt-cal__day:hover:not(:disabled) > span { background: var(--surface-sunken); }
+.lt-cal__day.is-in::before { content: ""; position: absolute; top: 2px; bottom: 2px; left: 0; right: 0; background: var(--rose-100); }
+.lt-cal__day.is-start::before { left: 50%; }
+.lt-cal__day.is-end::before { right: 50%; }
+.lt-cal__day.is-row-start::before { left: 2px; border-radius: 17px 0 0 17px; }
+.lt-cal__day.is-row-end::before { right: 2px; border-radius: 0 17px 17px 0; }
+.lt-cal__day.is-start > span, .lt-cal__day.is-end > span { background: var(--rose-600); color: var(--on-rose); font-weight: 600; }
+.lt-cal__day:disabled { color: var(--ink-tertiary); opacity: .35; cursor: default; }
+.lt-cal__day:focus-visible { outline: none; }
+.lt-cal__day:focus-visible > span { box-shadow: 0 0 0 2px var(--focus); }
+.lt-cal__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: .5px solid var(--separator); }
+.lt-cal__sum { font: 400 13px/18px var(--font-text); color: var(--ink-secondary); }
+
+/* Rolagem: indicador fino do iOS, sem trilho. Só aparece ao passar o mouse ou rolar, e some depois. Em listas HTML,
+   a classe .lt-scroll; em gráficos ECharts, o mesmo desenho no controle de rolagem (6 px, ink a 30%). */
+.lt-scroll { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color var(--duration-base); }
+.lt-scroll:hover { scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent; }
+.lt-scroll::-webkit-scrollbar { width: 12px; height: 12px; }
+.lt-scroll::-webkit-scrollbar-track { background: transparent; }
+.lt-scroll::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--radius-pill); background-clip: padding-box; background-color: transparent; }
+.lt-scroll:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+.lt-scroll::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 50%, transparent); }
 
 /* Acessibilidade: menos transparência, mais contraste, menos movimento. */
 @media (prefers-reduced-transparency: reduce) {

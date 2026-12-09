@@ -180,6 +180,19 @@
     var ch = echarts.init(el, null, { renderer: 'svg' });
     ch.setOption(option);
     charts.push(ch);
+    if (option.dataZoom) scrollIndicator(ch);
+  }
+  // Indicador de rolagem do design system (.lt-scroll): pílula de 6 px na cor do texto a 30%, sem trilho. Aparece ao
+  // passar o mouse ou rolar e some 1,2 s depois de parar.
+  function scrollIndicator(ch) {
+    var ink = tok('--ink'), timer = null;
+    function rgba(a) { var h = ink.replace('#', ''); return 'rgba(' + [0, 2, 4].map(function (k) { return parseInt(h.substr(k, 2), 16); }).join(',') + ',' + a + ')'; }
+    function show(a) { ch.setOption({ dataZoom: [{}, { fillerColor: rgba(a) }] }); }
+    function later() { clearTimeout(timer); timer = setTimeout(function () { show(0); }, 1200); }
+    var zr = ch.getZr();
+    zr.on('mousemove', function () { show(0.3); later(); });
+    zr.on('mousewheel', function () { show(0.45); later(); });
+    zr.on('globalout', function () { clearTimeout(timer); show(0); });
   }
   function lineSeries(name, data, color, area) {
     return { name: name, type: 'line', data: data, smooth: 0.35, symbol: 'circle', symbolSize: 7, showSymbol: false, connectNulls: true,
@@ -261,9 +274,9 @@
       var win = { yAxisIndex: 0, startValue: 0, endValue: ROWS - 1, zoomLock: true, filterMode: 'filter' };
       o.dataZoom = [
         Object.assign({ type: 'inside', zoomOnMouseWheel: false, moveOnMouseWheel: true, moveOnMouseMove: true }, win),
-        Object.assign({ type: 'slider', right: 8, top: 56, bottom: 28, width: 8, showDetail: false, brushSelect: false, showDataShadow: false,
-          borderColor: 'transparent', backgroundColor: tok('--surface-sunken'), fillerColor: tok('--ink-tertiary'), handleSize: 0,
-          moveHandleSize: 0, borderRadius: 4, handleStyle: { opacity: 0 } }, win)
+        Object.assign({ type: 'slider', right: 6, top: 58, bottom: 26, width: 6, showDetail: false, brushSelect: false, showDataShadow: false,
+          borderColor: 'transparent', backgroundColor: 'transparent', fillerColor: 'rgba(0,0,0,0)', borderRadius: 3,
+          handleSize: 0, handleStyle: { opacity: 0 }, moveHandleSize: 0, emphasis: { handleStyle: { opacity: 0 }, moveHandleStyle: { opacity: 0 } } }, win)
       ];
     }
     return o;
@@ -394,14 +407,6 @@
     return '<article class="lt-material card ' + cls + '"><div class="card-head"><div><h3 class="title-3">' + title + '</h3>' +
       '<p class="footnote sec">' + sub + '</p></div>' + (extra || '') + '</div>' + body + '</article>';
   }
-  function dateRange() {
-    var s = App.span(state.period, state.from, state.to);
-    return '<div class="lt-date-range lt-glass' + (state.period === 'custom' ? ' is-on' : '') + '" role="group" aria-label="Período personalizado">' +
-      '<i class="ph ph-calendar-blank"></i>' +
-      '<input type="date" data-date="from" aria-label="De" min="' + App.START + '" max="' + App.END + '" value="' + App.dayIso(s[0]) + '">' +
-      '<span class="footnote sec">até</span>' +
-      '<input type="date" data-date="to" aria-label="Até" min="' + App.START + '" max="' + App.END + '" value="' + App.dayIso(s[1]) + '"></div>';
-  }
   function render(view, d) {
     charts.forEach(function (c) { c.dispose(); }); charts = [];
     var idx = idxNow(), L = state.line;
@@ -423,7 +428,7 @@
         ' da meta) e <b>' + F.brl(ln.actual) + '</b> de Lucro Novo.</p></div>' +
         '<div class="tools">' + seg('line', [['total', 'Ambos'], ['b2c', 'E-commerce B2C'], ['b2b', 'Comercial B2B']], L) +
         seg('period', [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano'], ['custom', 'Personalizado']], state.period) +
-        dateRange() + '</div></header>' +
+        App.dateRange(state.period === 'custom' ? App.rangeLabel(App.dayIso(App.span(state.period, state.from, state.to)[0]), App.dayIso(App.span(state.period, state.from, state.to)[1])) : 'Escolher datas', state.period === 'custom') + '</div></header>' +
       kpiTiles(d, idx) +
       '<section class="grid">' + highlights(d, idx) +
         '<h2 class="headline section-title">Ao longo do período · ' + when + '</h2>' +
@@ -446,15 +451,9 @@
       if (name === 'period' && value === 'custom') { var s = App.span(state.period, state.from, state.to); state.from = App.dayIso(s[0]); state.to = App.dayIso(s[1]); }
       state[name] = value; render(view, d);
     });
-    view.querySelectorAll('.lt-date-range input').forEach(function (inp) {
-      inp.addEventListener('change', function () {
-        if (!inp.value) return;
-        var other = view.querySelector('.lt-date-range input[data-date="' + (inp.getAttribute('data-date') === 'from' ? 'to' : 'from') + '"]').value;
-        state.period = 'custom';
-        state[inp.getAttribute('data-date')] = inp.value;
-        state[inp.getAttribute('data-date') === 'from' ? 'to' : 'from'] = other;
-        render(view, d);
-      });
+    var s = App.span(state.period, state.from, state.to);
+    App.bindDateRange(view, App.dayIso(s[0]), App.dayIso(s[1]), function (from, to) {
+      state.period = 'custom'; state.from = from; state.to = to; render(view, d);
     });
     drawCharts(d, idx);
   }

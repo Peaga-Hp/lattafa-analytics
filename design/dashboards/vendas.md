@@ -11,7 +11,7 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 
 **Filtros (uma linha no topo):** negócio (B2B, B2C ou Ambos) e período (mês, trimestre, ano ou personalizado, de um dia a outro).
 
-**Recorte personalizado (09/12/2026).** Os dados do painel vêm por dia. O que só existe por mês (metas, folha, despesas fixas, faturamento e custo do produto B2B) entra proporcional aos dias do recorte: 10 de 31 dias levam 10/31 do mês. Metas de razão (ROI e CAC) são a média dos dias do recorte. Gráficos de linha: um ponto por dia até 3 meses, um por mês acima disso.
+**Recorte personalizado (09/12/2026).** Os dados do painel vêm por dia. O que só existe por mês (metas, folha, despesas fixas, faturamento e custo do produto B2B) entra proporcional aos dias do recorte: 10 de 31 dias levam 10/31 do mês. Metas de razão (ROI e CAC) são a média dos dias do recorte. Gráficos de linha: um ponto por dia até 3 meses, um por mês acima disso. As datas se escolhem num calendário próprio, no estilo do iOS (DateRange do design system), no lugar do campo de data do navegador.
 
 **Big numbers.** Os sete têm meta e semáforo vermelho, amarelo ou verde. A meta é o orçamento com variação de ±15%; as metas que faltam são criadas.
 
@@ -42,7 +42,7 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 | Origem de mídia: vendas e receita | Barras empilhadas entre cliente novo e recorrente. No filtro B2B, sem divisão (todo contrato é de loja nova) |
 | Origem de mídia: clientes novos | Barras |
 | Receita por origem | No filtro Ambos, quebrada em E-commerce e Comercial, como as vendas; as duas partes dividem a mesma escala em R$ |
-| Receita por produto | Barras deitadas, empilhadas pela origem da venda: todos os produtos, do maior para o menor, 12 por vez com rolagem (09/12/2026, no lugar de "10 maiores e Outros"), com a miniatura da foto ao lado do nome; cores para as 5 maiores origens e "Outras origens". No Ambos, os 3 planos B2B entram no mesmo ranking. A origem do produto B2C é o mix do mês |
+| Receita por produto | Barras deitadas, empilhadas pela origem da venda: todos os produtos, do maior para o menor, 12 por vez com rolagem pelo indicador fino do iOS (09/12/2026, no lugar de "10 maiores e Outros"), com a miniatura da foto ao lado do nome; cores para as 5 maiores origens e "Outras origens". No Ambos, os 3 planos B2B entram no mesmo ranking. A origem do produto B2C é o mix do mês |
 | Receita x investimento por origem | Barras de receita e linha de investimento, num só eixo em R$, só para origens com investimento: mídia, feiras e, na Prospecção SDR, a folha dos SDRs |
 | Vendas por produto | Rosca com os 5 maiores e "Outros". No filtro B2B, mostra os 3 planos de contrato |
 | Situação das vendas | Rosca com aprovadas, canceladas e estornadas |

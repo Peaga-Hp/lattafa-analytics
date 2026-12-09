@@ -1,24 +1,63 @@
-<!-- @dsCard group="Controles" height=200 width=1000 subtitle="Período: controle segmentado e intervalo de datas" -->
+<!-- @dsCard group="Controles" height=520 width=1000 subtitle="Período: pílula, calendário do iOS e indicador de rolagem" -->
 <div class="lt lt-ambient d-root">
   <span class="lt-glow"></span>
-  <div class="d-line">
-    <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="false">Trimestre</button><button aria-pressed="false">Ano</button><button aria-pressed="true">Personalizado</button></div>
-    <div class="lt-date-range lt-glass is-on"><i class="ph ph-calendar-blank"></i><input type="date" value="2026-03-10" aria-label="De"><span class="footnote">até</span><input type="date" value="2026-04-20" aria-label="Até"></div>
+  <div class="d-col">
+    <p class="footnote sec">Período personalizado: a pílula abre o calendário</p>
+    <div class="d-line">
+      <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="false">Trimestre</button><button aria-pressed="false">Ano</button><button aria-pressed="true">Personalizado</button></div>
+      <div class="lt-date-range is-on is-open">
+        <button class="lt-date-range__btn lt-glass" type="button" aria-expanded="true"><i class="ph ph-calendar-blank"></i>10 a 20 mar 2026<i class="ph ph-caret-down"></i></button>
+        <div class="lt-cal lt-material--thick" role="dialog" aria-label="Escolher período">
+          <div class="lt-cal__head"><span class="lt-cal__title">Março 2026</span>
+            <div class="lt-cal__nav"><button type="button" aria-label="Mês anterior"><i class="ph ph-caret-left"></i></button><button type="button" aria-label="Próximo mês"><i class="ph ph-caret-right"></i></button></div></div>
+          <div class="lt-cal__grid" id="grid"></div>
+          <div class="lt-cal__foot"><span class="lt-cal__sum">11 dias</span><button class="lt-btn lt-btn--primary lt-btn--small" type="button">Aplicar</button></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <div class="d-line">
-    <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="false">Trimestre</button><button aria-pressed="true">Ano</button><button aria-pressed="false">Personalizado</button></div>
-    <div class="lt-date-range lt-glass"><i class="ph ph-calendar-blank"></i><input type="date" value="2025-12-01" aria-label="De"><span class="footnote">até</span><input type="date" value="2026-11-30" aria-label="Até"></div>
+  <div class="d-col d-list">
+    <p class="footnote sec">Rolagem: indicador fino, sem trilho, aparece ao passar o mouse</p>
+    <div class="lt-material d-card"><div class="lt-scroll d-scroll" id="list"></div></div>
   </div>
 </div>
 <style>
   body { margin: 0; }
-  .d-root { padding: 36px; min-height: 200px; display: flex; flex-direction: column; gap: 18px; justify-content: center; }
-  .d-line { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .d-root { padding: 32px; min-height: 520px; box-sizing: border-box; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: start; }
+  .d-col { display: flex; flex-direction: column; gap: 14px; }
+  .d-col p { margin: 0; }
+  .sec { color: var(--ink-secondary); }
+  .d-line { display: flex; gap: 12px; align-items: center; }
+  .d-list { padding-top: 0; }
+  .d-card { padding: 8px 6px 8px 16px; border-radius: var(--radius-lg); }
+  .d-scroll { height: 360px; padding-right: 4px; }
+  .d-row { display: flex; justify-content: space-between; padding: 10px 6px 10px 0; border-bottom: .5px solid var(--separator); font: 400 15px/20px var(--font-text); color: var(--ink); }
+  .d-row span:last-child { color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 </style>
 <script>
-document.querySelectorAll('.lt-seg').forEach(function (seg) {
-  var thumb = seg.querySelector('.lt-seg__thumb'), on = seg.querySelector('[aria-pressed="true"]');
-  function place() { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; }
-  place(); if (document.fonts) document.fonts.ready.then(place);
-});
+(function () {
+  var grid = document.getElementById('grid');
+  var html = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(function (w) { return '<span class="lt-cal__wd">' + w + '</span>'; }).join('');
+  var first = 0; // 1 de março de 2026 é domingo
+  for (var b = 0; b < first; b++) html += '<span></span>';
+  for (var d = 1; d <= 31; d++) {
+    var col = (first + d - 1) % 7, cls = 'lt-cal__day';
+    if (d >= 10 && d <= 20) cls += ' is-in';
+    if (d === 10) cls += ' is-start';
+    if (d === 20) cls += ' is-end';
+    if (d >= 10 && d <= 20 && col === 0) cls += ' is-row-start';
+    if (d >= 10 && d <= 20 && col === 6) cls += ' is-row-end';
+    html += '<button type="button" class="' + cls + '"><span>' + d + '</span></button>';
+  }
+  grid.innerHTML = html;
+  var names = ['Vitrine · B2B', 'Essencial · B2B', 'Premium · B2B', 'Khamrah', 'Yara', 'Asad', 'Queen of Arabia', 'Fakhar Rose', 'Al Noble Ameer', 'Al Qiam Gold Set', 'Atheeri', 'Afeef', 'Badee Al Oud', 'Musamam White', 'Ana Abiyedh', 'Raghba'];
+  document.getElementById('list').innerHTML = names.map(function (n, k) {
+    return '<div class="d-row"><span>' + n + '</span><span>R$ ' + (11.2 - k * 0.68).toFixed(2).replace('.', ',') + ' mi</span></div>';
+  }).join('');
+  document.querySelectorAll('.lt-seg').forEach(function (seg) {
+    var thumb = seg.querySelector('.lt-seg__thumb'), on = seg.querySelector('[aria-pressed="true"]');
+    function place() { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; }
+    place(); if (document.fonts) document.fonts.ready.then(place);
+  });
+})();
 </script>

@@ -67,6 +67,14 @@
     var s = App.span(period, from, to);
     return s[0] === s[1] ? App.dayLabel(s[0], true) : App.dayLabel(s[0], true) + ' a ' + App.dayLabel(s[1], true);
   };
+  // Rótulo curto da pílula de datas: "3 a 20 out 2026", "28 nov a 4 dez 2025", "30 nov 2025 a 2 jan 2026".
+  App.rangeLabel = function (from, to) {
+    var a = App.dayDate(App.dayIndex(from)), b = App.dayDate(App.dayIndex(to));
+    var m = function (d) { return MONTHS[(d.getUTCMonth() + 1) % 12]; };
+    if (+a === +b) return a.getUTCDate() + ' ' + m(a) + ' ' + a.getUTCFullYear();
+    if (a.getUTCFullYear() !== b.getUTCFullYear()) return a.getUTCDate() + ' ' + m(a) + ' ' + a.getUTCFullYear() + ' a ' + b.getUTCDate() + ' ' + m(b) + ' ' + b.getUTCFullYear();
+    return a.getUTCDate() + (a.getUTCMonth() === b.getUTCMonth() ? '' : ' ' + m(a)) + ' a ' + b.getUTCDate() + ' ' + m(b) + ' ' + b.getUTCFullYear();
+  };
   App.sum = function (arr, idx) { var t = 0; for (var k = 0; k < idx.length; k++) t += arr[idx[k]] || 0; return t; };
 
   // ---------------------------------------------------------------- data
@@ -110,6 +118,86 @@
       place();
       if (document.fonts) document.fonts.ready.then(place);
     });
+  };
+
+  // ---------------------------------------------------------------- Intervalo de datas (DateRange do design system)
+  // Pílula de vidro que abre um calendário de material espesso. Primeiro toque marca o início, o segundo o fim;
+  // "Aplicar" chama onApply(fromIso, toIso). Só os dias dos dados (App.START..App.END) são escolhíveis.
+  var MONTH_FULL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  App.dateRange = function (label, on) {
+    return '<div class="lt-date-range' + (on ? ' is-on' : '') + '">' +
+      '<button type="button" class="lt-date-range__btn lt-glass" aria-haspopup="dialog" aria-expanded="false">' +
+      '<i class="ph ph-calendar-blank"></i><span>' + label + '</span><i class="ph ph-caret-down"></i></button></div>';
+  };
+  App.bindDateRange = function (root, from, to, onApply) {
+    var host = root.querySelector('.lt-date-range');
+    if (!host) return;
+    var btn = host.querySelector('.lt-date-range__btn'), pop = null;
+    var a = App.dayIndex(from), b = App.dayIndex(to), hover = null;
+    var last = App.dayIndex(App.END);
+    var view = monthOf(a);
+    function monthOf(i) { var d = App.dayDate(i); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; }
+    function idxOf(y, m, day) { return App.dayIndex(new Date(Date.UTC(y, m, day)).toISOString().slice(0, 10)); }
+    function draw() {
+      var lo = a, hi = b !== null ? b : (hover !== null ? hover : a);
+      if (hi < lo) { var t = lo; lo = hi; hi = t; }
+      var first = new Date(Date.UTC(view.y, view.m, 1)).getUTCDay(), n = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
+      var html = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(function (w) { return '<span class="lt-cal__wd" aria-hidden="true">' + w + '</span>'; }).join('');
+      for (var k = 0; k < first; k++) html += '<span></span>';
+      for (var day = 1; day <= n; day++) {
+        var i = idxOf(view.y, view.m, day), col = (first + day - 1) % 7, cls = 'lt-cal__day', inR = i >= lo && i <= hi && lo !== hi;
+        if (inR) cls += ' is-in';
+        if (i === lo) cls += ' is-start';
+        if (i === hi) cls += ' is-end';
+        if (inR && (col === 0 || day === 1)) cls += ' is-row-start';
+        if (inR && (col === 6 || day === n)) cls += ' is-row-end';
+        html += '<button type="button" class="' + cls + '" data-i="' + i + '"' + (i < 0 || i > last ? ' disabled' : '') +
+          ' aria-pressed="' + (i >= lo && i <= hi) + '" aria-label="' + day + ' de ' + MONTH_FULL[view.m] + '"><span>' + day + '</span></button>';
+      }
+      var days = hi - lo + 1;
+      pop.querySelector('.lt-cal__title').textContent = MONTH_FULL[view.m] + ' ' + view.y;
+      pop.querySelector('.lt-cal__grid').innerHTML = html;
+      pop.querySelector('[data-nav="-1"]').disabled = idxOf(view.y, view.m, 1) <= 0;
+      pop.querySelector('[data-nav="1"]').disabled = idxOf(view.y, view.m + 1, 1) > last;
+      pop.querySelector('.lt-cal__sum').textContent = b === null ? 'Toque no último dia' : days + (days === 1 ? ' dia' : ' dias');
+    }
+    function close() {
+      if (!pop) return;
+      pop.remove(); pop = null; host.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('mousedown', outside, true); document.removeEventListener('keydown', esc);
+    }
+    function outside(e) { if (!host.contains(e.target)) close(); }
+    function esc(e) { if (e.key === 'Escape') { close(); btn.focus(); } }
+    function open() {
+      a = App.dayIndex(from); b = App.dayIndex(to); hover = null; view = monthOf(b);
+      pop = document.createElement('div');
+      pop.className = 'lt-cal lt-material--thick';
+      pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Escolher período');
+      pop.innerHTML = '<div class="lt-cal__head"><span class="lt-cal__title"></span><div class="lt-cal__nav">' +
+        '<button type="button" data-nav="-1" aria-label="Mês anterior"><i class="ph ph-caret-left"></i></button>' +
+        '<button type="button" data-nav="1" aria-label="Próximo mês"><i class="ph ph-caret-right"></i></button></div></div>' +
+        '<div class="lt-cal__grid"></div><div class="lt-cal__foot"><span class="lt-cal__sum"></span>' +
+        '<button type="button" class="lt-btn lt-btn--primary lt-btn--small" data-apply>Aplicar</button></div>';
+      host.appendChild(pop); host.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true');
+      pop.addEventListener('click', function (e) {
+        var nav = e.target.closest('[data-nav]'), d = e.target.closest('.lt-cal__day'), ap = e.target.closest('[data-apply]');
+        if (nav) { var m = view.m + Number(nav.getAttribute('data-nav')); view = { y: view.y + Math.floor(m / 12), m: (m + 12) % 12 }; draw(); }
+        else if (d && !d.disabled) {
+          var i = Number(d.getAttribute('data-i'));
+          if (b === null && i >= a) b = i; else { a = i; b = null; }
+          hover = null; draw();
+        } else if (ap) {
+          var hi = b === null ? a : b; close(); onApply(App.dayIso(a), App.dayIso(hi));
+        }
+      });
+      pop.addEventListener('mouseover', function (e) {
+        var d = e.target.closest('.lt-cal__day');
+        if (b === null && d && !d.disabled) { var i = Number(d.getAttribute('data-i')); if (i !== hover && i >= a) { hover = i; draw(); } }
+      });
+      document.addEventListener('mousedown', outside, true); document.addEventListener('keydown', esc);
+      draw();
+    }
+    btn.addEventListener('click', function () { if (pop) close(); else open(); });
   };
 
   // ---------------------------------------------------------------- Home
