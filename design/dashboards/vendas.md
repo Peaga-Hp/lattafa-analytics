@@ -21,7 +21,7 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 | Receita Líquida Nova | Como no dbt |
 | Receita mensal | Vendas B2C do mês mais as mensalidades B2B. Aparece também no Administrativo |
 | Lucro Novo | Margem de contribuição da aquisição: receita nova menos impostos, custo do produto, frete e custo de aquisição |
-| Lucro Mensal | Lucro operacional real do mês. Com filtro B2B ou B2C, vira a margem de contribuição mensal daquela linha |
+| Lucro mensal | O que entrou no período (pedidos B2C menos estornos, mensalidades B2B faturadas) menos os custos da própria linha: impostos sobre a venda, custo do produto, frete, mídia e, no B2B, a equipe comercial. Não desconta a folha das outras áreas. No Ambos, soma B2C e B2B. O mesmo nome nos três filtros (09/12/2026) |
 | ROI | Como no dbt |
 | CAC | No filtro Ambos, CAC B2C e CAC B2B lado a lado no mesmo cartão |
 
@@ -52,6 +52,13 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 
 - Vendedores: retratos em `_local/images/sellers/`, ligados aos vendedores em `mapping.csv`.
 - Produtos: fotos do site oficial (lattafabrasil.com) em `_local/images/products/`, fora do Git; 31 de 40 SKUs com foto, os outros 9 com ícone neutro.
+
+**Taxonomia do lucro (09/12/2026).**
+
+- **Lucro Novo:** o que foi vendido no período, pelo valor cheio (no B2B, o contrato inteiro na assinatura), menos o custo de vender.
+- **Lucro mensal** (aba Vendas): o que entrou no período, antes da folha das outras áreas.
+- **Lucro operacional mensal** (aba Administrativo, depois): o Lucro mensal menos a folha das outras áreas. É o KPI `lucro_mensal` da linha `total` em `mart_kpi_targets`. Um nome diferente porque tem um desconto a mais.
+- Se um dia o IRPJ e a CSLL entrarem, o resultado depois deles se chama Lucro líquido.
 
 **Layout.** Cada linha junta dois cartões da mesma altura, sem vazio: vendas e receita por origem; clientes novos e receita por produto; receita x investimento e dispersão; as duas roscas.
 

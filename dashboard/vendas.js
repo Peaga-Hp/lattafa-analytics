@@ -63,9 +63,14 @@
       var v = sumKpi(d, k[0], L, idx);
       out.push(tile(k[1], F.brl(v.actual), v.actual / v.target, F.brl(v.target)));
     });
-    var lm = sumKpi(d, 'lucro_mensal', L, idx);
-    out.push(tile(L === 'total' ? 'Lucro mensal' : 'Margem de contribuição', F.brl(lm.actual), lm.actual / lm.target, F.brl(lm.target),
-      L === 'total' ? 'operacional' : 'da linha'));
+    // Lucro mensal: what came in during the period minus the line's own costs, before the payroll of the other areas.
+    // In Ambos it is the sum of the two lines; the operating profit (after that payroll) belongs to the Administrativo
+    // tab, as "Lucro operacional mensal".
+    var lm = lines().reduce(function (t, ln) {
+      var v = sumKpi(d, 'lucro_mensal', ln, idx);
+      return { actual: t.actual + v.actual, target: t.target + v.target };
+    }, { actual: 0, target: 0 });
+    out.push(tile('Lucro mensal', F.brl(lm.actual), lm.actual / lm.target, F.brl(lm.target), 'antes da folha das outras áreas'));
     var roi = ratio(d, 'roi', L, idx);
     out.push(tile('ROI', F.pct(roi.actual, 0), roi.att, F.pct(roi.target, 0)));
     if (L === 'total') {

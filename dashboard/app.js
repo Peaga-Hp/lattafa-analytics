@@ -25,7 +25,8 @@
   // ---------------------------------------------------------------- target status (verde ≥ 100%, amarelo 90–100%, vermelho < 90%)
   App.status = function (attainment) {
     if (attainment === null || attainment === undefined || !isFinite(attainment)) return '';
-    var p = App.fmt.pct(attainment, 0);
+    // below the target the percent rounds down, so 99.5% never reads as 100% next to a yellow badge
+    var p = App.fmt.pct(attainment < 1 ? Math.floor(attainment * 100) / 100 : attainment, 0);
     if (attainment >= 1) return '<span class="lt-badge lt-badge--good"><i class="ph-fill ph-check-circle"></i>Na meta · ' + p + '</span>';
     if (attainment >= 0.9) return '<span class="lt-badge lt-badge--warn"><i class="ph-fill ph-warning-circle"></i>Perto · ' + p + '</span>';
     return '<span class="lt-badge lt-badge--bad"><i class="ph-fill ph-x-circle"></i>Abaixo · ' + p + '</span>';
