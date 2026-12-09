@@ -1,0 +1,142 @@
+/* Copied from design/system/project/tokens.css by make ds-sync. Do not edit here. */
+/* Lattafa Analytics · Design System — generated from tokens.json */
+:root, [data-theme="light"] {
+  --canvas: #f4f1ef;
+  --glow-rose: #f6b8c9;
+  --glow-peach: #f8d0b0;
+  --glow-sand: #efe3d6;
+  --material-regular: rgba(255, 255, 255, 0.62);
+  --material-thick: rgba(255, 255, 255, 0.84);
+  --glass-regular: rgba(255, 255, 255, 0.48);
+  --glass-clear: rgba(255, 255, 255, 0.24);
+  --glass-dim: rgba(28, 23, 20, 0.35);
+  --glass-rim: rgba(255, 255, 255, 0.9);
+  --glass-edge: rgba(60, 40, 30, 0.10);
+  --surface-solid: #ffffff;
+  --surface-sunken: #ebe6e2;
+  --chrome: rgba(30, 22, 18, 0.86);
+  --on-chrome: #ffffff;
+  --on-chrome-secondary: rgba(255, 255, 255, 0.62);
+  --ink: #1c1714;
+  --ink-secondary: #6b605a;
+  --ink-tertiary: #958a84;
+  --separator: rgba(60, 40, 30, 0.12);
+  --inverse: #1c1714;
+  --on-inverse: #ffffff;
+  --rose-50: #fdf2f5;
+  --rose-100: #fbe6ec;
+  --rose-300: #f4b3c6;
+  --rose-500: #d63f6e;
+  --rose-600: #c2325f;
+  --on-rose: #ffffff;
+  --focus: #c2325f;
+  --brand-gold: #d1a647;
+  --status-good: #17743f;
+  --status-good-bg: #e3f4ea;
+  --status-warn: #a65a00;
+  --status-warn-bg: #fdf0dd;
+  --status-bad: #c4262e;
+  --status-bad-bg: #fce6e6;
+  --data-1: #d63f6e;
+  --data-2: #00939f;
+  --data-3: #d9762a;
+  --data-4: #3f6fd8;
+  --data-5: #a65b2e;
+  --data-6: #8a63d2;
+  --data-muted: #c9bfb9;
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(60, 40, 30, 0.10), 0 12px 32px -12px rgba(90, 40, 30, 0.16);
+  --shadow-glass: inset 0 1px 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 0.5px rgba(60, 40, 30, 0.12), 0 8px 24px -8px rgba(90, 40, 30, 0.20);
+  --shadow-float: 0 10px 30px -6px rgba(28, 23, 20, 0.28);
+  --shadow-window: 0 40px 100px -30px rgba(90, 40, 30, 0.25);
+}
+[data-theme="dark"] {
+  --canvas: #120c09;
+  --glow-rose: #5a2234;
+  --glow-peach: #6a3a1c;
+  --glow-sand: #2a1d14;
+  --material-regular: rgba(52, 38, 29, 0.55);
+  --material-thick: rgba(40, 29, 22, 0.82);
+  --glass-regular: rgba(70, 52, 40, 0.42);
+  --glass-clear: rgba(255, 255, 255, 0.08);
+  --glass-dim: rgba(0, 0, 0, 0.35);
+  --glass-rim: rgba(255, 255, 255, 0.22);
+  --glass-edge: rgba(0, 0, 0, 0.45);
+  --surface-solid: #1e1611;
+  --surface-sunken: #191210;
+  --chrome: rgba(255, 255, 255, 0.07);
+  --on-chrome: #f7f1ec;
+  --on-chrome-secondary: rgba(247, 241, 236, 0.6);
+  --ink: #f7f1ec;
+  --ink-secondary: #b9aba2;
+  --ink-tertiary: #8a7c73;
+  --separator: rgba(255, 255, 255, 0.10);
+  --inverse: #f7f1ec;
+  --on-inverse: #1c1714;
+  --rose-50: #2a1219;
+  --rose-100: #3a1824;
+  --rose-300: #7a2e47;
+  --rose-500: #ee6a92;
+  --rose-600: #f28cab;
+  --on-rose: #1c1714;
+  --focus: #f28cab;
+  --brand-gold: #d9b35c;
+  --status-good: #5bd08a;
+  --status-good-bg: #12301f;
+  --status-warn: #f5a524;
+  --status-warn-bg: #3a2810;
+  --status-bad: #ff6b6b;
+  --status-bad-bg: #3d1416;
+  --data-1: #ee6a92;
+  --data-2: #1fa6b4;
+  --data-3: #d97f3c;
+  --data-4: #6e96f0;
+  --data-5: #c9784a;
+  --data-6: #a487e6;
+  --data-muted: #5c4f47;
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+  --shadow-glass: inset 0 1px 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 10px 28px -8px rgba(0, 0, 0, 0.6);
+  --shadow-float: 0 10px 30px -6px rgba(0, 0, 0, 0.7);
+  --shadow-window: 0 40px 100px -30px rgba(0, 0, 0, 0.8);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --radius-xl: 34px;
+  --radius-pill: 999px;
+  --backdrop-regular: blur(28px) saturate(180%);
+  --backdrop-thick: blur(40px) saturate(150%);
+  --backdrop-clear: blur(14px) saturate(160%) brightness(1.05);
+  --duration-fast: 160ms;
+  --duration-base: 320ms;
+  --duration-slow: 520ms;
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+.large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.02em; }
+.title-1 { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; }
+.title-2 { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.015em; }
+.title-3 { font-family: var(--font-display); font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.01em; }
+.headline { font-family: var(--font-text); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.body { font-family: var(--font-text); font-size: 17px; line-height: 22px; font-weight: 400; letter-spacing: -0.01em; }
+.callout { font-family: var(--font-text); font-size: 16px; line-height: 21px; font-weight: 400; letter-spacing: -0.01em; }
+.subhead { font-family: var(--font-text); font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: -0.005em; }
+.footnote { font-family: var(--font-text); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: 0em; }
+.caption-1 { font-family: var(--font-text); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0em; }
+.caption-2 { font-family: var(--font-text); font-size: 11px; line-height: 13px; font-weight: 500; letter-spacing: 0.01em; }
+.num-hero { font-family: var(--font-display); font-size: 64px; line-height: 64px; font-weight: 600; letter-spacing: -0.035em; }
+.num-xl { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -0.03em; }
+.num-l { font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.02em; }
+.num-m { font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }

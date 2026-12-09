@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Lattafa · Lattafa Analytics</title>
+  <link rel="stylesheet" href="ds/tokens.css">
+  <link rel="stylesheet" href="ds/bundle.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="lt">
+  <div class="lt-ambient app-root">
+    <span class="lt-glow"></span>
+    <div class="lt-window app">
+      <nav class="lt-glass lt-rail lt-rail--chrome" aria-label="Abas do app">
+        <a class="lt-rail__brand" href="#home" title="Lattafa · início">
+          <img class="brand-logo" src="img/brand/logo-a.svg" alt="Lattafa"
+               onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'lt-wordmark',textContent:'LATTAFA'}))">
+        </a>
+        <a class="lt-rail__item" href="#home" data-tab="home" title="Início"><i class="ph ph-house-simple"></i></a>
+        <a class="lt-rail__item" href="#vendas" data-tab="vendas" title="Vendas"><i class="ph ph-chart-line-up"></i></a>
+        <a class="lt-rail__item is-soon" data-tab="administrativo" title="Administrativo (em breve)"><i class="ph ph-receipt"></i></a>
+        <a class="lt-rail__item is-soon" data-tab="comercial" title="Comercial (em breve)"><i class="ph ph-handshake"></i></a>
+        <a class="lt-rail__item is-soon" data-tab="ecommerce" title="E-commerce (em breve)"><i class="ph ph-shopping-bag-open"></i></a>
+        <span class="lt-rail__spacer"></span>
+        <button class="lt-rail__item rail-btn" id="theme" type="button" title="Tema Espresso" aria-label="Trocar tema">
+          <i class="ph ph-moon"></i>
+        </button>
+      </nav>
+      <main class="main" id="view" aria-live="polite"></main>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="app.js"></script>
+  <script src="vendas.js"></script>
+</body>
+</html>

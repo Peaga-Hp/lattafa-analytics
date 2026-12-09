@@ -39,6 +39,7 @@ help:
 	@echo make anomalies ... flag the days outside the expected range
 	@echo make notebooks ... run the notebooks and save their outputs
 	@echo make export ...... write the dashboard JSON in dashboard/data
+	@echo make ds-sync ..... copy the design system CSS into dashboard/ds
 
 # The whole pipeline, in order. Needs `make setup` once and a database in .env (or in the environment).
 # What reads source:ml can only be built after the Python models wrote the ml schema.
@@ -66,6 +67,9 @@ dbt-final:
 
 export:
 	$(VENV_PY) scripts/export_dashboard.py
+
+ds-sync:
+	$(VENV_PY) scripts/ds_sync.py
 
 setup: setup-core
 	$(VENV_PY) -m pip install --disable-pip-version-check -r requirements-ml.txt

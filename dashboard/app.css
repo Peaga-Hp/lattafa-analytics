@@ -1,0 +1,65 @@
+/* Lattafa Analytics · page layout of the app. Components come from ds/bundle.css; every value here is a token. */
+
+html, body { margin: 0; min-height: 100%; background: var(--canvas); }
+.app-root { min-height: 100vh; padding: var(--space-6); }
+.app { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-2); min-height: calc(100vh - 2 * var(--space-6)); }
+.lt-rail { position: sticky; top: var(--space-6); height: calc(100vh - 2 * var(--space-6) - 2 * var(--space-2)); }
+.lt-rail__brand { text-decoration: none; }
+.brand-logo { width: 56px; height: auto; display: block; }
+.lt-rail__item { text-decoration: none; cursor: pointer; }
+.lt-rail__item.is-soon { opacity: .45; cursor: default; }
+.rail-btn { border: 0; background: none; font: inherit; }
+.main { padding: var(--space-5) var(--space-6) var(--space-6) var(--space-5); min-width: 0; }
+
+/* Type helpers: the classes of tokens.css carry no margin here. */
+.main :is(h1, h2, h3, p) { margin: 0; }
+.sec { color: var(--ink-secondary); }
+
+/* Page head. */
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-6); margin-bottom: var(--space-6); flex-wrap: wrap; }
+.eyebrow { color: var(--ink-secondary); margin-bottom: var(--space-1); }
+.concl { margin-top: var(--space-1); color: var(--ink-secondary); max-width: 760px; }
+.concl b { color: var(--ink); font-weight: 600; }
+.tools { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+
+/* Grid of 12 columns. */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-4); }
+.card { padding: var(--space-5); min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-3); }
+.card-head h3 { margin-bottom: 2px; }
+
+/* Home: one card per tab. */
+.tab-card { grid-column: span 4; display: flex; flex-direction: column; gap: var(--space-3); min-height: 236px; text-decoration: none; color: inherit;
+  transition: transform var(--duration-base) var(--ease-ios), box-shadow var(--duration-base) var(--ease-ios); }
+a.tab-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-float); }
+a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tab-card--main { grid-column: span 7; min-height: 320px; }
+
+/* Photo card: the photo fills the card and a clear glass strip sits over it, with the 35% dim below (Apple rule). */
+.photo-card { grid-column: span 5; position: relative; min-height: 320px; overflow: hidden; padding: 0; color: var(--on-inverse); }
+.photo-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.photo-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 35%, var(--glass-dim) 100%); }
+.photo-card .lt-badge { position: absolute; top: var(--space-4); left: var(--space-4); z-index: 2; }
+.photo-strip { position: absolute; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); z-index: 2; border-radius: var(--radius-md);
+  display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); padding: var(--space-4) var(--space-5); color: var(--on-inverse); }
+.photo-strip .sec-on { color: var(--on-chrome-secondary); }
+.tab-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;
+  background: var(--rose-50); color: var(--rose-600); font-size: 22px; box-shadow: inset 0 0 0 .5px var(--glass-edge); }
+.tab-card.is-soon .tab-icon { background: var(--surface-sunken); color: var(--ink-secondary); }
+.tab-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.tab-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: auto; }
+.tab-kpi { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; }
+.tab-go { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--rose-600); font-weight: 600; }
+.foot { margin-top: var(--space-6); color: var(--ink-secondary); }
+
+@media (max-width: 1100px) {
+  .tab-card, .tab-card--main, .photo-card { grid-column: span 6; }
+}
+@media (max-width: 720px) {
+  .app-root { padding: var(--space-2); }
+  .app { grid-template-columns: 1fr; }
+  .lt-rail { position: static; height: auto; flex-direction: row; width: auto; overflow-x: auto; }
+  .lt-rail__brand { margin: 0 var(--space-2) 0 0; }
+  .tab-card, .tab-card--main, .photo-card { grid-column: 1 / -1; }
+}
