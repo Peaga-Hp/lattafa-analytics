@@ -102,10 +102,10 @@
       function leader(d, idx) {
         var best = d.products.slice().sort(function (a, b) { return App.sum(b.units, idx) - App.sum(a.units, idx); })[0];
         var img = best.photo ? '<img src="img/products/' + best.sku + '@2x.webp" alt="Frasco do ' + best.name + '">' : '';
-        return '<article class="lt-material photo-card">' + img +
+        return '<article class="lt-material lt-photo-card">' + img +
           '<span class="lt-badge lt-badge--rose"><i class="ph-fill ph-crown-simple"></i>Produto líder do ano</span>' +
-          '<div class="lt-glass lt-glass--clear photo-strip"><div><p class="title-2">' + best.name + '</p>' +
-          '<p class="footnote sec-on">' + App.fmt.int(App.sum(best.units, idx)) + ' unidades vendidas</p></div>' +
+          '<div class="lt-glass lt-glass--clear lt-photo-card__strip"><div><p class="title-2">' + best.name + '</p>' +
+          '<p class="footnote lt-photo-card__sub">' + App.fmt.int(App.sum(best.units, idx)) + ' unidades vendidas</p></div>' +
           '<p class="lt-num num-l">' + App.fmt.brl(App.sum(best.revenue, idx)) + '</p></div></article>';
       }
       view.innerHTML =

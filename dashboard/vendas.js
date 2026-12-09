@@ -34,9 +34,9 @@
 
   // ---------------------------------------------------------------- KPI tiles
   function tile(label, value, att, goal, hint) {
-    return '<article class="lt-material kpi-tile"><span class="footnote sec">' + label + '</span>' +
+    return '<article class="lt-material lt-kpi"><span class="footnote sec">' + label + '</span>' +
       '<span class="lt-num num-l">' + value + '</span>' + App.status(att) +
-      '<span class="caption-1 kpi-goal">meta ' + goal + (hint ? ' · ' + hint : '') + '</span></article>';
+      '<span class="caption-1 lt-kpi__goal">meta ' + goal + (hint ? ' · ' + hint : '') + '</span></article>';
   }
   function kpiTiles(d, idx) {
     var L = state.line, out = [];
@@ -52,10 +52,10 @@
     out.push(tile('ROI', F.pct(roi.actual, 0), roi.att, F.pct(roi.target, 0)));
     if (L === 'total') {
       var c1 = ratio(d, 'cac', 'b2c', idx, 'cac', true), c2 = ratio(d, 'cac', 'b2b', idx, 'cac', true);
-      out.push('<article class="lt-material kpi-tile"><span class="footnote sec">CAC</span><div class="kpi-pair">' +
+      out.push('<article class="lt-material lt-kpi"><span class="footnote sec">CAC</span><div class="lt-kpi__pair">' +
         '<div><span class="caption-1 sec">B2C</span><span class="lt-num num-m">' + F.brl(c1.actual) + '</span>' + App.status(c1.att) + '</div>' +
         '<div><span class="caption-1 sec">B2B</span><span class="lt-num num-m">' + F.brl(c2.actual) + '</span>' + App.status(c2.att) + '</div>' +
-        '</div><span class="caption-1 kpi-goal">metas ' + F.brl(c1.target) + ' e ' + F.brl(c2.target) + '</span></article>');
+        '</div><span class="caption-1 lt-kpi__goal">metas ' + F.brl(c1.target) + ' e ' + F.brl(c2.target) + '</span></article>');
     } else {
       var c = ratio(d, 'cac', L, idx, 'cac', true);
       out.push(tile('CAC', F.brl(c.actual), c.att, F.brl(c.target), 'menor é melhor'));
@@ -65,10 +65,10 @@
 
   // ---------------------------------------------------------------- highlights (photo cards)
   function photoCard(badge, name, sub, value, img, icon) {
-    var media = img ? '<img src="' + img + '" alt="' + name + '"' + (icon === 'ph-user' ? ' class="is-portrait"' : '') + '>' : '<span class="photo-ph"><i class="ph ' + icon + '"></i></span>';
-    return '<article class="lt-material photo-card photo-card--sm">' + media +
+    var media = img ? '<img src="' + img + '" alt="' + name + '"' + (icon === 'ph-user' ? ' class="lt-photo-card__portrait"' : '') + '>' : '<span class="lt-photo-card__ph"><i class="ph ' + icon + '"></i></span>';
+    return '<article class="lt-material lt-photo-card lt-photo-card--sm">' + media +
       '<span class="lt-badge lt-badge--rose"><i class="ph-fill ph-crown-simple"></i>' + badge + '</span>' +
-      '<div class="lt-glass lt-glass--clear photo-strip"><div><p class="headline">' + name + '</p><p class="footnote sec-on">' + sub + '</p></div>' +
+      '<div class="lt-glass lt-glass--clear lt-photo-card__strip"><div><p class="headline">' + name + '</p><p class="footnote lt-photo-card__sub">' + sub + '</p></div>' +
       '<p class="lt-num num-l">' + value + '</p></div></article>';
   }
   function best(list, key, idx) {
@@ -91,8 +91,8 @@
         cards.push(photoCard('Closer de maior receita', sr.name, F.int(App.sum(sr.units, idx)) + ' contratos', F.brl(App.sum(sr.revenue, idx)), simg(sr), 'ph-user'));
       }
     }
-    var cls = cards.length === 4 ? 'span-3' : 'span-6 photo-card--wide';
-    return cards.map(function (c) { return c.replace('class="lt-material photo-card', 'class="lt-material ' + cls + ' photo-card'); }).join('');
+    var cls = cards.length === 4 ? 'span-3' : 'span-6 lt-photo-card--wide';
+    return cards.map(function (c) { return c.replace('class="lt-material lt-photo-card', 'class="lt-material ' + cls + ' lt-photo-card'); }).join('');
   }
 
   // ---------------------------------------------------------------- channel bars (HTML, design system rows)
@@ -125,8 +125,8 @@
         ? '<span style="width:' + (r.a / max * 100) + '%;background:var(--data-1)"></span><span style="width:' + (r.b / max * 100) + '%;background:var(--data-2)"></span>'
         : '<span style="width:' + (r.t / max * 100) + '%;background:var(--data-1)"></span>';
       var tip = split ? ' title="Novos: ' + fmt(r.a) + ' · Recorrentes: ' + fmt(r.b) + '"' : '';
-      return '<div class="bar-row"' + tip + '><span class="lt-logo-tile"><i class="ph ' + c[1] + '"></i></span>' +
-        '<span class="subhead bar-name">' + name + '</span><span class="bar-track">' + segs + '</span>' +
+      return '<div class="lt-bar-row"' + tip + '><span class="lt-logo-tile"><i class="ph ' + c[1] + '"></i></span>' +
+        '<span class="subhead lt-bar-row__name">' + name + '</span><span class="lt-bar-track">' + segs + '</span>' +
         '<span class="lt-num num-m">' + fmt(r.t) + '</span></div>';
     }).join('');
   }
@@ -290,9 +290,9 @@
         card('span-5 chart-card', 'Lucro Novo', 'Margem de contribuição das vendas novas, R$ por mês', '<div class="echart" id="ch-profit"></div>') +
         tickets +
         '<h2 class="headline section-title">Canais e produtos · ' + when + '</h2>' +
-        card('span-6 list-card', 'Vendas por origem', L === 'b2b' ? 'Contratos assinados' : 'Pedidos pagos', '<div class="bars">' + channelRows(d, idx, 'sales') + '</div>', splitLegend()) +
-        card('span-6 list-card', 'Receita por origem', 'Receita Nova', '<div class="bars">' + channelRows(d, idx, 'revenue') + '</div>', splitLegend()) +
-        card('span-5 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="bars">' + channelRows(d, idx, 'new') + '</div>') +
+        card('span-6 list-card', 'Vendas por origem', L === 'b2b' ? 'Contratos assinados' : 'Pedidos pagos', '<div class="lt-bars">' + channelRows(d, idx, 'sales') + '</div>', splitLegend()) +
+        card('span-6 list-card', 'Receita por origem', 'Receita Nova', '<div class="lt-bars">' + channelRows(d, idx, 'revenue') + '</div>', splitLegend()) +
+        card('span-5 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="lt-bars">' + channelRows(d, idx, 'new') + '</div>') +
         card('span-7 chart-card chart-card--tall', 'Investimento x vendas', 'Cada ponto é um canal pago em um mês' + (L === 'total' ? ' · vendas em escala logarítmica' : ''), '<div class="echart" id="ch-scatter"></div>') +
         card('span-6 chart-card', L === 'b2b' ? 'Contratos por plano' : 'Vendas por produto', L === 'b2b' ? 'Contratos assinados' : 'Unidades vendidas · 5 maiores e o resto', '<div class="echart" id="ch-products"></div>') +
         card('span-6 chart-card', 'Aprovadas, canceladas e estornadas', L === 'b2b' ? 'Contratos assinados no período' : 'Pedidos do período', '<div class="echart" id="ch-status"></div>') +

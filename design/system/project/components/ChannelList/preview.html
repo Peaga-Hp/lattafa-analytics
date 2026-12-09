@@ -1,0 +1,29 @@
+<!-- @dsCard group="Dados" height=380 width=1100 subtitle="Lista de canais com logo e barra empilhada" -->
+<div class="lt lt-ambient c-root">
+  <span class="lt-glow"></span>
+  <article class="lt-material c-card">
+    <div class="c-head"><h3 class="title-3">Vendas por origem</h3>
+      <div class="c-legend caption-1 sec"><span><i class="sw" style="background:var(--data-1)"></i>Cliente novo</span><span><i class="sw" style="background:var(--data-2)"></i>Recorrente</span></div></div>
+    <div class="lt-bars">
+      <div class="lt-bar-row"><span class="lt-logo-tile"><i class="ph ph-cursor-click"></i></span><span class="subhead lt-bar-row__name">Sem custo</span>
+        <span class="lt-bar-track"><span style="width:55%;background:var(--data-1)"></span><span style="width:45%;background:var(--data-2)"></span></span><span class="lt-num num-m">42.258</span></div>
+      <div class="lt-bar-row"><span class="lt-logo-tile"><i class="ph ph-google-logo"></i></span><span class="subhead lt-bar-row__name">Google Search</span>
+        <span class="lt-bar-track"><span style="width:28%;background:var(--data-1)"></span><span style="width:22%;background:var(--data-2)"></span></span><span class="lt-num num-m">21.202</span></div>
+      <div class="lt-bar-row"><span class="lt-logo-tile"><i class="ph ph-meta-logo"></i></span><span class="subhead lt-bar-row__name">Meta Ads</span>
+        <span class="lt-bar-track"><span style="width:22%;background:var(--data-1)"></span><span style="width:18%;background:var(--data-2)"></span></span><span class="lt-num num-m">16.892</span></div>
+      <div class="lt-bar-row"><span class="lt-logo-tile"><i class="ph ph-tiktok-logo"></i></span><span class="subhead lt-bar-row__name">TikTok Ads</span>
+        <span class="lt-bar-track"><span style="width:6%;background:var(--data-1)"></span><span style="width:4%;background:var(--data-2)"></span></span><span class="lt-num num-m">4.310</span></div>
+    </div>
+  </article>
+</div>
+<style>
+  body { margin: 0; }
+  .c-root { padding: 40px; min-height: 380px; }
+  .c-card { padding: 20px; }
+  .c-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .c-head h3 { margin: 0; }
+  .c-legend { display: flex; gap: 16px; }
+  .c-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sec { color: var(--ink-secondary); }
+</style>

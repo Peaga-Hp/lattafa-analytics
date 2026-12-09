@@ -1,7 +1,10 @@
 {
   "v": 3,
   "layout": "files",
-  "createdOnFiles": {"v": 1, "at": "2026-12-08T22:30:00Z"},
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-08T22:30:00Z"
+  },
   "title": "Lattafa Analytics · Design System",
   "namespace": "LattafaDS",
   "libraries": [],
@@ -9,6 +12,13 @@
   "groups": [],
   "assetGroups": {},
   "blobs": {},
-  "docs": {"sections": []},
-  "lastChange": {"by": "Pedro Henrique Ferreira", "at": "2026-12-08T22:30:00Z", "via": "Claude Code", "note": "Primeira versão (3.1): auditoria das referências, fundamentos Apple, tokens, componentes e tela-exemplo."}
+  "docs": {
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Pedro Henrique Ferreira",
+    "at": "2026-12-09T01:30:00Z",
+    "via": "Claude Code",
+    "note": "3.2: peças da aba Vendas entram no sistema: número com meta (KpiTile), cartão de foto (PhotoCard) e lista de canais (ChannelList)."
+  }
 }
