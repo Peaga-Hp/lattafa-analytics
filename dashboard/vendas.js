@@ -215,12 +215,8 @@
       });
     }
     items.sort(function (a, b) { return b.total - a.total; });
-    var top = items.slice(0, 10), rest = items.slice(10);
-    if (rest.length) {
-      var other = { name: 'Outros (' + rest.length + ')', by: {}, total: 0 };
-      rest.forEach(function (it) { Object.keys(it.by).forEach(function (ch) { other.by[ch] = (other.by[ch] || 0) + it.by[ch]; }); other.total += it.total; });
-      top.push(other);
-    }
+    // every product, largest first; the chart shows ROWS at a time and scrolls (wheel or drag) through the rest
+    var top = items, ROWS = 12;
     // the 5 origins with most revenue among the bars keep a color; the rest fold into "Outras origens"
     var chTotal = {};
     top.forEach(function (it) { Object.keys(it.by).forEach(function (ch) { chTotal[ch] = (chTotal[ch] || 0) + it.by[ch]; }); });
@@ -230,19 +226,31 @@
       return { name: chName(ch), ch: [ch], color: tok(colors[k]) };
     });
     if (origins.length > 5) series.push({ name: 'Outras origens', ch: origins.slice(5), color: tok('--data-muted') });
-    var cats = top.map(function (it) { return it.name; }).reverse();
+    var cats = top.map(function (it) { return it.name; });
     var o = base(cats);
     o.legend = legendTop();
-    o.grid = { left: 8, right: 32, top: 56, bottom: 4, containLabel: true };
+    o.grid = { left: 8, right: top.length > ROWS ? 40 : 24, top: 56, bottom: 4, containLabel: true };
     o.tooltip.axisPointer = { type: 'shadow' };
+    // fixed scale while scrolling, so a bar keeps its length when it moves up or down
+    var maxTotal = top.length ? top[0].total : 0, step = Math.pow(10, Math.floor(Math.log10(maxTotal || 1)));
+    var xMax = Math.ceil(maxTotal / (step / 2)) * (step / 2);
     o.tooltip.valueFormatter = function (v) { return F.brl(v); };
-    o.xAxis = { type: 'value', splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
-    o.yAxis = { type: 'category', data: cats, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: tok('--ink'), fontSize: 12, width: 150, overflow: 'truncate' } };
+    o.xAxis = { type: 'value', min: 0, max: xMax, splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
+    o.yAxis = { type: 'category', inverse: true, data: cats, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: tok('--ink'), fontSize: 12, width: 150, overflow: 'truncate' } };
     o.series = series.map(function (s, k) {
       return { name: s.name, type: 'bar', stack: 'rev', barWidth: '62%', color: s.color,
         itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 1, borderRadius: k === series.length - 1 ? [0, 4, 4, 0] : 0 },
-        data: top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }).reverse() };
+        data: top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }) };
     });
+    if (top.length > ROWS) {
+      var win = { yAxisIndex: 0, startValue: 0, endValue: ROWS - 1, zoomLock: true, filterMode: 'filter' };
+      o.dataZoom = [
+        Object.assign({ type: 'inside', zoomOnMouseWheel: false, moveOnMouseWheel: true, moveOnMouseMove: true }, win),
+        Object.assign({ type: 'slider', right: 8, top: 56, bottom: 28, width: 8, showDetail: false, brushSelect: false, showDataShadow: false,
+          borderColor: 'transparent', backgroundColor: tok('--surface-sunken'), fillerColor: tok('--ink-tertiary'), handleSize: 0,
+          moveHandleSize: 0, borderRadius: 4, handleStyle: { opacity: 0 } }, win)
+      ];
+    }
     return o;
   }
 
@@ -411,7 +419,7 @@
         card('span-6 list-card', 'Vendas por origem', L === 'b2b' ? 'Contratos assinados' : 'Pedidos pagos', '<div class="lt-bars">' + channelRows(d, idx, 'sales') + '</div>', splitLegend()) +
         card('span-6 list-card', 'Receita por origem', 'Receita Nova', '<div class="lt-bars">' + channelRows(d, idx, 'revenue') + '</div>', splitLegend()) +
         card('span-6 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="lt-bars">' + channelRows(d, idx, 'new') + '</div>') +
-        card('span-6 chart-card chart-card--fill', 'Receita por produto', (L === 'b2b' ? 'Planos' : '10 maiores e o resto') + ' · cada cor é uma origem da venda', '<div class="echart" id="ch-stack"></div>') +
+        card('span-6 chart-card chart-card--fill', 'Receita por produto', (L === 'b2b' ? 'Planos' : 'Todos os produtos, do maior para o menor · role para ver mais') + ' · cada cor é uma origem', '<div class="echart" id="ch-stack"></div>') +
         card('span-6 chart-card chart-card--tall', 'Receita x investimento por origem', 'Só origens com investimento: mídia, feiras e a folha dos SDRs', '<div class="echart" id="ch-invest"></div>') +
         card('span-6 chart-card chart-card--tall', 'Investimento x vendas', 'Cada ponto é um canal pago em um mês' + (L === 'total' ? ' · vendas em escala logarítmica' : ''), '<div class="echart" id="ch-scatter"></div>') +
         card('span-6 chart-card', L === 'b2b' ? 'Contratos por plano' : 'Vendas por produto', L === 'b2b' ? 'Contratos assinados' : 'Unidades vendidas · 5 maiores e o resto', '<div class="echart" id="ch-products"></div>') +
