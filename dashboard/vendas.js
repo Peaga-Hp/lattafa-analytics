@@ -1,4 +1,5 @@
-/* Lattafa Analytics · Sales tab (step 3.2). Reads data/vendas.json; every color comes from the design system tokens. */
+/* Lattafa Analytics · Sales tab (step 3.2). Reads data/vendas.json (one value per day); every color comes from the
+   design system tokens. */
 (function () {
   'use strict';
   var App = window.LattafaApp;
@@ -14,23 +15,40 @@
     nao_informado: ['Não informado', 'ph-question']
   };
   var LINE_NAME = { total: 'Ambos', b2c: 'E-commerce (B2C)', b2b: 'Comercial (B2B)' };
-  var state = { line: 'total', period: 'ano' };
+  var DAILY_MAX = 92;   // up to about 3 months the line charts show one point per day, above that one per month
+  var state = { line: 'total', period: 'ano', from: App.START, to: App.END };
   var charts = [];
 
   // ---------------------------------------------------------------- helpers
   function tok(name) { return App.css(name); }
+  function chName(ch) { return (CHANNELS[ch] || [ch])[0]; }
+  function idxNow() { return App.window(state.period, state.from, state.to); }
   function sumKpi(d, kpi, line, idx) {
     var s = d.kpi[kpi][line];
     return { actual: App.sum(s.actual, idx), target: App.sum(s.target, idx) };
   }
-  function ratio(d, name, line, idx, kpi, invert) {
-    var p = d.parts[name][line];
+  // Ratio: numerator and denominator added up over the days; target: the monthly target averaged over the days.
+  function ratio(d, name, line, idx, invert) {
+    var p = d.parts[name][line], t = d.kpi[name][line].target;
     var actual = App.sum(p.num, idx) / App.sum(p.den, idx);
-    var tg = idx.map(function (i) { return d.kpi[kpi][line].target[i]; }).filter(function (v) { return v !== null; });
-    var target = tg.reduce(function (a, b) { return a + b; }, 0) / tg.length;
+    var target = App.sum(t, idx) / idx.length;
     return { actual: actual, target: target, att: invert ? target / actual : actual / target };
   }
   function lines() { return state.line === 'total' ? ['b2c', 'b2b'] : [state.line]; }
+  // Buckets of the line charts: days for a short range, months (partial at the edges) for a long one.
+  function buckets(idx) {
+    if (idx.length <= DAILY_MAX) return idx.map(function (i) { return { label: App.dayLabel(i), idx: [i] }; });
+    return byMonth(idx);
+  }
+  function byMonth(idx) {
+    var out = [], by = {};
+    idx.forEach(function (i) {
+      var m = App.monthIndex(i);
+      if (!by[m]) { by[m] = { label: App.MONTHS[m], idx: [] }; out.push(by[m]); }
+      by[m].idx.push(i);
+    });
+    return out;
+  }
 
   // ---------------------------------------------------------------- KPI tiles
   function tile(label, value, att, goal, hint) {
@@ -48,16 +66,16 @@
     var lm = sumKpi(d, 'lucro_mensal', L, idx);
     out.push(tile(L === 'total' ? 'Lucro mensal' : 'Margem de contribuição', F.brl(lm.actual), lm.actual / lm.target, F.brl(lm.target),
       L === 'total' ? 'operacional' : 'da linha'));
-    var roi = ratio(d, 'roi', L, idx, 'roi');
+    var roi = ratio(d, 'roi', L, idx);
     out.push(tile('ROI', F.pct(roi.actual, 0), roi.att, F.pct(roi.target, 0)));
     if (L === 'total') {
-      var c1 = ratio(d, 'cac', 'b2c', idx, 'cac', true), c2 = ratio(d, 'cac', 'b2b', idx, 'cac', true);
+      var c1 = ratio(d, 'cac', 'b2c', idx, true), c2 = ratio(d, 'cac', 'b2b', idx, true);
       out.push('<article class="lt-material lt-kpi"><span class="footnote sec">CAC</span><div class="lt-kpi__pair">' +
         '<div><span class="caption-1 sec">B2C</span><span class="lt-num num-m">' + F.brl(c1.actual) + '</span>' + App.status(c1.att) + '</div>' +
         '<div><span class="caption-1 sec">B2B</span><span class="lt-num num-m">' + F.brl(c2.actual) + '</span>' + App.status(c2.att) + '</div>' +
         '</div><span class="caption-1 lt-kpi__goal">metas ' + F.brl(c1.target) + ' e ' + F.brl(c2.target) + '</span></article>');
     } else {
-      var c = ratio(d, 'cac', L, idx, 'cac', true);
+      var c = ratio(d, 'cac', L, idx, true);
       out.push(tile('CAC', F.brl(c.actual), c.att, F.brl(c.target), 'menor é melhor'));
     }
     return '<section class="kpis">' + out.join('') + '</section>';
@@ -83,31 +101,29 @@
       cards.push(photoCard('Produto de maior receita', pr.name, F.int(App.sum(pr.units, idx)) + ' unidades', F.brl(App.sum(pr.revenue, idx)), pimg(pr), 'ph-drop'));
     }
     if (state.line !== 'b2c') {
-      {
-        var closers = d.sellers.filter(function (s) { return s.role === 'closer'; });
-        var su = best(closers, 'units', idx), sr = best(closers, 'revenue', idx);
-        var simg = function (s) { return s.photo ? 'img/sellers/seller-' + (s.id < 10 ? '0' : '') + s.id + '@2x.webp' : null; };
-        cards.push(photoCard('Closer com mais contratos', su.name, F.brl(App.sum(su.revenue, idx)) + ' fechados', F.int(App.sum(su.units, idx)) + ' contratos', simg(su), 'ph-user'));
-        cards.push(photoCard('Closer de maior receita', sr.name, F.int(App.sum(sr.units, idx)) + ' contratos', F.brl(App.sum(sr.revenue, idx)), simg(sr), 'ph-user'));
-      }
+      var closers = d.sellers.filter(function (s) { return s.role === 'closer'; });
+      var su = best(closers, 'units', idx), sr = best(closers, 'revenue', idx);
+      var simg = function (s) { return s.photo ? 'img/sellers/seller-' + (s.id < 10 ? '0' : '') + s.id + '@2x.webp' : null; };
+      cards.push(photoCard('Closer com mais contratos', su.name, F.brl(App.sum(su.revenue, idx)) + ' fechados', F.int(App.sum(su.units, idx)) + ' contratos', simg(su), 'ph-user'));
+      cards.push(photoCard('Closer de maior receita', sr.name, F.int(App.sum(sr.units, idx)) + ' contratos', F.brl(App.sum(sr.revenue, idx)), simg(sr), 'ph-user'));
     }
     var cls = cards.length === 4 ? 'span-3' : 'span-6 lt-photo-card--wide';
     return cards.map(function (c) { return c.replace('class="lt-material lt-photo-card', 'class="lt-material ' + cls + ' lt-photo-card'); }).join('');
   }
 
   // ---------------------------------------------------------------- channel bars (HTML, design system rows)
-  // Orders and contracts are not on the same scale, so in Ambos each line gets its own group and its own maximum
-  // (revenue is in R$ for both and stays in one list).
+  // In Ambos each line gets its own group. Orders and contracts are not on the same scale, so each group has its own
+  // maximum; revenue is in R$ for both, so its two groups share one maximum and stay comparable.
   function channelRows(d, idx, mode) {
-    if (state.line === 'total' && mode !== 'revenue') {
-      return ['b2c', 'b2b'].map(function (ln) {
-        return '<p class="caption-1 sec">' + (ln === 'b2c' ? 'E-commerce · ' + (mode === 'new' ? 'clientes' : 'pedidos') : 'Comercial · contratos') + '</p>' +
-          channelGroup(d, idx, mode, [ln]);
-      }).join('');
-    }
-    return channelGroup(d, idx, mode, lines());
+    if (state.line !== 'total') return channelGroup(d, idx, mode, [state.line]);
+    var unit = { sales: 'pedidos', revenue: 'receita', 'new': 'clientes' }[mode];
+    var max = mode === 'revenue' ? Math.max.apply(null, d.media.map(function (m) { return App.sum(m.revenue_new, idx) + App.sum(m.revenue_repeat, idx); })) : null;
+    return ['b2c', 'b2b'].map(function (ln) {
+      return '<p class="caption-1 sec">' + (ln === 'b2c' ? 'E-commerce · ' + unit : 'Comercial · ' + (mode === 'revenue' ? 'receita' : 'contratos')) + '</p>' +
+        channelGroup(d, idx, mode, [ln], max);
+    }).join('');
   }
-  function channelGroup(d, idx, mode, want) {
+  function channelGroup(d, idx, mode, want, shared) {
     var rows = d.media.filter(function (m) { return want.indexOf(m.line) >= 0; }).map(function (m) {
       var a, b;
       if (mode === 'sales') { a = App.sum(m.sales_new, idx); b = App.sum(m.sales_repeat, idx); }
@@ -115,18 +131,18 @@
       else { a = App.sum(m.new_customers, idx); b = 0; }
       return { m: m, a: a, b: b, t: a + b };
     }).filter(function (r) { return r.t > 0; }).sort(function (x, y) { return y.t - x.t; });
-    var max = rows.length ? rows[0].t : 1;
+    if (!rows.length) return '<p class="footnote sec empty">Nenhuma venda no período.</p>';
+    var max = shared || rows[0].t;
     var fmt = mode === 'revenue' ? F.brl : F.int;
     var split = mode !== 'new' && state.line === 'b2c';
     return rows.map(function (r) {
       var c = CHANNELS[r.m.channel] || [r.m.channel, 'ph-circle'];
-      var name = c[0] + (state.line === 'total' && mode === 'revenue' ? ' <span class="caption-2 sec">' + r.m.line.toUpperCase() + '</span>' : '');
       var segs = split
         ? '<span style="width:' + (r.a / max * 100) + '%;background:var(--data-1)"></span><span style="width:' + (r.b / max * 100) + '%;background:var(--data-2)"></span>'
         : '<span style="width:' + (r.t / max * 100) + '%;background:var(--data-1)"></span>';
       var tip = split ? ' title="Novos: ' + fmt(r.a) + ' · Recorrentes: ' + fmt(r.b) + '"' : '';
       return '<div class="lt-bar-row"' + tip + '><span class="lt-logo-tile"><i class="ph ' + c[1] + '"></i></span>' +
-        '<span class="subhead lt-bar-row__name">' + name + '</span><span class="lt-bar-track">' + segs + '</span>' +
+        '<span class="subhead lt-bar-row__name">' + c[0] + '</span><span class="lt-bar-track">' + segs + '</span>' +
         '<span class="lt-num num-m">' + fmt(r.t) + '</span></div>';
     }).join('');
   }
@@ -137,7 +153,7 @@
   }
 
   // ---------------------------------------------------------------- ECharts theme from tokens
-  function base() {
+  function base(labels) {
     var ink2 = tok('--ink-secondary'), sep = tok('--separator');
     return {
       textStyle: { fontFamily: tok('--font-text'), color: ink2 },
@@ -145,10 +161,13 @@
       tooltip: { trigger: 'axis', backgroundColor: tok('--surface-solid'), borderWidth: 0, padding: [8, 12],
         textStyle: { color: tok('--ink'), fontFamily: tok('--font-text'), fontSize: 13 },
         extraCssText: 'border-radius:14px;box-shadow:' + tok('--shadow-float') },
-      xAxis: { type: 'category', data: App.MONTHS, boundaryGap: false, axisLine: { show: false }, axisTick: { show: false },
-        axisLabel: { color: ink2, fontSize: 12 } },
+      xAxis: { type: 'category', data: labels, boundaryGap: false, axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { color: ink2, fontSize: 12, hideOverlap: true } },
       yAxis: { type: 'value', splitLine: { lineStyle: { color: sep } }, axisLabel: { color: ink2, fontSize: 12 } }
     };
+  }
+  function legendTop() {
+    return { top: 0, left: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 14, textStyle: { color: tok('--ink-secondary'), fontSize: 12 } };
   }
   function mount(id, option) {
     var el = document.getElementById(id);
@@ -157,39 +176,123 @@
     ch.setOption(option);
     charts.push(ch);
   }
-  function periodArea(idx) {
-    if (idx.length === 12) return {};
-    return { silent: true, itemStyle: { color: tok('--ink'), opacity: 0.05 },
-      data: [[{ xAxis: App.MONTHS[idx[0]] }, { xAxis: App.MONTHS[idx[idx.length - 1]] }]] };
-  }
-  function lineSeries(name, data, color, area, idx) {
-    return { name: name, type: 'line', data: data, smooth: 0.35, symbol: 'circle', symbolSize: 7, showSymbol: false,
+  function lineSeries(name, data, color, area) {
+    return { name: name, type: 'line', data: data, smooth: 0.35, symbol: 'circle', symbolSize: 7, showSymbol: false, connectNulls: true,
       lineStyle: { width: 2.5, color: color }, itemStyle: { color: color, borderColor: tok('--surface-solid'), borderWidth: 2 },
-      areaStyle: area ? { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: color + '47' }, { offset: 1, color: color + '00' }]) } : undefined,
-      markArea: periodArea(idx) };
+      areaStyle: area ? { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: color + '47' }, { offset: 1, color: color + '00' }]) } : undefined };
   }
-  function brlAxis(o) { o.yAxis.axisLabel.formatter = function (v) { return F.brl(v).replace('R$ ', ''); }; return o; }
+  function brlFmt(v) { return F.brl(v).replace('R$ ', ''); }
+  function brlAxis(o) { o.yAxis.axisLabel.formatter = brlFmt; return o; }
   function tipBrl(o) { o.tooltip.valueFormatter = function (v) { return F.brl(v); }; return o; }
+
+  // Revenue by product, stacked by origin. B2C products split by the month's origin mix of each product; B2B plans by
+  // the origin of each contract. In Ambos both enter the same ranking (all in R$).
+  function productStack(d, idx) {
+    var L = state.line, items = [];
+    if (L !== 'b2b') {
+      d.products.forEach(function (p) {
+        var by = {}, total = 0;
+        byMonth(idx).forEach(function (b) {
+          var rev = App.sum(p.revenue, b.idx), m = App.monthIndex(b.idx[0]), mixTotal = 0;
+          Object.keys(p.mix).forEach(function (ch) { mixTotal += p.mix[ch][m] || 0; });
+          if (!rev || !mixTotal) return;
+          Object.keys(p.mix).forEach(function (ch) { by[ch] = (by[ch] || 0) + rev * (p.mix[ch][m] || 0) / mixTotal; });
+          total += rev;
+        });
+        if (total > 0) items.push({ name: p.name, by: by, total: total });
+      });
+    }
+    if (L !== 'b2c') {
+      d.plans.forEach(function (p) {
+        var by = {}, total = 0;
+        Object.keys(p.by_channel).forEach(function (ch) { var v = App.sum(p.by_channel[ch], idx); if (v) { by[ch] = v; total += v; } });
+        if (total > 0) items.push({ name: p.name + (L === 'total' ? ' · B2B' : ''), by: by, total: total });
+      });
+    }
+    items.sort(function (a, b) { return b.total - a.total; });
+    var top = items.slice(0, 10), rest = items.slice(10);
+    if (rest.length) {
+      var other = { name: 'Outros (' + rest.length + ')', by: {}, total: 0 };
+      rest.forEach(function (it) { Object.keys(it.by).forEach(function (ch) { other.by[ch] = (other.by[ch] || 0) + it.by[ch]; }); other.total += it.total; });
+      top.push(other);
+    }
+    // the 5 origins with most revenue among the bars keep a color; the rest fold into "Outras origens"
+    var chTotal = {};
+    top.forEach(function (it) { Object.keys(it.by).forEach(function (ch) { chTotal[ch] = (chTotal[ch] || 0) + it.by[ch]; }); });
+    var origins = Object.keys(chTotal).sort(function (a, b) { return chTotal[b] - chTotal[a]; });
+    var keep = origins.slice(0, 5), colors = ['--data-1', '--data-2', '--data-3', '--data-4', '--data-5'];
+    var series = keep.map(function (ch, k) {
+      return { name: chName(ch), ch: [ch], color: tok(colors[k]) };
+    });
+    if (origins.length > 5) series.push({ name: 'Outras origens', ch: origins.slice(5), color: tok('--data-muted') });
+    var cats = top.map(function (it) { return it.name; }).reverse();
+    var o = base(cats);
+    o.legend = legendTop();
+    o.grid = { left: 8, right: 32, top: 56, bottom: 4, containLabel: true };
+    o.tooltip.axisPointer = { type: 'shadow' };
+    o.tooltip.valueFormatter = function (v) { return F.brl(v); };
+    o.xAxis = { type: 'value', splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
+    o.yAxis = { type: 'category', data: cats, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: tok('--ink'), fontSize: 12, width: 150, overflow: 'truncate' } };
+    o.series = series.map(function (s, k) {
+      return { name: s.name, type: 'bar', stack: 'rev', barWidth: '62%', color: s.color,
+        itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 1, borderRadius: k === series.length - 1 ? [0, 4, 4, 0] : 0 },
+        data: top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }).reverse() };
+    });
+    return o;
+  }
+
+  // Revenue (bars) and investment (line) of each origin that had investment in the period: media, events or, for SDR
+  // prospecting, the SDRs' payroll. One axis in R$ for both.
+  function revenueInvest(d, idx) {
+    var rows = d.media.filter(function (m) { return lines().indexOf(m.line) >= 0; }).map(function (m) {
+      return { name: chName(m.channel),
+        rev: App.sum(m.revenue_new, idx) + App.sum(m.revenue_repeat, idx), inv: App.sum(m.invest, idx) };
+    }).filter(function (r) { return r.inv > 0; }).sort(function (a, b) { return b.rev - a.rev; });
+    var o = base(rows.map(function (r) { return r.name; }));
+    o.legend = legendTop();
+    o.grid = { left: 8, right: 16, top: 36, bottom: 4, containLabel: true };
+    o.xAxis.boundaryGap = true;
+    o.xAxis.axisLabel = { color: tok('--ink-secondary'), fontSize: 11, interval: 0, rotate: 32 };
+    brlAxis(o);
+    o.tooltip.formatter = function (ps) {
+      var r = rows[ps[0].dataIndex];
+      return '<b>' + r.name + '</b><br>Receita ' + F.brl(r.rev) + '<br>Investimento ' + F.brl(r.inv) +
+        '<br>Receita por R$ 1 investido: R$ ' + F.ratio(r.rev / r.inv);
+    };
+    o.series = [
+      { name: 'Receita', type: 'bar', barWidth: '52%', color: tok('--data-1'), itemStyle: { borderRadius: [4, 4, 0, 0] },
+        data: rows.map(function (r) { return r.rev; }) },
+      { name: 'Investimento', type: 'line', color: tok('--data-2'), symbol: 'circle', symbolSize: 8, z: 3,
+        lineStyle: { width: 2 }, itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 2 },
+        data: rows.map(function (r) { return r.inv; }) }
+    ];
+    return o;
+  }
 
   function drawCharts(d, idx) {
     var L = state.line, c1 = tok('--data-1'), c2 = tok('--data-2');
+    var bk = buckets(idx), labels = bk.map(function (b) { return b.label; });
+    var per = function (arr) { return bk.map(function (b) { return App.sum(arr, b.idx); }); };
     // Receita Nova x Receita Líquida
-    var o = tipBrl(brlAxis(base()));
-    o.series = [lineSeries('Receita Nova', d.kpi.receita_nova[L].actual, c1, true, idx),
-                lineSeries('Receita Líquida Nova', d.kpi.receita_liquida_nova[L].actual, c2, false, idx)];
+    var o = tipBrl(brlAxis(base(labels)));
+    o.series = [lineSeries('Receita Nova', per(d.kpi.receita_nova[L].actual), c1, true),
+                lineSeries('Receita Líquida Nova', per(d.kpi.receita_liquida_nova[L].actual), c2, false)];
     mount('ch-rev', o);
     // Lucro Novo
-    o = tipBrl(brlAxis(base()));
-    o.series = [lineSeries('Lucro Novo', d.kpi.lucro_novo[L].actual, c1, true, idx)];
+    o = tipBrl(brlAxis(base(labels)));
+    o.series = [lineSeries('Lucro Novo', per(d.kpi.lucro_novo[L].actual), c1, true)];
     mount('ch-profit', o);
-    // Ticket médio: one small chart per line, each with its own scale
+    // Ticket médio: one small chart per line, each with its own scale; a day with no sale has no point
     lines().forEach(function (ln) {
       var p = d.parts.ticket[ln];
-      var t = tipBrl(brlAxis(base()));
+      var t = tipBrl(brlAxis(base(labels)));
       t.yAxis.scale = true;
-      t.series = [lineSeries('Ticket médio ' + ln.toUpperCase(), p.num.map(function (v, i) { return p.den[i] ? v / p.den[i] : null; }), ln === 'b2c' ? c1 : c2, true, idx)];
+      t.series = [lineSeries('Ticket médio ' + ln.toUpperCase(), bk.map(function (b) {
+        var den = App.sum(p.den, b.idx); return den ? App.sum(p.num, b.idx) / den : null; }), ln === 'b2c' ? c1 : c2, true)];
       mount('ch-ticket-' + ln, t);
     });
+    mount('ch-stack', productStack(d, idx));
+    mount('ch-invest', revenueInvest(d, idx));
     // Donut: products (B2C) or plans (B2B); in Ambos the B2C products
     var src = L === 'b2b' ? d.plans : d.products;
     var ranked = src.map(function (p) { return { name: p.name, value: App.sum(p.units, idx) }; }).sort(function (a, b) { return b.value - a.value; });
@@ -206,35 +309,35 @@
       st.push({ name: 'Contratos ativos', value: App.sum(d.status.b2b.active, idx) }, { name: 'Contratos cancelados', value: App.sum(d.status.b2b.canceled, idx) });
     }
     mount('ch-status', donut(st, ['--data-1', '--data-3', '--data-6', '--data-2', '--data-4'], 'vendas'));
-    // Scatter: paid channel x month
-    var paid = d.media.filter(function (m) { return lines().indexOf(m.line) >= 0 && App.sum(m.spend, [0,1,2,3,4,5,6,7,8,9,10,11]) > 0; });
+    // Scatter: one point per paid channel per month of the range
+    var paid = d.media.filter(function (m) { return lines().indexOf(m.line) >= 0 && App.sum(m.spend, App.window('ano')) > 0; });
     var palette = ['--data-1', '--data-2', '--data-3', '--data-4', '--data-5', '--data-6'];
-    var series;
+    var months = byMonth(idx), series;
     if (L === 'total') {
       series = ['b2c', 'b2b'].map(function (ln, k) {
         return scatter(ln === 'b2c' ? 'E-commerce (pedidos)' : 'Comercial (contratos)', tok(palette[k]),
-          paid.filter(function (m) { return m.line === ln; }), idx);
+          paid.filter(function (m) { return m.line === ln; }), months);
       });
     } else {
-      series = paid.map(function (m, k) { return scatter((CHANNELS[m.channel] || [m.channel])[0], tok(palette[k % 6]), [m], idx); });
+      series = paid.map(function (m, k) { return scatter(chName(m.channel), tok(palette[k % 6]), [m], months); });
     }
-    var so = base();
+    var so = base([]);
     so.tooltip = Object.assign(so.tooltip, { trigger: 'item', formatter: function (p) {
-      return '<b>' + p.data[2] + '</b> · ' + App.MONTHS[p.data[3]] + '<br>Investimento ' + F.brl(p.data[0]) + '<br>Vendas ' + F.int(p.data[1]); } });
+      return '<b>' + p.data[2] + '</b> · ' + p.data[3] + '<br>Investimento ' + F.brl(p.data[0]) + '<br>Vendas ' + F.int(p.data[1]); } });
     so.xAxis = { type: 'value', name: 'Investimento', nameLocation: 'middle', nameGap: 28, splitLine: { show: false },
-      axisLabel: { color: tok('--ink-secondary'), formatter: function (v) { return F.brl(v).replace('R$ ', ''); } }, axisLine: { lineStyle: { color: tok('--separator') } } };
-    so.yAxis = { type: L === 'total' ? 'log' : 'value', name: 'Vendas', splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary') } };
-    so.grid = { left: 8, right: 24, top: 36, bottom: 32, containLabel: true };
-    so.legend = { top: 0, left: 0, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: tok('--ink-secondary'), fontSize: 12 } };
+      axisLabel: { color: tok('--ink-secondary'), formatter: brlFmt }, axisLine: { lineStyle: { color: tok('--separator') } } };
+    so.yAxis = { type: L === 'total' ? 'log' : 'value', splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary') } };
+    so.grid = { left: 8, right: 24, top: L === 'total' ? 36 : 60, bottom: 32, containLabel: true };
+    so.legend = legendTop();
     so.series = series;
     mount('ch-scatter', so);
   }
-  function scatter(name, color, rows, idx) {
+  function scatter(name, color, rows, months) {
     var pts = [];
     rows.forEach(function (m) {
-      idx.forEach(function (i) {
-        var s = m.spend[i], v = m.sales_new[i] + m.sales_repeat[i];
-        if (s > 0 && v > 0) pts.push([s, v, (CHANNELS[m.channel] || [m.channel])[0], i]);
+      months.forEach(function (b) {
+        var s = App.sum(m.spend, b.idx), v = App.sum(m.sales_new, b.idx) + App.sum(m.sales_repeat, b.idx);
+        if (s > 0 && v > 0) pts.push([s, v, chName(m.channel), b.label]);
       });
     });
     return { name: name, type: 'scatter', data: pts, symbolSize: 11,
@@ -249,7 +352,7 @@
         formatter: function (p) { return '<b>' + p.name + '</b><br>' + F.int(p.value) + ' ' + unit + ' · ' + F.pct(p.value / total); } },
       legend: { orient: 'vertical', right: 0, top: 'middle', icon: 'roundRect', itemWidth: 10, itemHeight: 10, itemGap: 10,
         textStyle: { color: tok('--ink-secondary'), fontSize: 12 },
-        formatter: function (n) { var p = data.filter(function (x) { return x.name === n; })[0]; return n + '  ' + F.pct(p.value / total); } },
+        formatter: function (n) { var p = data.filter(function (x) { return x.name === n; })[0]; return n + '  ' + (total ? F.pct(p.value / total) : '–'); } },
       title: { text: F.int(total), subtext: unit, left: '29%', top: '41%', textAlign: 'center',
         textStyle: { color: tok('--ink'), fontFamily: tok('--font-display'), fontSize: 22, fontWeight: 600 },
         subtextStyle: { color: tok('--ink-secondary'), fontSize: 12 } },
@@ -263,18 +366,27 @@
     return '<article class="lt-material card ' + cls + '"><div class="card-head"><div><h3 class="title-3">' + title + '</h3>' +
       '<p class="footnote sec">' + sub + '</p></div>' + (extra || '') + '</div>' + body + '</article>';
   }
+  function dateRange() {
+    var s = App.span(state.period, state.from, state.to);
+    return '<div class="lt-date-range lt-glass' + (state.period === 'custom' ? ' is-on' : '') + '" role="group" aria-label="Período personalizado">' +
+      '<i class="ph ph-calendar-blank"></i>' +
+      '<input type="date" data-date="from" aria-label="De" min="' + App.START + '" max="' + App.END + '" value="' + App.dayIso(s[0]) + '">' +
+      '<span class="footnote sec">até</span>' +
+      '<input type="date" data-date="to" aria-label="Até" min="' + App.START + '" max="' + App.END + '" value="' + App.dayIso(s[1]) + '"></div>';
+  }
   function render(view, d) {
     charts.forEach(function (c) { c.dispose(); }); charts = [];
-    var idx = App.window(state.period), L = state.line;
+    var idx = idxNow(), L = state.line;
     var rn = sumKpi(d, 'receita_nova', L, idx), ln = sumKpi(d, 'lucro_novo', L, idx);
-    var when = App.periodLabel(state.period);
+    var when = App.periodLabel(state.period, state.from, state.to);
+    var step = idx.length <= DAILY_MAX ? 'por dia' : 'por mês';
     var seg = function (name, opts, cur) {
       return '<div class="lt-seg lt-seg--glass" data-seg="' + name + '"><span class="lt-seg__thumb"></span>' + opts.map(function (o) {
         return '<button type="button" data-value="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '">' + o[1] + '</button>'; }).join('') + '</div>';
     };
     var tickets = lines().map(function (l) {
       return card(lines().length === 2 ? 'span-6 chart-card' : 'span-12 chart-card', 'Ticket médio ' + (l === 'b2c' ? 'B2C' : 'B2B'),
-        l === 'b2c' ? 'Receita Nova por pedido pago, por mês' : 'Valor total do contrato, por mês', '<div class="echart" id="ch-ticket-' + l + '"></div>');
+        (l === 'b2c' ? 'Receita Nova por pedido pago, ' : 'Valor total do contrato, ') + step, '<div class="echart" id="ch-ticket-' + l + '"></div>');
     }).join('');
     var legend2 = '<div class="legend caption-1 sec"><span><i class="sw" style="background:var(--data-1)"></i>Receita Nova</span><span><i class="sw" style="background:var(--data-2)"></i>Receita Líquida</span></div>';
     view.innerHTML =
@@ -282,23 +394,40 @@
         '<p class="body concl">' + LINE_NAME[L] + ', ' + when + ': <b>' + F.brl(rn.actual) + '</b> de Receita Nova (' + F.pct(rn.actual / rn.target, 0) +
         ' da meta) e <b>' + F.brl(ln.actual) + '</b> de Lucro Novo.</p></div>' +
         '<div class="tools">' + seg('line', [['total', 'Ambos'], ['b2c', 'E-commerce B2C'], ['b2b', 'Comercial B2B']], L) +
-        seg('period', [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano']], state.period) + '</div></header>' +
+        seg('period', [['mes', 'Mês'], ['trimestre', 'Trimestre'], ['ano', 'Ano'], ['custom', 'Personalizado']], state.period) +
+        dateRange() + '</div></header>' +
       kpiTiles(d, idx) +
       '<section class="grid">' + highlights(d, idx) +
-        '<h2 class="headline section-title">Ao longo do ano</h2>' +
-        card('span-7 chart-card', 'Receita Nova e Receita Líquida', 'R$ por mês · ' + LINE_NAME[L], '<div class="echart" id="ch-rev"></div>', legend2) +
-        card('span-5 chart-card', 'Lucro Novo', 'Margem de contribuição das vendas novas, R$ por mês', '<div class="echart" id="ch-profit"></div>') +
+        '<h2 class="headline section-title">Ao longo do período · ' + when + '</h2>' +
+        card('span-7 chart-card', 'Receita Nova e Receita Líquida', 'R$ ' + step + ' · ' + LINE_NAME[L], '<div class="echart" id="ch-rev"></div>', legend2) +
+        card('span-5 chart-card', 'Lucro Novo', 'Margem de contribuição das vendas novas, R$ ' + step, '<div class="echart" id="ch-profit"></div>') +
         tickets +
         '<h2 class="headline section-title">Canais e produtos · ' + when + '</h2>' +
         card('span-6 list-card', 'Vendas por origem', L === 'b2b' ? 'Contratos assinados' : 'Pedidos pagos', '<div class="lt-bars">' + channelRows(d, idx, 'sales') + '</div>', splitLegend()) +
         card('span-6 list-card', 'Receita por origem', 'Receita Nova', '<div class="lt-bars">' + channelRows(d, idx, 'revenue') + '</div>', splitLegend()) +
-        card('span-5 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="lt-bars">' + channelRows(d, idx, 'new') + '</div>') +
-        card('span-7 chart-card chart-card--tall', 'Investimento x vendas', 'Cada ponto é um canal pago em um mês' + (L === 'total' ? ' · vendas em escala logarítmica' : ''), '<div class="echart" id="ch-scatter"></div>') +
+        card('span-6 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="lt-bars">' + channelRows(d, idx, 'new') + '</div>') +
+        card('span-6 chart-card chart-card--fill', 'Receita por produto', (L === 'b2b' ? 'Planos' : '10 maiores e o resto') + ' · cada cor é uma origem da venda', '<div class="echart" id="ch-stack"></div>') +
+        card('span-6 chart-card chart-card--tall', 'Receita x investimento por origem', 'Só origens com investimento: mídia, feiras e a folha dos SDRs', '<div class="echart" id="ch-invest"></div>') +
+        card('span-6 chart-card chart-card--tall', 'Investimento x vendas', 'Cada ponto é um canal pago em um mês' + (L === 'total' ? ' · vendas em escala logarítmica' : ''), '<div class="echart" id="ch-scatter"></div>') +
         card('span-6 chart-card', L === 'b2b' ? 'Contratos por plano' : 'Vendas por produto', L === 'b2b' ? 'Contratos assinados' : 'Unidades vendidas · 5 maiores e o resto', '<div class="echart" id="ch-products"></div>') +
         card('span-6 chart-card', 'Aprovadas, canceladas e estornadas', L === 'b2b' ? 'Contratos assinados no período' : 'Pedidos do período', '<div class="echart" id="ch-status"></div>') +
       '</section>' +
-      '<p class="footnote foot">Retratos gerados por IA. Fotos dos produtos: site oficial da marca, uso ilustrativo. Período fechado em ' + when + '.</p>';
-    App.seg(view, function (name, value) { state[name] = value; render(view, d); });
+      '<p class="footnote foot">Retratos gerados por IA. Fotos dos produtos: site oficial da marca, uso ilustrativo. Período: ' + when +
+      '. Metas e custos mensais entram proporcionais aos dias do recorte.</p>';
+    App.seg(view, function (name, value) {
+      if (name === 'period' && value === 'custom') { var s = App.span(state.period, state.from, state.to); state.from = App.dayIso(s[0]); state.to = App.dayIso(s[1]); }
+      state[name] = value; render(view, d);
+    });
+    view.querySelectorAll('.lt-date-range input').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        if (!inp.value) return;
+        var other = view.querySelector('.lt-date-range input[data-date="' + (inp.getAttribute('data-date') === 'from' ? 'to' : 'from') + '"]').value;
+        state.period = 'custom';
+        state[inp.getAttribute('data-date')] = inp.value;
+        state[inp.getAttribute('data-date') === 'from' ? 'to' : 'from'] = other;
+        render(view, d);
+      });
+    });
     drawCharts(d, idx);
   }
 

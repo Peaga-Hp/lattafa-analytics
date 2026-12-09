@@ -1,0 +1,24 @@
+<!-- @dsCard group="Controles" height=200 width=1000 subtitle="Período: controle segmentado e intervalo de datas" -->
+<div class="lt lt-ambient d-root">
+  <span class="lt-glow"></span>
+  <div class="d-line">
+    <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="false">Trimestre</button><button aria-pressed="false">Ano</button><button aria-pressed="true">Personalizado</button></div>
+    <div class="lt-date-range lt-glass is-on"><i class="ph ph-calendar-blank"></i><input type="date" value="2026-03-10" aria-label="De"><span class="footnote">até</span><input type="date" value="2026-04-20" aria-label="Até"></div>
+  </div>
+  <div class="d-line">
+    <div class="lt-seg lt-seg--glass"><span class="lt-seg__thumb"></span><button aria-pressed="false">Mês</button><button aria-pressed="false">Trimestre</button><button aria-pressed="true">Ano</button><button aria-pressed="false">Personalizado</button></div>
+    <div class="lt-date-range lt-glass"><i class="ph ph-calendar-blank"></i><input type="date" value="2025-12-01" aria-label="De"><span class="footnote">até</span><input type="date" value="2026-11-30" aria-label="Até"></div>
+  </div>
+</div>
+<style>
+  body { margin: 0; }
+  .d-root { padding: 36px; min-height: 200px; display: flex; flex-direction: column; gap: 18px; justify-content: center; }
+  .d-line { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+</style>
+<script>
+document.querySelectorAll('.lt-seg').forEach(function (seg) {
+  var thumb = seg.querySelector('.lt-seg__thumb'), on = seg.querySelector('[aria-pressed="true"]');
+  function place() { thumb.style.left = on.offsetLeft + 'px'; thumb.style.width = on.offsetWidth + 'px'; }
+  place(); if (document.fonts) document.fonts.ready.then(place);
+});
+</script>

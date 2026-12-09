@@ -67,6 +67,9 @@ a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-12 { grid-column: 1 / -1; }
 .chart-card { display: flex; flex-direction: column; height: 340px; }
 .chart-card--tall { height: 420px; }
+/* Fills the row: stretches to the height of the card beside it (a list), so the row has no gap. */
+.chart-card--fill { height: auto; min-height: 460px; }
+.empty { padding: var(--space-4) 0; }
 .echart { flex: 1; min-height: 0; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }

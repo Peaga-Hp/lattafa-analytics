@@ -9,7 +9,9 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 
 ## Vendas
 
-**Filtros (uma linha no topo):** negócio (B2B, B2C ou Ambos) e período (mês, trimestre ou ano).
+**Filtros (uma linha no topo):** negócio (B2B, B2C ou Ambos) e período (mês, trimestre, ano ou personalizado, de um dia a outro).
+
+**Recorte personalizado (09/12/2026).** Os dados do painel vêm por dia. O que só existe por mês (metas, folha, despesas fixas, faturamento e custo do produto B2B) entra proporcional aos dias do recorte: 10 de 31 dias levam 10/31 do mês. Metas de razão (ROI e CAC) são a média dos dias do recorte. Gráficos de linha: um ponto por dia até 3 meses, um por mês acima disso.
 
 **Big numbers.** Os sete têm meta e semáforo vermelho, amarelo ou verde. A meta é o orçamento com variação de ±15%; as metas que faltam são criadas.
 
@@ -39,11 +41,18 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 | Lucro Novo | Linha no tempo |
 | Origem de mídia: vendas e receita | Barras empilhadas entre cliente novo e recorrente. No filtro B2B, sem divisão (todo contrato é de loja nova) |
 | Origem de mídia: clientes novos | Barras |
+| Receita por origem | No filtro Ambos, quebrada em E-commerce e Comercial, como as vendas; as duas partes dividem a mesma escala em R$ |
+| Receita por produto | Barras deitadas, empilhadas pela origem da venda: os 10 produtos de maior receita e "Outros"; cores para as 5 maiores origens e "Outras origens". No Ambos, os 3 planos B2B entram no mesmo ranking. A origem do produto B2C é o mix do mês |
+| Receita x investimento por origem | Barras de receita e linha de investimento, num só eixo em R$, só para origens com investimento: mídia, feiras e, na Prospecção SDR, a folha dos SDRs |
 | Vendas por produto | Rosca com os 5 maiores e "Outros". No filtro B2B, mostra os 3 planos de contrato |
 | Situação das vendas | Rosca com aprovadas, canceladas e estornadas |
-| Investimento e vendas | Dispersão: cada ponto é um canal pago num mês |
+| Investimento e vendas | Dispersão: cada ponto é um canal pago num mês (mantida ao lado do gráfico de receita x investimento) |
 
 **Imagens.**
 
 - Vendedores: retratos em `_local/images/sellers/`, ligados aos vendedores em `mapping.csv`.
 - Produtos: fotos do site oficial (lattafabrasil.com) em `_local/images/products/`, fora do Git; 31 de 40 SKUs com foto, os outros 9 com ícone neutro.
+
+**Layout.** Cada linha junta dois cartões da mesma altura, sem vazio: vendas e receita por origem; clientes novos e receita por produto; receita x investimento e dispersão; as duas roscas.
+
+**Depois.** "Sem custo" vira ponto de venda físico (PDV), com um mapa das lojas reais, depois de auditadas. Ainda não feito.

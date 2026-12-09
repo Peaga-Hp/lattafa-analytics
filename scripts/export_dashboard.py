@@ -1,16 +1,22 @@
 """Export what the dashboard reads (step 3.2): one static JSON per tab in dashboard/data/.
 
-The site never talks to the database. Each series has one value per month of the period (December 2025 to
-November 2026); the page adds months up for the quarter and the year. Ratios (CAC, ROI, ticket) travel as numerator
-and denominator so they can be added up again.
+The site never talks to the database. Every series has one value per day of the period (1 December 2025 to
+30 November 2026), so the page can add up any date range. What only exists per month (targets, payroll, B2B invoices,
+B2B product cost) is spread evenly over the days of its month: a range with 10 of the 31 days of a month gets 10/31
+of it. Ratios (CAC, ROI, ticket) travel as numerator and denominator; ratio targets travel as the month's ratio on
+each day, and the page averages them over the days of the range.
+
+Before writing, the script checks that every KPI added up over each month equals the monthly actual of
+marts.mart_kpi_targets, so the daily split never changes a number already approved.
 
 Run: python scripts/export_dashboard.py   (reads the database in .env)
 """
 from __future__ import annotations
 
+import calendar
 import json
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,24 +27,42 @@ from loader import db  # noqa: E402
 
 OUT = ROOT / "dashboard" / "data"
 IMAGES = ROOT / "dashboard" / "img"
+START = date(2025, 12, 1)
+DAYS = [START + timedelta(days=i) for i in range(365)]
 MONTHS = [date(2025, 12, 1)] + [date(2026, m, 1) for m in range(1, 12)]
 LINES = ("b2c", "b2b", "total")
-KPIS = ("receita_nova", "receita_liquida_nova", "receita_mensal", "lucro_novo", "lucro_mensal", "roi", "cac")
-
-
-def num(value) -> float | None:
-    if value is None:
-        return None
-    return round(float(value), 4) if isinstance(value, (Decimal, float)) else value
+SUM_KPIS = ("receita_nova", "receita_liquida_nova", "receita_mensal", "lucro_novo", "lucro_mensal")
+RATIO_KPIS = ("roi", "cac")
 
 
 def series() -> list:
-    return [0.0] * len(MONTHS)
+    return [0.0] * len(DAYS)
 
 
-def idx(month) -> int | None:
+def day(value) -> int | None:
+    value = value.date() if isinstance(value, datetime) else value
+    i = (value - START).days
+    return i if 0 <= i < len(DAYS) else None
+
+
+def month_days(month: date) -> list[int]:
+    """Indexes of the days of a month inside the period."""
+    n = calendar.monthrange(month.year, month.month)[1]
+    return [i for i in (day(month + timedelta(days=k)) for k in range(n)) if i is not None]
+
+
+def spread(target: list, month, amount) -> None:
+    """Spread a monthly amount evenly over the days of its month."""
     month = month.date() if isinstance(month, datetime) else month
-    return MONTHS.index(month) if month in MONTHS else None
+    idx = month_days(month)
+    for i in idx:
+        target[i] += float(amount) / len(idx)
+
+
+def repeat(target: list, month, value) -> None:
+    month = month.date() if isinstance(month, datetime) else month
+    for i in month_days(month):
+        target[i] = float(value)
 
 
 def rows(cur, sql: str, params: tuple = ()) -> list[tuple]:
@@ -46,119 +70,272 @@ def rows(cur, sql: str, params: tuple = ()) -> list[tuple]:
     return cur.fetchall()
 
 
-def kpis(cur) -> dict:
-    out = {k: {line: {"actual": [None] * 12, "target": [None] * 12} for line in LINES} for k in KPIS}
-    for month, kpi, line, actual, target in rows(cur, """
-        select month, kpi, business_line, actual, target from marts.mart_kpi_targets
-        where channel = 'all' and kpi = any(%s) and actual is not null""", (list(KPIS),)):
-        i = idx(month)
-        if i is not None and line in LINES:
-            out[kpi][line]["actual"][i] = num(actual)
-            out[kpi][line]["target"][i] = num(target)
+def rounded(values: list, digits: int = 2) -> list:
+    return [None if v is None else (round(v, digits) if v % 1 else int(v)) for v in values]
+
+
+def tax_rates(cur) -> dict:
+    """Rate in force per month (the tax_rate macro)."""
+    out = {}
+    for month in MONTHS:
+        out[month] = float(rows(cur, "select aliquota from ref.aliquotas where vigencia_inicio <= %s "
+                                     "order by vigencia_inicio desc limit 1", (month,))[0][0])
     return out
 
 
-def parts(cur) -> dict:
-    """Numerators and denominators to add the ratios up over a quarter or a year."""
-    out = {name: {line: {"num": series(), "den": series()} for line in LINES} for name in ("roi", "cac", "ticket")}
-    for month, line, cm, costs, acq, new, rev, sales in rows(cur, """
-        select month, business_line, sum(contribution_margin), sum(marketing + commercial_team + cogs + shipping_net),
-               sum(marketing + commercial_team), sum(new_count), sum(new_revenue), sum(sales_count)
-        from marts.mart_acquisition_monthly group by 1, 2"""):
-        i = idx(month)
+def month_of(i: int) -> date:
+    return DAYS[i].replace(day=1)
+
+
+# ---------------------------------------------------------------- components of the KPIs, per line and day
+def components(cur) -> dict:
+    c = {k: {"b2c": series(), "b2b": series()} for k in (
+        "acq_rev", "acq_cogs", "acq_ship", "acq_fee", "mkt", "comm", "new", "sales",
+        "adm_rev", "adm_cogs", "adm_ship", "adm_fee")}
+    c["other_payroll"] = series()
+    # Acquisition DRE (mart_acquisition_monthly), B2C by order date
+    for d, rev, cogs, ship, fee, sales in rows(cur, """
+        select o.order_date,
+               coalesce(sum(o.net_revenue_brl) filter (where o.status = 'paid'), 0),
+               coalesce(sum(c.cogs_brl) filter (where o.status = 'paid'), 0),
+               coalesce(sum(o.freight_cost_brl), 0),
+               coalesce(sum(round(o.shipping_fee * o.fx_rate_buy, 2)) filter (where o.status = 'paid'), 0),
+               count(*) filter (where o.status = 'paid')
+        from intermediate.int_orders_enriched o left join intermediate.int_order_costs c using (order_id)
+        where o.status in ('paid', 'refunded') group by 1"""):
+        i = day(d)
         if i is None:
             continue
-        for target_line in (line, "total"):
-            for name, a, b in (("roi", cm, costs), ("cac", acq, new), ("ticket", rev, sales)):
-                out[name][target_line]["num"][i] += float(a)
-                out[name][target_line]["den"][i] += float(b)
-    return out
+        for k, v in (("acq_rev", rev), ("acq_cogs", cogs), ("acq_ship", ship), ("acq_fee", fee), ("sales", sales)):
+            c[k]["b2c"][i] += float(v)
+    # B2B by signing date, the whole contract
+    for d, rev, cogs, ship, sales in rows(cur, """
+        select k.signed_on, sum(k.total_value), sum(c.cogs_brl), sum(c.shipping_cost_brl), count(*)
+        from intermediate.int_deals_contracts k join intermediate.int_contract_costs c using (contract_id)
+        where not k.is_legacy group by 1"""):
+        i = day(d)
+        if i is None:
+            continue
+        for k, v in (("acq_rev", rev), ("acq_cogs", cogs), ("acq_ship", ship), ("sales", sales)):
+            c[k]["b2b"][i] += float(v)
+    for d, line, spend in rows(cur, """
+        select spend_date, business_line, sum(spend_brl) from intermediate.int_marketing_spend_unified group by 1, 2"""):
+        i = day(d)
+        if i is not None:
+            c["mkt"][line][i] += float(spend)
+    # New customers: the CAC rule (first order of a customer who signed up in the period); in B2B every contract
+    for d, n in rows(cur, """
+        select order_date, count(*) from (
+            select distinct on (o.customer_id) o.order_date
+            from intermediate.int_orders_enriched o join staging.stg_shop__customers s using (customer_id)
+            where o.status in ('paid', 'refunded') and s.created_at >= '2025-12-01'
+            order by o.customer_id, o.created_at) f group by 1"""):
+        i = day(d)
+        if i is not None:
+            c["new"]["b2c"][i] += n
+    c["new"]["b2b"] = list(c["sales"]["b2b"])
+    for month, area, amount in rows(cur, """
+        select payroll_month, area = 'commercial', sum(base_salary + commission + employer_charges)
+        from staging.stg_finance__payroll_monthly group by 1, 2"""):
+        spread(c["comm"]["b2b"] if area else c["other_payroll"], month, amount)
+    # Administrative DRE (mart_admin_monthly): B2C sales on the purchase day, refunds on the refund day
+    for d, rev, cogs, fee in rows(cur, """
+        select o.order_date, sum(o.net_revenue_brl), coalesce(sum(c.cogs_brl), 0), sum(round(o.shipping_fee * o.fx_rate_buy, 2))
+        from intermediate.int_orders_enriched o left join intermediate.int_order_costs c using (order_id)
+        where o.status in ('paid', 'refunded') group by 1"""):
+        i = day(d)
+        if i is not None:
+            c["adm_rev"]["b2c"][i] += float(rev)
+            c["adm_cogs"]["b2c"][i] += float(cogs)
+            c["adm_fee"]["b2c"][i] += float(fee)
+    for d, rev, cogs, fee in rows(cur, """
+        select r.date_day, sum(r.net_revenue_reversed_brl), sum(c.cogs_brl * r.amount / o.total_amount), sum(r.shipping_fee_reversed_brl)
+        from marts.fct_refunds r join intermediate.int_orders_enriched o using (order_id)
+        join intermediate.int_order_costs c using (order_id) group by 1"""):
+        i = day(d)
+        if i is not None:
+            c["adm_rev"]["b2c"][i] -= float(rev)
+            c["adm_cogs"]["b2c"][i] -= float(cogs)
+            c["adm_fee"]["b2c"][i] -= float(fee)
+    for month, amount in rows(cur, "select competence_month, sum(amount) from staging.stg_billing__invoices group by 1"):
+        spread(c["adm_rev"]["b2b"], month, amount)
+    for month, cogs in rows(cur, """
+        select v.competence_month, sum(i.quantity * c.unit_cost_brl)
+        from staging.stg_billing__invoices v
+        join staging.stg_billing__contract_items i using (contract_id)
+        join staging.stg_billing__b2b_products p using (product_id)
+        join staging.stg_finance__product_costs c on c.product_code = p.product_code and c.cost_month = v.competence_month
+        group by 1"""):
+        spread(c["adm_cogs"]["b2b"], month, cogs)
+    for d, b2c, b2b in rows(cur, """
+        select shipped_on, coalesce(sum(freight_cost_brl) filter (where order_id is not null), 0),
+               coalesce(sum(freight_cost_brl) filter (where order_id is null), 0)
+        from staging.stg_logistics__freight_charges group by 1"""):
+        i = day(d)
+        if i is not None:
+            c["adm_ship"]["b2c"][i] += float(b2c)
+            c["adm_ship"]["b2b"][i] += float(b2b)
+    return c
 
 
-def media(cur) -> list[dict]:
-    """Sales, revenue and new customers by acquisition channel. In B2C a sale is new when it is the first order of a
-    customer who signed up in the period, the same rule as the CAC (int_acquisition_costs); in B2B every contract is
-    a new store."""
+def kpis(cur, c: dict, rate: dict) -> tuple[dict, dict]:
+    """Daily actual and target of each KPI, and the parts of the ratios."""
+    r = [rate[month_of(i)] for i in range(len(DAYS))]
+    out = {k: {ln: {"actual": series(), "target": series()} for ln in LINES} for k in SUM_KPIS}
+    out.update({k: {ln: {"target": series()} for ln in LINES} for k in RATIO_KPIS})
+    parts = {n: {ln: {"num": series(), "den": series()} for ln in LINES} for n in ("roi", "cac", "ticket")}
+    for i in range(len(DAYS)):
+        cm_total = 0.0
+        for ln in ("b2c", "b2b"):
+            g = lambda k: c[k][ln][i]  # noqa: E731
+            rev, tax = g("acq_rev"), g("acq_rev") * r[i]
+            ship_net = g("acq_ship") - g("acq_fee")
+            margin = rev - tax - g("acq_cogs") - ship_net - g("mkt") - g("comm")
+            adm_margin = g("adm_rev") * (1 - r[i]) - g("adm_cogs") - (g("adm_ship") - g("adm_fee")) - g("mkt") - g("comm")
+            cm_total += adm_margin
+            values = {"receita_nova": rev, "receita_liquida_nova": rev - tax, "lucro_novo": margin,
+                      "receita_mensal": g("adm_rev"), "lucro_mensal": adm_margin}
+            pv = {"roi": (margin, g("mkt") + g("comm") + g("acq_cogs") + ship_net),
+                  "cac": (g("mkt") + g("comm"), g("new")), "ticket": (rev, g("sales"))}
+            for target_line in (ln, "total"):
+                for k, v in values.items():
+                    if not (k == "lucro_mensal" and target_line == "total"):
+                        out[k][target_line]["actual"][i] += v
+                for n, (a, b) in pv.items():
+                    parts[n][target_line]["num"][i] += a
+                    parts[n][target_line]["den"][i] += b
+        out["lucro_mensal"]["total"]["actual"][i] = cm_total - c["other_payroll"][i]
+    for month, kpi, line, target in rows(cur, """
+        select month, kpi, business_line, target from marts.mart_kpi_targets
+        where channel = 'all' and kpi = any(%s) and actual is not null""", (list(SUM_KPIS + RATIO_KPIS),)):
+        if line in LINES:
+            (spread if kpi in SUM_KPIS else repeat)(out[kpi][line]["target"], month, target)
+    return out, parts
+
+
+def check(cur, out: dict, parts: dict) -> None:
+    """Every KPI added up over a month must equal the monthly actual of the mart."""
+    bad = []
+    for month, kpi, line, actual in rows(cur, """
+        select month, kpi, business_line, actual from marts.mart_kpi_targets
+        where channel = 'all' and kpi = any(%s) and actual is not null""", (list(SUM_KPIS + RATIO_KPIS),)):
+        idx = month_days(month.date() if isinstance(month, datetime) else month)
+        if kpi in SUM_KPIS:
+            got = sum(out[kpi][line]["actual"][i] for i in idx)
+        else:
+            p = parts[kpi][line]
+            got = sum(p["num"][i] for i in idx) / sum(p["den"][i] for i in idx)
+        if abs(got - float(actual)) > max(1.0, abs(float(actual)) * 1e-6):
+            bad.append((str(month)[:7], kpi, line, round(float(actual), 2), round(got, 2)))
+    if bad:
+        raise SystemExit("daily split does not add up to the monthly actual:\n" + "\n".join(map(str, bad[:20])))
+
+
+def media(cur, c: dict) -> list[dict]:
+    """Sales, revenue, spend and new customers by acquisition channel, per day. In B2C a sale is new when it is the first
+    order of a customer who signed up in the period (the CAC rule); in B2B every contract is a new store. invest is
+    the spend plus, for SDR prospecting, the SDRs' payroll."""
     out = {}
+
     def slot(line, channel):
-        return out.setdefault((line, channel), {"line": line, "channel": channel, "sales_new": series(),
-                                                "sales_repeat": series(), "revenue_new": series(),
-                                                "revenue_repeat": series(), "spend": series(),
-                                                "new_customers": series()})
-    for month, channel, first, sales, revenue in rows(cur, """
+        return out.setdefault((line, channel), {"line": line, "channel": channel, **{k: series() for k in (
+            "sales_new", "sales_repeat", "revenue_new", "revenue_repeat", "spend", "invest", "new_customers")}})
+    for d, channel, first, sales, revenue in rows(cur, """
         with ranked as (
             select o.status, o.order_date, o.net_revenue_brl, coalesce(o.campaign_channel, 'sem_custo') as channel,
-                   c.created_at >= '2025-12-01'
+                   s.created_at >= '2025-12-01'
                    and row_number() over (partition by o.customer_id order by o.created_at) = 1 as is_first
-            from intermediate.int_orders_enriched o join staging.stg_shop__customers c using (customer_id)
+            from intermediate.int_orders_enriched o join staging.stg_shop__customers s using (customer_id)
             where o.status in ('paid', 'refunded')
-        ),
-        paid as (select * from ranked where status = 'paid')
-        select date_trunc('month', order_date)::date, channel, is_first, count(*), sum(net_revenue_brl)
-        from paid group by 1, 2, 3"""):
-        i = idx(month)
-        if i is None:
-            continue
-        s = slot("b2c", channel)
-        s["sales_new" if first else "sales_repeat"][i] += int(sales)
-        s["revenue_new" if first else "revenue_repeat"][i] += float(revenue)
-    for month, channel, sales, revenue in rows(cur, """
-        select date_trunc('month', signed_on)::date, coalesce(lead_source, 'nao_informado'), count(*), sum(total_value)
+        )
+        select order_date, channel, is_first, count(*), sum(net_revenue_brl) from ranked where status = 'paid' group by 1, 2, 3"""):
+        i = day(d)
+        if i is not None:
+            s = slot("b2c", channel)
+            s["sales_new" if first else "sales_repeat"][i] += int(sales)
+            s["revenue_new" if first else "revenue_repeat"][i] += float(revenue)
+    for d, channel, first in rows(cur, """
+        select order_date, channel, count(*) from (
+            select distinct on (o.customer_id) o.order_date, coalesce(o.campaign_channel, 'sem_custo') as channel
+            from intermediate.int_orders_enriched o join staging.stg_shop__customers s using (customer_id)
+            where o.status in ('paid', 'refunded') and s.created_at >= '2025-12-01'
+            order by o.customer_id, o.created_at) f group by 1, 2"""):
+        i = day(d)
+        if i is not None:
+            slot("b2c", channel)["new_customers"][i] += first
+    for d, channel, sales, revenue in rows(cur, """
+        select signed_on, coalesce(lead_source, 'nao_informado'), count(*), sum(total_value)
         from intermediate.int_deals_contracts where not is_legacy group by 1, 2"""):
-        i = idx(month)
+        i = day(d)
         if i is not None:
             s = slot("b2b", channel)
             s["sales_new"][i] += int(sales)
             s["revenue_new"][i] += float(revenue)
-    # New customers come from the CAC denominator, so the chart and the CAC count the same people.
-    for month, line, channel, spend, new in rows(cur, """
-        select month, business_line, channel, sum(marketing), sum(new_count) from marts.mart_acquisition_monthly
-        group by 1, 2, 3"""):
-        i = idx(month)
+            s["new_customers"][i] += int(sales)
+    for d, line, channel, spend in rows(cur, """
+        select spend_date, business_line, channel, sum(spend_brl) from intermediate.int_marketing_spend_unified group by 1, 2, 3"""):
+        i = day(d)
         if i is not None:
             slot(line, channel)["spend"][i] += float(spend)
-            slot(line, channel)["new_customers"][i] += int(new)
+            slot(line, channel)["invest"][i] += float(spend)
+    for month, amount in rows(cur, """
+        select payroll_month, sum(base_salary + commission + employer_charges) from staging.stg_finance__payroll_monthly
+        where area = 'commercial' and job_title = 'SDR' group by 1"""):
+        spread(slot("b2b", "outbound_sdr")["invest"], month, amount)
     for s in out.values():
-        for k in ("revenue_new", "revenue_repeat", "spend"):
-            s[k] = [round(v, 2) for v in s[k]]
+        for k in ("sales_new", "sales_repeat", "revenue_new", "revenue_repeat", "spend", "invest", "new_customers"):
+            s[k] = rounded(s[k])
     return sorted(out.values(), key=lambda s: (s["line"], s["channel"]))
 
 
 def products(cur) -> list[dict]:
+    """B2C products per day, and each product's revenue by origin per month (mix), for the stacked bars."""
     photos = {p.stem for p in (IMAGES / "products").glob("*.webp") if "@" not in p.stem}
     found = {}
-    for sku, name, category, month, qty, revenue in rows(cur, """
-        select p.sku, p.product_name, p.category, date_trunc('month', i.date_day)::date, sum(i.quantity), sum(i.gross_amount_brl)
+    for sku, name, category, d, qty, revenue in rows(cur, """
+        select p.sku, p.product_name, p.category, i.date_day, sum(i.quantity), sum(i.gross_amount_brl)
         from marts.fct_order_items i join marts.dim_product_b2c p using (product_key)
         where i.status = 'paid' group by 1, 2, 3, 4"""):
         p = found.setdefault(sku, {"sku": sku, "name": name, "category": category, "photo": sku in photos,
-                                   "units": series(), "revenue": series()})
-        i = idx(month)
+                                   "units": series(), "revenue": series(), "mix": {}})
+        i = day(d)
         if i is not None:
-            p["units"][i] += qty
+            p["units"][i] += float(qty)
             p["revenue"][i] += float(revenue)
+    for sku, month, channel, revenue in rows(cur, """
+        select p.sku, date_trunc('month', i.date_day)::date, coalesce(o.campaign_channel, 'sem_custo'), sum(i.gross_amount_brl)
+        from marts.fct_order_items i join marts.dim_product_b2c p using (product_key)
+        join intermediate.int_orders_enriched o using (order_id)
+        where i.status = 'paid' group by 1, 2, 3"""):
+        if sku in found and month in MONTHS:
+            found[sku]["mix"].setdefault(channel, [0.0] * 12)[MONTHS.index(month)] += float(revenue)
     for p in found.values():
-        p["revenue"] = [round(v, 2) for v in p["revenue"]]
+        p["units"], p["revenue"] = rounded(p["units"]), rounded(p["revenue"])
+        p["mix"] = {ch: rounded(v, 0) for ch, v in p["mix"].items()}
     return sorted(found.values(), key=lambda p: p["sku"])
 
 
 def plans(cur) -> list[dict]:
     found = {}
-    for name, month, contracts, revenue in rows(cur, """
+    for name, d, channel, contracts, revenue in rows(cur, """
         with main_line as (
             select distinct on (contract_id) contract_id, product_id
             from staging.stg_billing__contract_items order by contract_id, monthly_amount desc, line_number
         )
-        select p.product_name, date_trunc('month', k.signed_on)::date, count(*), sum(k.total_value)
+        select p.product_name, k.signed_on, coalesce(k.lead_source, 'nao_informado'), count(*), sum(k.total_value)
         from intermediate.int_deals_contracts k
         join main_line m using (contract_id)
         join marts.dim_product_b2b p on p.product_id = m.product_id
-        where not k.is_legacy group by 1, 2"""):
-        p = found.setdefault(name, {"name": name, "units": series(), "revenue": series()})
-        i = idx(month)
+        where not k.is_legacy group by 1, 2, 3"""):
+        p = found.setdefault(name, {"name": name, "units": series(), "revenue": series(), "by_channel": {}})
+        i = day(d)
         if i is not None:
             p["units"][i] += contracts
             p["revenue"][i] += float(revenue)
+            p["by_channel"].setdefault(channel, series())[i] += float(revenue)
+    for p in found.values():
+        p["units"], p["revenue"] = rounded(p["units"]), rounded(p["revenue"])
+        p["by_channel"] = {ch: rounded(v) for ch, v in p["by_channel"].items()}
     return list(found.values())
 
 
@@ -169,47 +346,60 @@ def sellers(cur) -> list[dict]:
         select user_id, full_name, role, hired_on, terminated_on from marts.dim_seller where user_id > 0"""):
         found[uid] = {"id": uid, "name": name, "role": role, "photo": f"seller-{uid:02d}" in photos,
                       "left": left is not None, "units": series(), "revenue": series()}
-    for uid, month, contracts, revenue in rows(cur, """
-        select closer_user_id, date_trunc('month', signed_on)::date, count(*), sum(total_value)
+    for uid, d, contracts, revenue in rows(cur, """
+        select closer_user_id, signed_on, count(*), sum(total_value)
         from intermediate.int_deals_contracts where not is_legacy group by 1, 2"""):
-        i = idx(month)
+        i = day(d)
         if i is not None and uid in found:
             found[uid]["units"][i] += contracts
             found[uid]["revenue"][i] += float(revenue)
+    for s in found.values():
+        s["units"], s["revenue"] = rounded(s["units"]), rounded(s["revenue"])
     return sorted(found.values(), key=lambda s: s["id"])
 
 
 def status(cur) -> dict:
     out = {"b2c": {"paid": series(), "canceled": series(), "refunded": series()},
            "b2b": {"active": series(), "canceled": series()}}
-    for month, st, n in rows(cur, "select date_trunc('month', date_day)::date, status, count(*) from marts.fct_orders group by 1, 2"):
-        i = idx(month)
+    for d, st, n in rows(cur, "select date_day, status, count(*) from marts.fct_orders group by 1, 2"):
+        i = day(d)
         if i is not None and st in out["b2c"]:
             out["b2c"][st][i] += n
-    for month, canceled, n in rows(cur, """
-        select date_trunc('month', signed_on)::date, canceled_on is not null, count(*)
+    for d, canceled, n in rows(cur, """
+        select signed_on, canceled_on is not null, count(*)
         from intermediate.int_deals_contracts where not is_legacy group by 1, 2"""):
-        i = idx(month)
+        i = day(d)
         if i is not None:
             out["b2b"]["canceled" if canceled else "active"][i] += n
-    return out
+    return {ln: {k: rounded(v) for k, v in g.items()} for ln, g in out.items()}
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     conn = db.connect()
     with conn.cursor() as cur:
+        comp = components(cur)
+        kpi, parts = kpis(cur, comp, tax_rates(cur))
+        check(cur, kpi, parts)
+        for k in kpi.values():
+            for g in k.values():
+                for name in g:
+                    g[name] = rounded(g[name])
+        for p in parts.values():
+            for g in p.values():
+                for name in g:
+                    g[name] = rounded(g[name])
         data = {
             "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "months": [m.strftime("%Y-%m") for m in MONTHS],
-            "kpi": kpis(cur), "parts": parts(cur), "media": media(cur),
+            "start": START.isoformat(), "days": len(DAYS), "months": [m.strftime("%Y-%m") for m in MONTHS],
+            "kpi": kpi, "parts": parts, "media": media(cur, comp),
             "products": products(cur), "plans": plans(cur), "sellers": sellers(cur), "status": status(cur),
         }
     conn.close()
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "vendas.json"
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; daily split checked against the monthly mart")
     return 0
 
 

@@ -160,6 +160,15 @@
 .lt-bar-track > span { height: 100%; border-radius: var(--radius-pill); }
 .lt-bar-row .lt-num { min-width: 84px; text-align: right; }
 
+/* Intervalo de datas: pílula de vidro com dois campos de data nativos (o calendário é o do sistema).
+   Fica ao lado do controle segmentado; .is-on quando o recorte personalizado está valendo. */
+.lt-date-range { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--ink-secondary); box-shadow: var(--shadow-glass); }
+.lt-date-range > i { font-size: 17px; }
+.lt-date-range input { border: 0; background: none; font: 500 13px/1 var(--font-text); color: var(--ink-secondary); padding: 6px 4px; border-radius: var(--radius-xs); color-scheme: light dark; cursor: pointer; }
+.lt-date-range input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lt-date-range.is-on { color: var(--rose-600); }
+.lt-date-range.is-on input { color: var(--ink); font-weight: 600; }
+
 /* Acessibilidade: menos transparência, mais contraste, menos movimento. */
 @media (prefers-reduced-transparency: reduce) {
   .lt-material, .lt-material--thick, .lt-glass, .lt-glass--clear, .lt-seg--glass { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }

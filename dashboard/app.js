@@ -31,16 +31,42 @@
     return '<span class="lt-badge lt-badge--bad"><i class="ph-fill ph-x-circle"></i>Abaixo · ' + p + '</span>';
   };
 
-  // ---------------------------------------------------------------- months of a period (the last month, quarter or year)
-  App.window = function (period) {
-    if (period === 'mes') return [11];
-    if (period === 'trimestre') return [9, 10, 11];
-    return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  // ---------------------------------------------------------------- days of a period
+  // Every series has one value per day from 1 Dec 2025 (index 0) to 30 Nov 2026 (index 364).
+  App.START = '2025-12-01';
+  App.END = '2026-11-30';
+  var DAY = 86400000;
+  function utc(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  App.dayIndex = function (iso) { return Math.round((utc(iso) - utc(App.START)) / DAY); };
+  App.dayDate = function (i) { return new Date(utc(App.START) + i * DAY); };
+  App.dayIso = function (i) { return App.dayDate(i).toISOString().slice(0, 10); };
+  App.monthIndex = function (i) { var d = App.dayDate(i); return (d.getUTCFullYear() - 2025) * 12 + d.getUTCMonth() - 11; };
+  // [first, last] day of a preset (the last month, quarter or year) or of a custom range
+  App.span = function (period, from, to) {
+    if (period === 'mes') return [App.dayIndex('2026-11-01'), 364];
+    if (period === 'trimestre') return [App.dayIndex('2026-09-01'), 364];
+    if (period === 'custom') {
+      var a = Math.max(0, Math.min(364, App.dayIndex(from))), b = Math.max(0, Math.min(364, App.dayIndex(to)));
+      return a <= b ? [a, b] : [b, a];
+    }
+    return [0, 364];
   };
-  App.periodLabel = function (period) {
-    return { mes: 'nov 2026', trimestre: 'set a nov 2026', ano: 'dez 2025 a nov 2026' }[period];
+  App.window = function (period, from, to) {
+    var s = App.span(period, from, to), out = [];
+    for (var i = s[0]; i <= s[1]; i++) out.push(i);
+    return out;
   };
-  App.sum = function (arr, idx) { return idx.reduce(function (t, i) { return t + (arr[i] || 0); }, 0); };
+  App.dayLabel = function (i, year) {
+    var d = App.dayDate(i);
+    return d.getUTCDate() + ' ' + MONTHS[(d.getUTCMonth() + 1) % 12] + (year ? ' ' + d.getUTCFullYear() : '');
+  };
+  App.periodLabel = function (period, from, to) {
+    var fixed = { mes: 'nov 2026', trimestre: 'set a nov 2026', ano: 'dez 2025 a nov 2026' }[period];
+    if (fixed) return fixed;
+    var s = App.span(period, from, to);
+    return s[0] === s[1] ? App.dayLabel(s[0], true) : App.dayLabel(s[0], true) + ' a ' + App.dayLabel(s[1], true);
+  };
+  App.sum = function (arr, idx) { var t = 0; for (var k = 0; k < idx.length; k++) t += arr[idx[k]] || 0; return t; };
 
   // ---------------------------------------------------------------- data
   App.load = function (name) {
