@@ -204,7 +204,7 @@
           Object.keys(p.mix).forEach(function (ch) { by[ch] = (by[ch] || 0) + rev * (p.mix[ch][m] || 0) / mixTotal; });
           total += rev;
         });
-        if (total > 0) items.push({ name: p.name, by: by, total: total });
+        if (total > 0) items.push({ name: p.name, by: by, total: total, thumb: p.photo ? 'img/products/thumb/' + p.sku + '.webp' : null });
       });
     }
     if (L !== 'b2c') {
@@ -229,14 +229,29 @@
     var cats = top.map(function (it) { return it.name; });
     var o = base(cats);
     o.legend = legendTop();
-    o.grid = { left: 8, right: top.length > ROWS ? 40 : 24, top: 56, bottom: 4, containLabel: true };
+    // fixed left margin: the chart does not measure labels with an image, and the longest label (20 characters,
+    // 8 px gap and the 28 px thumbnail) fits in 184 px
+    o.grid = { left: 184, right: top.length > ROWS ? 40 : 24, top: 56, bottom: 24, containLabel: false };
     o.tooltip.axisPointer = { type: 'shadow' };
     // fixed scale while scrolling, so a bar keeps its length when it moves up or down
     var maxTotal = top.length ? top[0].total : 0, step = Math.pow(10, Math.floor(Math.log10(maxTotal || 1)));
     var xMax = Math.ceil(maxTotal / (step / 2)) * (step / 2);
     o.tooltip.valueFormatter = function (v) { return F.brl(v); };
     o.xAxis = { type: 'value', min: 0, max: xMax, splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
-    o.yAxis = { type: 'category', inverse: true, data: cats, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: tok('--ink'), fontSize: 12, width: 150, overflow: 'truncate' } };
+    // name, then a 28 px thumbnail next to the bars, so the photos line up in one column. The thumbnails are square
+    // with the corners baked in (scripts/product_thumbs.py); with no photo, the design system's rose placeholder.
+    var rich = { n: { color: tok('--ink'), fontSize: 12, padding: [0, 8, 0, 0] },
+      ph: { width: 28, height: 28, borderRadius: 6, backgroundColor: tok('--rose-100') } };
+    var key = {};
+    top.forEach(function (it, k) {
+      key[it.name] = it.thumb ? 'p' + k : 'ph';
+      if (it.thumb) rich['p' + k] = { width: 28, height: 28, backgroundColor: { image: it.thumb } };
+    });
+    o.yAxis = { type: 'category', inverse: true, data: cats, axisLine: { show: false }, axisTick: { show: false },
+      axisLabel: { rich: rich, formatter: function (v) {
+        var name = v.length > 20 ? v.slice(0, 19).trim() + '…' : v;
+        return '{n|' + name + '}{' + key[v] + '|}';
+      } } };
     o.series = series.map(function (s, k) {
       return { name: s.name, type: 'bar', stack: 'rev', barWidth: '62%', color: s.color,
         itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 1, borderRadius: k === series.length - 1 ? [0, 4, 4, 0] : 0 },

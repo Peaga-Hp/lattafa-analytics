@@ -7,3 +7,4 @@ Como os gráficos se comportam: um destaque em rosa, o resto em tom neutro, zero
 - **Não faça:** dois eixos verticais, status dentro do gráfico, dourado em dado.
 - Os gráficos finais serão em ECharts, com tema gerado destes tokens.
 - Lista longa de barras (mais de 12 itens): todos os itens aparecem, sem "Outros". O gráfico mostra 12 por vez e rola com a roda do mouse ou arrastando, com uma barra de rolagem fina à direita (`surface-sunken` e `ink-tertiary`). A escala fica fixa durante a rolagem.
+- Rótulo com miniatura: nome à esquerda e a foto de 28 px colada nas barras, numa coluna alinhada. A miniatura é quadrada, recortada do centro, com os cantos de 6 px já na imagem (`make thumbs`). Sem foto, um quadrado `rose-100` do mesmo tamanho.

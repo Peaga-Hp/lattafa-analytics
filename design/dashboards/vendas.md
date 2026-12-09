@@ -42,7 +42,7 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 | Origem de mídia: vendas e receita | Barras empilhadas entre cliente novo e recorrente. No filtro B2B, sem divisão (todo contrato é de loja nova) |
 | Origem de mídia: clientes novos | Barras |
 | Receita por origem | No filtro Ambos, quebrada em E-commerce e Comercial, como as vendas; as duas partes dividem a mesma escala em R$ |
-| Receita por produto | Barras deitadas, empilhadas pela origem da venda: todos os produtos, do maior para o menor, 12 por vez com rolagem (09/12/2026, no lugar de "10 maiores e Outros"); cores para as 5 maiores origens e "Outras origens". No Ambos, os 3 planos B2B entram no mesmo ranking. A origem do produto B2C é o mix do mês |
+| Receita por produto | Barras deitadas, empilhadas pela origem da venda: todos os produtos, do maior para o menor, 12 por vez com rolagem (09/12/2026, no lugar de "10 maiores e Outros"), com a miniatura da foto ao lado do nome; cores para as 5 maiores origens e "Outras origens". No Ambos, os 3 planos B2B entram no mesmo ranking. A origem do produto B2C é o mix do mês |
 | Receita x investimento por origem | Barras de receita e linha de investimento, num só eixo em R$, só para origens com investimento: mídia, feiras e, na Prospecção SDR, a folha dos SDRs |
 | Vendas por produto | Rosca com os 5 maiores e "Outros". No filtro B2B, mostra os 3 planos de contrato |
 | Situação das vendas | Rosca com aprovadas, canceladas e estornadas |
