@@ -230,14 +230,14 @@ def render() -> str:
         "",
         "- **Datas** no fuso America/Sao_Paulo. A chave de data é o próprio dia (`date_day`).",
         "- **Chaves substitutas** nas demais dimensões. Quando o dado não existe, o fato aponta para um membro "
-        "desconhecido (`sem_campanha`, `sem_conta`, `sem_vendedor`, `nao_informado`, `sem_custo`), nunca para nulo.",
+        "desconhecido (`sem_campanha`, `sem_conta`, `sem_vendedor`, `nao_informado`, `pdv_fisico`), nunca para nulo.",
         "- **Câmbio:** vale a última PTAX publicada até o dia. Receita usa a taxa de compra; mídia, a de venda.",
         "- **Receita líquida B2C** (`net_revenue_brl`): itens menos cupom e desconto de pagamento, sem frete.",
         "- **Status do pedido:** `fct_orders` guarda todos. Receita vem de `paid` e `refunded`, menos "
         "`net_revenue_reversed_brl` de `fct_refunds`. Pedidos `canceled` não são receita.",
         "- **Quando o estorno pesa:** na Aquisição (Receita Nova), ele abate a venda na data da compra "
         "(`order_date`); no Administrativo, entra no mês em que aconteceu (`date_day`).",
-        "- **Canal do pedido:** o canal da campanha do pedido; sem campanha, `sem_custo`.",
+        "- **Canal do pedido:** o canal da campanha do pedido; sem campanha, `pdv_fisico`.",
         "- **Contratos B2B:** a venda conta na assinatura, pelo valor total; o faturamento mensal está em "
         "`fct_contract_months`, que só tem meses ativos. Contratos anteriores ao período não têm negócio no CRM.",
         "- **Mídia:** comissão de afiliado entra só quando aprovada.",

@@ -62,7 +62,7 @@ left join {ref('datas_sazonais')} s on s.data = days.date_day
     select channel as code from {ref('stg_ads__campaigns')}
     union select lead_source from {ref('stg_crm__leads')}
     union select channel from {ref('stg_finance__budget_monthly')}
-    union select 'sem_custo' union select 'nao_informado' union select 'all'
+    union select 'pdv_fisico' union select 'nao_informado' union select 'all'
 )
 select
     {sk('code')} as channel_key,
@@ -118,7 +118,7 @@ select {sk('0')}, 0, null, 'sem_vendedor', null, null, null
 ORDERS = f"""from {ref('int_orders_enriched')} o
 join {ref('stg_shop__customers')} c using (customer_id)"""
 ORDER_DIMS = f"""o.order_date as date_day,
-    {channel("coalesce(o.campaign_channel, 'sem_custo')")},
+    {channel("coalesce(o.campaign_channel, 'pdv_fisico')")},
     {geo('c.country_code', 'c.state')},
     {sk('o.customer_id')} as customer_key,
     {campaign('o.utm_campaign')}"""
@@ -162,7 +162,7 @@ join {ref('stg_shop__customers')} c using (customer_id)
     "fct_payments": (["payment_id"], ["date_day", "channel_key", "customer_key"], f"""select
     p.payment_id, p.order_id,
     {local_date('p.created_at')} as date_day,
-    {channel("coalesce(o.campaign_channel, 'sem_custo')")},
+    {channel("coalesce(o.campaign_channel, 'pdv_fisico')")},
     {sk('o.customer_id')} as customer_key,
     p.attempt_number, p.method, p.installments, p.status, p.amount,
     round(p.amount * o.fx_rate_buy, 2) as amount_brl
@@ -172,7 +172,7 @@ join {ref('int_orders_enriched')} o using (order_id)
     "fct_refunds": (["refund_id"], ["date_day", "channel_key", "geography_key", "customer_key", "campaign_key"], f"""select
     r.refund_id, r.order_id,
     {local_date('r.refunded_at')} as date_day,
-    {channel("coalesce(o.campaign_channel, 'sem_custo')")},
+    {channel("coalesce(o.campaign_channel, 'pdv_fisico')")},
     {geo('c.country_code', 'c.state')},
     {sk('o.customer_id')} as customer_key,
     {campaign('o.utm_campaign')},
@@ -296,7 +296,7 @@ from {ref('stg_crm__sales_targets')}
 # Descriptions in Portuguese: they feed marts.yml (dbt docs) and docs/architecture.md.
 DIM_DOCS = {
     "dim_date": "Um dia de 2023 a 2027, com mês, trimestre, fim de semana e data sazonal.",
-    "dim_channel": "Canal de venda ou de origem. Inclui sem_custo (pedido sem campanha paga), nao_informado e all (metas gerais).",
+    "dim_channel": "Canal de venda ou de origem. Inclui pdv_fisico (venda no balcão de uma loja física, o pedido sem campanha paga), nao_informado e all (metas gerais).",
     "dim_geography": "País e UF, com a região do Brasil.",
     "dim_campaign": "Campanha de mídia, com canal e linha de negócio. Inclui sem_campanha.",
     "dim_customer": "Cliente do e-commerce (B2C).",

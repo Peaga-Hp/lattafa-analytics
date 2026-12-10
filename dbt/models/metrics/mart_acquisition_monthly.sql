@@ -5,7 +5,7 @@ with b2c as (
     select
         date_trunc('month', o.order_date)::date as month,
         'b2c' as business_line,
-        coalesce(o.campaign_channel, 'sem_custo') as channel,
+        coalesce(o.campaign_channel, 'pdv_fisico') as channel,
         count(*) filter (where o.status = 'paid') as sales_count,
         coalesce(sum(o.net_revenue_brl) filter (where o.status = 'paid'), 0) as new_revenue,
         coalesce(sum(c.cogs_brl) filter (where o.status = 'paid'), 0) as cogs,          -- refunded goods come back

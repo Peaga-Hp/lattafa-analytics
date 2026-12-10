@@ -8,7 +8,7 @@
   var CHANNELS = {
     google_search: ['Google Search', 'ph-google-logo'], google_shopping: ['Google Shopping', 'ph-shopping-cart'],
     meta_ads: ['Meta Ads', 'ph-meta-logo'], tiktok_ads: ['TikTok Ads', 'ph-tiktok-logo'], affiliates: ['Afiliados', 'ph-link'],
-    influencers: ['Influenciadores', 'ph-star'], sem_custo: ['Sem custo', 'ph-cursor-click'],
+    influencers: ['Influenciadores', 'ph-star'], pdv_fisico: ['PDV físico', 'ph-map-pin'],
     google_search_b2b: ['Google Search B2B', 'ph-google-logo'], linkedin_ads: ['LinkedIn Ads', 'ph-linkedin-logo'],
     trade_shows: ['Feiras', 'ph-storefront'], organic_inbound: ['Inbound orgânico', 'ph-magnifying-glass'],
     outbound_sdr: ['Prospecção SDR', 'ph-phone-outgoing'], referral: ['Indicação', 'ph-users-three'],

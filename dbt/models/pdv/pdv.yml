@@ -1,0 +1,25 @@
+version: 2
+models:
+- name: dim_pdv
+  description: "Loja física (PDV): uma por UF e uma por país do exterior. Local real de um varejista que vende Lattafa, com nível de confiança (A, B ou C); nome neutro no painel."
+  columns:
+  - name: pdv_id
+    data_tests: [unique, not_null]
+  - name: geography_key
+    data_tests:
+    - unique
+    - not_null
+    - relationships: {arguments: {to: ref('dim_geography'), field: geography_key}}
+  - name: nivel_confianca
+    data_tests: [{accepted_values: {arguments: {values: [A, B, C]}}}]
+  - name: latitude
+    data_tests: [not_null]
+  - name: longitude
+    data_tests: [not_null]
+- name: mart_pdv_monthly
+  description: "PDV x mês: vendas pagas no balcão, unidades, receita líquida (BRL) e o produto mais vendido do PDV no mês."
+  data_tests:
+  - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [pdv_id, month]}}
+  columns:
+  - name: pdv_id
+    data_tests: [not_null, {relationships: {arguments: {to: ref('dim_pdv'), field: pdv_id}}}]

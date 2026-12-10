@@ -242,7 +242,7 @@ def media(cur, c: dict) -> list[dict]:
             "sales_new", "sales_repeat", "revenue_new", "revenue_repeat", "spend", "invest", "new_customers")}})
     for d, channel, first, sales, revenue in rows(cur, """
         with ranked as (
-            select o.status, o.order_date, o.net_revenue_brl, coalesce(o.campaign_channel, 'sem_custo') as channel,
+            select o.status, o.order_date, o.net_revenue_brl, coalesce(o.campaign_channel, 'pdv_fisico') as channel,
                    s.created_at >= '2025-12-01'
                    and row_number() over (partition by o.customer_id order by o.created_at) = 1 as is_first
             from intermediate.int_orders_enriched o join staging.stg_shop__customers s using (customer_id)
@@ -256,7 +256,7 @@ def media(cur, c: dict) -> list[dict]:
             s["revenue_new" if first else "revenue_repeat"][i] += float(revenue)
     for d, channel, first in rows(cur, """
         select order_date, channel, count(*) from (
-            select distinct on (o.customer_id) o.order_date, coalesce(o.campaign_channel, 'sem_custo') as channel
+            select distinct on (o.customer_id) o.order_date, coalesce(o.campaign_channel, 'pdv_fisico') as channel
             from intermediate.int_orders_enriched o join staging.stg_shop__customers s using (customer_id)
             where o.status in ('paid', 'refunded') and s.created_at >= '2025-12-01'
             order by o.customer_id, o.created_at) f group by 1, 2"""):
@@ -303,7 +303,7 @@ def products(cur) -> list[dict]:
             p["units"][i] += float(qty)
             p["revenue"][i] += float(revenue)
     for sku, month, channel, revenue in rows(cur, """
-        select p.sku, date_trunc('month', i.date_day)::date, coalesce(o.campaign_channel, 'sem_custo'), sum(i.gross_amount_brl)
+        select p.sku, date_trunc('month', i.date_day)::date, coalesce(o.campaign_channel, 'pdv_fisico'), sum(i.gross_amount_brl)
         from marts.fct_order_items i join marts.dim_product_b2c p using (product_key)
         join intermediate.int_orders_enriched o using (order_id)
         where i.status = 'paid' group by 1, 2, 3"""):
@@ -374,6 +374,38 @@ def status(cur) -> dict:
     return {ln: {k: rounded(v) for k, v in g.items()} for ln, g in out.items()}
 
 
+def stores(cur) -> dict:
+    """Physical stores (PDV, step 3.3) for the map: location from marts.dim_pdv, paid counter sales and net revenue per
+    day, and units per product per month (the best seller of any period comes from these). The real retailer behind
+    each location stays out of the file: the dashboard shows the neutral name only."""
+    found = {}
+    for pid, name, cc, uf, city, hood, address, lat, lon, level, maps_url in rows(cur, """
+        select pdv_id, pdv_nome, country_code, state, cidade, bairro, endereco, latitude, longitude, nivel_confianca, maps_url
+        from marts.dim_pdv order by pdv_id"""):
+        found[pid] = {"id": pid, "name": name, "country": cc, "state": uf, "city": city, "district": hood, "address": address,
+                      "lat": float(lat), "lon": float(lon), "level": level, "maps_url": maps_url,
+                      "orders": series(), "revenue": series(), "units": {}}
+    for pid, d, orders, revenue in rows(cur, """
+        select p.pdv_id, o.date_day, count(*), sum(o.net_revenue_brl)
+        from marts.fct_orders o join marts.dim_channel c using (channel_key) join marts.dim_pdv p using (geography_key)
+        where c.channel = 'pdv_fisico' and o.status = 'paid' group by 1, 2"""):
+        i = day(d)
+        if i is not None:
+            found[pid]["orders"][i] += int(orders)
+            found[pid]["revenue"][i] += float(revenue)
+    for pid, sku, month, units in rows(cur, """
+        select p.pdv_id, b.sku, date_trunc('month', i.date_day)::date, sum(i.quantity)
+        from marts.fct_order_items i join marts.dim_channel c using (channel_key)
+        join marts.dim_pdv p using (geography_key) join marts.dim_product_b2c b using (product_key)
+        where c.channel = 'pdv_fisico' and i.status = 'paid' group by 1, 2, 3"""):
+        if month in MONTHS:
+            found[pid]["units"].setdefault(sku, [0] * 12)[MONTHS.index(month)] += int(units)
+    for s in found.values():
+        s["revenue"] = rounded(s["revenue"])
+    return {"start": START.isoformat(), "days": len(DAYS), "months": [m.strftime("%Y-%m") for m in MONTHS],
+            "stores": list(found.values())}
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     conn = db.connect()
@@ -395,11 +427,15 @@ def main() -> int:
             "kpi": kpi, "parts": parts, "media": media(cur, comp),
             "products": products(cur), "plans": plans(cur), "sellers": sellers(cur), "status": status(cur),
         }
+        pdv = stores(cur)
     conn.close()
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "vendas.json"
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; daily split checked against the monthly mart")
+    path = OUT / "pdv.json"
+    path.write_text(json.dumps(pdv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(pdv['stores'])} stores")
     return 0
 
 

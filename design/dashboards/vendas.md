@@ -62,4 +62,4 @@ O BI é um app. A Home é a entrada; Vendas é a primeira aba. Administrativo, C
 
 **Layout.** Cada linha junta dois cartões da mesma altura, sem vazio: vendas e receita por origem; clientes novos e receita por produto; receita x investimento e dispersão; as duas roscas.
 
-**Depois.** "Sem custo" vira ponto de venda físico (PDV), com um mapa das lojas reais, depois de auditadas. Ainda não feito.
+**PDV físico (09/12/2026).** A origem "sem custo" virou "PDV físico": venda no balcão, sem frete, numa loja por UF ou país. Auditoria das lojas em `pdv_auditoria.md`. O mapa vem depois.

@@ -29,6 +29,7 @@ from generator.finance import build_finance
 from generator.finance import contract_problems as finance_problems
 from generator.finance import kpis as finance_kpis
 from generator.marketing import build_marketing, spend_ledger
+from generator.pdv import apply_pdv
 from generator.marketing import contract_problems as marketing_problems
 from generator.marketing import kpis as marketing_kpis
 
@@ -75,10 +76,13 @@ def main() -> int:
     t3 = time.perf_counter()
     mk_tables = build_marketing(sim, base, tables, b2b_tables)
     all_tables.update(mk_tables)
+    pdv_report = apply_pdv(all_tables)   # 3.3: no-campaign orders are counter sales at a PDV, with no freight
     ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], all_tables)
     all_tables.update(build_finance(sim, all_tables, ledger))
     print(f"\nMarketing e finanças · {time.perf_counter() - t3:.1f} s")
     print()
+    for name, value in pdv_report.items():
+        print(f"  {name}: {value}")
     for name, value in marketing_kpis(sim, all_tables, ledger).items():
         print(f"  {name}: {value}")
     for name, value in finance_kpis(sim, all_tables, all_tables["raw_finance.payroll_monthly"], ledger).items():

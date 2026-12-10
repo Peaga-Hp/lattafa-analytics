@@ -20,6 +20,7 @@ seeds:
     uf_depara: {+column_types: {uf: char(2)}}
     aliquotas: {+column_types: {vigencia_inicio: date, aliquota: "numeric(5,4)"}}
     datas_sazonais: {+column_types: {data: date, efeito_demanda: "numeric(4,2)"}}
+    pdv_lojas: {+column_types: {country_code: char(2), state: char(2), latitude: "numeric(10,7)", longitude: "numeric(10,7)", nivel_confianca: char(1)}}
 
 models:
   lattafa_analytics:
@@ -29,3 +30,4 @@ models:
     metrics: {+schema: marts, +materialized: table}
     ml: {+schema: marts, +materialized: table}
     final: {+schema: marts, +materialized: table}          # reads source:ml, built after the Python models
+    pdv: {+schema: marts, +materialized: table}            # 3.3: physical stores (PDV) and their sales

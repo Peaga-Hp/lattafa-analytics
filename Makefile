@@ -12,7 +12,7 @@ else
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup setup-core check contract fetch-ptax test clean all dbt-base dbt-final models
+.PHONY: help setup setup-core check contract fetch-ptax test clean all dbt-base dbt-final models export ds-sync thumbs
 
 help:
 	@echo Lattafa Analytics - commands

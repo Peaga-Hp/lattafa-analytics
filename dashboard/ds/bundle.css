@@ -206,6 +206,57 @@
 .lt-scroll:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 30%, transparent); }
 .lt-scroll::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 50%, transparent); }
 
+/* Mapa das lojas (StoreMap): um cartão com o mapa (MapLibre) que ocupa o cartão inteiro. O mapa usa as cores do tema
+   (terra surface-sunken, ruas surface-solid, água com um toque de data-2, textos ink-tertiary). Controles e legenda
+   flutuam em vidro. Cada loja é um pino: círculo rose-600 com anel branco, tamanho pela receita; o escolhido cresce e
+   pulsa. */
+.lt-map { position: relative; overflow: hidden; padding: 0; border-radius: var(--radius-lg); background: var(--surface-sunken); }
+.lt-map .lt-map__canvas { position: absolute; inset: 0; }
+.lt-map__overlay { position: absolute; z-index: 2; display: flex; gap: var(--space-2); align-items: center; }
+.lt-map__overlay--tl { top: var(--space-4); left: var(--space-4); }
+.lt-map__overlay--tr { top: var(--space-4); right: var(--space-4); }
+.lt-map__overlay--bl { bottom: var(--space-4); left: var(--space-4); }
+.lt-map__legend { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); font: 500 12px/1 var(--font-text); color: var(--ink-secondary); box-shadow: var(--shadow-glass); display: inline-flex; gap: var(--space-3); align-items: center; }
+.lt-map__legend i { display: inline-block; border-radius: 50%; background: var(--rose-600); box-shadow: 0 0 0 2px var(--surface-solid); vertical-align: middle; margin-right: 4px; }
+.lt-map-pin { position: relative; display: block; border: 0; padding: 0; border-radius: 50%; background: var(--rose-600); box-shadow: 0 0 0 2.5px var(--surface-solid), var(--shadow-float); cursor: pointer; transition: transform var(--duration-base) var(--ease-spring), background var(--duration-fast); }
+.lt-map-pin:hover { transform: scale(1.18); }
+.lt-map-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.lt-map-pin__label { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 5px 10px; border-radius: var(--radius-pill); font: 600 12px/1 var(--font-text); color: var(--ink); background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); box-shadow: var(--shadow-glass); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast); }
+.lt-map-pin:hover .lt-map-pin__label, .lt-map-pin.is-on .lt-map-pin__label { opacity: 1; }
+.lt-map-pin.is-on { background: var(--inverse); box-shadow: 0 0 0 3px var(--rose-500), var(--shadow-float); z-index: 3; }
+.lt-map-pin.is-on::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--rose-500); animation: lt-ping 1.8s var(--ease-ios) infinite; }
+@keyframes lt-ping { from { opacity: .8; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
+.lt-map .maplibregl-ctrl-attrib { background: var(--material-regular) !important; -webkit-backdrop-filter: var(--backdrop-regular); backdrop-filter: var(--backdrop-regular); border-radius: var(--radius-pill) 0 0 0; font: 400 10px/1.4 var(--font-text); color: var(--ink-tertiary); }
+.lt-map .maplibregl-ctrl-attrib a { color: var(--ink-secondary); }
+.lt-map .maplibregl-ctrl-group { background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); border-radius: var(--radius-sm); box-shadow: var(--shadow-glass); border: 0; overflow: hidden; }
+.lt-map .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+.lt-map .maplibregl-ctrl-group button + button { border-top: .5px solid var(--separator); }
+[data-theme="dark"] .lt-map .maplibregl-ctrl-icon { filter: invert(1) brightness(1.4); }
+
+/* Loja 3D (StoreCard): o cartão da loja escolhida. No topo, o palco com a loja low-poly (Three.js) igual para todas:
+   base clara, fachada surface-solid, toldo listrado rose, vitrine de vidro com frascos e a placa com a cidade. Abaixo,
+   os números (receita, vendas, ticket), o produto mais vendido com foto e a referência do lugar (recorte de satélite
+   e o link do Google Maps). */
+.lt-bar-row--button { cursor: pointer; border-radius: var(--radius-sm); margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); transition: background var(--duration-fast); }
+.lt-bar-row--button:hover { background: var(--surface-sunken); }
+.lt-bar-row--button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lt-bar-row--button[aria-current="true"] { background: var(--rose-100); }
+.lt-bar-row--button[aria-current="true"] .lt-bar-row__name { color: var(--rose-600); font-weight: 600; }
+.lt-store { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); min-width: 0; }
+.lt-store__stage { position: relative; height: 240px; margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, var(--rose-100), transparent 70%); }
+.lt-store__stage canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.lt-store__stage .lt-badge { position: absolute; top: var(--space-4); left: var(--space-4); z-index: 2; }
+.lt-store__head { display: flex; flex-direction: column; gap: 2px; }
+.lt-store__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.lt-store__stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lt-store__stats .lt-num { font-size: 22px; line-height: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-store__product { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-sunken); }
+.lt-store__product img, .lt-store__product .lt-store__ph { width: 64px; height: 64px; flex: none; border-radius: var(--radius-sm); object-fit: cover; background: var(--rose-100); }
+.lt-store__product > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lt-store__ref { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-3); align-items: center; }
+.lt-store__ref img { width: 96px; height: 72px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-sunken); }
+.lt-store__ref > div { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; min-width: 0; }
+
 /* Acessibilidade: menos transparência, mais contraste, menos movimento. */
 @media (prefers-reduced-transparency: reduce) {
   .lt-material, .lt-material--thick, .lt-glass, .lt-glass--clear, .lt-seg--glass { background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }

@@ -135,6 +135,6 @@ Feitos aqui, com a biblioteca Phosphor em traço regular e na cor `ink`, dentro 
 | | Afiliados | ícone de rede |
 | | Influenciadores | ícone de estrela com pessoa |
 | | Feiras | ícone de estande |
-| Sem custo | Indicação, inbound orgânico, tráfego direto | ícones de pessoas, lupa e link |
+| PDV físico | Venda no balcão de uma loja física (pedido sem campanha paga) | ícone de alfinete de mapa (`ph-map-pin`) |
 | Pagamento | Cartão, Pix, boleto | cartão, logo do Pix, código de barras |
 | Marketplaces | não existem nos dados hoje | entram se o documento de conteúdo pedir, o que muda o gerador e o dbt |

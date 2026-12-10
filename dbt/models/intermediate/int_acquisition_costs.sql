@@ -1,11 +1,11 @@
 -- Month x business line x channel: marketing spend, the commercial team (B2B, spread by share of new contracts) and the
--- customers or contracts won. CAC = (marketing + commercial) / new. B2C 'sem_custo' = orders with no paid campaign.
+-- customers or contracts won. CAC = (marketing + commercial) / new. B2C 'pdv_fisico' = counter sales at a physical store (orders with no paid campaign).
 with spend as (
     select date_trunc('month', spend_date)::date as month, business_line, channel, sum(spend_brl) as marketing_brl
     from {{ ref('int_marketing_spend_unified') }} group by 1, 2, 3
 ),
 first_orders as (
-    select distinct on (o.customer_id) o.customer_id, o.order_date, coalesce(o.campaign_channel, 'sem_custo') as channel
+    select distinct on (o.customer_id) o.customer_id, o.order_date, coalesce(o.campaign_channel, 'pdv_fisico') as channel
     from {{ ref('int_orders_enriched') }} o
     join {{ ref('stg_shop__customers') }} c using (customer_id)
     where o.status in ('paid', 'refunded') and c.created_at >= '2025-12-01'   -- new customers: signed up in the period
