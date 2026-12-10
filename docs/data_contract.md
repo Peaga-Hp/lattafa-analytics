@@ -29,8 +29,9 @@ O que cada sistema de origem entrega ao banco: tabelas, colunas, tipos, chaves, 
 | `raw_billing` | Cobrança B2B | `b2b_products`, `contracts`, `contract_items`, `invoices` | ~18 mil |
 | `raw_ads` | Plataformas de mídia e cadastro de campanhas | `campaigns`, `meta_ads_daily`, `google_ads_daily`, `tiktok_ads_daily`, `linkedin_ads_daily`, `influencer_payments`, `affiliate_commissions`, `trade_show_costs` | ~31 mil |
 | `raw_finance` | ERP financeiro | `payroll_monthly`, `budget_monthly`, `product_costs` | ~2,8 mil |
+| `raw_retail` | Sistema de estoque das lojas físicas (PDV) | `stock_moves` | ~17 mil |
 | `raw_fx` | Banco Central (dado real) | `ptax_daily` | ~500 |
-| **Total** | | **31 tabelas** | **~959 mil** |
+| **Total** | | **32 tabelas** | **~976 mil** |
 
 Os volumes são a ordem de grandeza na escala 1.0. O modo amostra do CI (`--scale 0.05`) gera ~5% das linhas transacionais.
 
@@ -81,6 +82,9 @@ flowchart LR
     raw_finance__payroll_monthly["payroll_monthly"]
     raw_finance__budget_monthly["budget_monthly"]
     raw_finance__product_costs["product_costs"]
+  end
+  subgraph raw_retail["raw_retail · Sistema de estoque das lojas físicas (PDV)"]
+    raw_retail__stock_moves["stock_moves"]
   end
   subgraph raw_fx["raw_fx · Banco Central (dado real)"]
     raw_fx__ptax_daily["ptax_daily"]
@@ -656,6 +660,27 @@ Custo unitário de cada produto por mês (CMV), para B2C e B2B.
 | `cost_month` | date | não | C, M |  |  | Mês do custo: o item vendido usa o custo do mês da venda. |
 | `unit_cost_brl` | numeric(10,2) | não | M |  |  | CMV por unidade, ou por caixa no B2B. |
 
+## `raw_retail` · Sistema de estoque das lojas físicas (PDV)
+
+- Registra só o que entra na loja. A saída são as vendas do balcão (pedidos pagos ou estornados, na data do pedido) e a volta são os reembolsos totais (o frasco volta à prateleira; chargeback não volta). O dbt refaz o estoque do dia com as três fontes.
+
+### `stock_moves`
+
+Entradas de estoque de cada loja física: estoque de abertura, reposição semanal e transferência de emergência do centro de distribuição.
+
+- **Grão:** loja × SKU × dia × tipo de entrada
+- **Chave:** `move_id`
+- **Volume:** ~17 mil (≈1.350 pares loja × SKU: abertura, ~11 reposições por par no ano e poucas transferências)
+
+| Coluna | Tipo | Nulo | Uso | Sujeira | Aponta para | Para quê |
+|---|---|---|---|---|---|---|
+| `move_id` | integer | não | T |  |  | Chave. |
+| `store_code` | text | não | C, T |  |  | Código da loja (PDV01 a PDV34), o mesmo da seed pdv_lojas. Liga a entrada à loja do mapa. |
+| `sku` | text | não | C |  | `raw_shop.products.sku` | Produto que entrou. |
+| `moved_on` | date | não | M |  |  | Dia em que a mercadoria chegou à loja. |
+| `move_type` | text | não | M, T |  |  | abertura, reposicao ou transferencia. accepted_values. |
+| `quantity` | integer | não | M, T |  |  | Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out. |
+
 ## `raw_fx` · Banco Central (dado real)
 
 - Cópia versionada da API pública da PTAX, com a data da extração no manifesto de generator/real_data/. O projeto roda sem internet.
@@ -702,6 +727,7 @@ Cada sujeira tem chave liga/desliga e taxa no gerador (0.11). O gerador conta as
 | `strong_dates` | Datas fortes do varejo, usadas no dim_date, no forecast e nos alertas. |
 | `br_holidays` | Feriados nacionais reais, da biblioteca holidays (0.9). |
 | `tax_rate` | Alíquota única de 34% (B10). |
+| `pdv_lojas` | As 34 lojas físicas auditadas (3.3): endereço, coordenadas do Google Maps e nível de confiança. |
 
 ## Ficou de fora
 
@@ -719,7 +745,7 @@ Colunas e tabelas que um sistema real teria, mas que não servem a nenhuma métr
 
 ## Conferência
 
-- 184 colunas em 31 tabelas, todas com pelo menos um uso.
-- Usos: 100 alimentam métricas, 61 são chaves e 101 sustentam testes (uma coluna pode ter mais de um uso).
+- 190 colunas em 32 tabelas, todas com pelo menos um uso.
+- Usos: 103 alimentam métricas, 63 são chaves e 105 sustentam testes (uma coluna pode ter mais de um uso).
 - 11 chaves entre fontes e as 10 sujeiras mapeadas em colunas.
 - `make contract` refaz este documento e roda a conferência; o CI falha se o documento ficar desatualizado.

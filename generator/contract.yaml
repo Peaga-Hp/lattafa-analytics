@@ -497,6 +497,26 @@ sources:
           - {name: unit_cost_brl, type: "numeric(10,2)", use: [M], why: "CMV por unidade, ou por caixa no B2B."}
 
   # ------------------------------------------------------------------ real data
+  # ------------------------------------------------------------------ store stock (step 3.3)
+  raw_retail:
+    system: Sistema de estoque das lojas físicas (PDV)
+    notes:
+      - "Registra só o que entra na loja. A saída são as vendas do balcão (pedidos pagos ou estornados, na data do pedido) e a volta são os reembolsos totais (o frasco volta à prateleira; chargeback não volta). O dbt refaz o estoque do dia com as três fontes."
+    tables:
+      stock_moves:
+        description: "Entradas de estoque de cada loja física: estoque de abertura, reposição semanal e transferência de emergência do centro de distribuição."
+        grain: loja × SKU × dia × tipo de entrada
+        key: [move_id]
+        rows: 17000
+        rows_note: "≈1.350 pares loja × SKU: abertura, ~11 reposições por par no ano e poucas transferências"
+        columns:
+          - {name: move_id, type: integer, use: [T], why: "Chave."}
+          - {name: store_code, type: text, use: [C, T], why: "Código da loja (PDV01 a PDV34), o mesmo da seed pdv_lojas. Liga a entrada à loja do mapa."}
+          - {name: sku, type: text, use: [C], ref: raw_shop.products.sku, why: "Produto que entrou."}
+          - {name: moved_on, type: date, use: [M], why: "Dia em que a mercadoria chegou à loja."}
+          - {name: move_type, type: text, use: [M, T], why: "abertura, reposicao ou transferencia. accepted_values."}
+          - {name: quantity, type: integer, use: [M, T], why: "Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out."}
+
   raw_fx:
     system: Banco Central (dado real)
     notes:
@@ -590,6 +610,7 @@ seeds:
   - {name: strong_dates, why: "Datas fortes do varejo, usadas no dim_date, no forecast e nos alertas."}
   - {name: br_holidays, why: "Feriados nacionais reais, da biblioteca holidays (0.9)."}
   - {name: tax_rate, why: "Alíquota única de 34% (B10)."}
+  - {name: pdv_lojas, why: "As 34 lojas físicas auditadas (3.3): endereço, coordenadas do Google Maps e nível de confiança."}
 
 left_out:
   - {item: "Tabela contacts do CRM", why: "Nenhuma métrica usa o contato depois da conversão. O nome e o e-mail do lead cobrem a sujeira 9 no CRM."}

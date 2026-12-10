@@ -23,3 +23,13 @@ models:
   columns:
   - name: pdv_id
     data_tests: [not_null, {relationships: {arguments: {to: ref('dim_pdv'), field: pdv_id}}}]
+- name: fct_pdv_daily
+  description: "PDV x dia: estoque de abertura e de fechamento, entradas (abertura, reposição e transferência), unidades vendidas no balcão e devolvidas nos reembolsos, e pedidos pagos e estornados. Base do estoque restante, da taxa de sell-out e da taxa de estorno."
+  data_tests:
+  - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [pdv_id, date_day]}}
+  - dbt_utils.expression_is_true: {arguments: {expression: "stock_close >= 0"}}
+  columns:
+  - name: pdv_id
+    data_tests: [not_null, {relationships: {arguments: {to: ref('dim_pdv'), field: pdv_id}}}]
+  - name: stock_open
+    data_tests: [{dbt_utils.accepted_range: {arguments: {min_value: 0}}}]

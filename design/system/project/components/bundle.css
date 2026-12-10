@@ -205,10 +205,12 @@
 .lt-scroll:hover::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 30%, transparent); }
 .lt-scroll::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ink) 50%, transparent); }
 
-/* Mapa das lojas (StoreMap): um cartão com o mapa (MapLibre) que ocupa o cartão inteiro. O mapa usa as cores do tema
-   (terra surface-sunken, ruas surface-solid, água com um toque de data-2, textos ink-tertiary). Controles e legenda
-   flutuam em vidro. Cada loja é um pino: círculo rose-600 com anel branco, tamanho pela receita; o escolhido cresce e
-   pulsa. */
+/* Mapa das lojas (StoreMap): um cartão com o mapa (MapLibre) que ocupa o cartão inteiro. O mapa é plano e genérico:
+   só terra (surface-solid), água (data-2 a 20%) e fronteiras (ink-tertiary), sem cidades, ruas, prédios nem rótulos,
+   e com zoom máximo baixo, para ser leve. As lojas são desenhadas na GPU, presas ao mapa: halo rose-500, corpo
+   rose-600 com miolo rose-500 desfocado (degradê) e reflexo branco; a escolhida fica inverse com anel rose-300.
+   Cada venda no replay solta uma onda fina rose-500 ao redor da bolha. Em barras, cada loja vira uma coluna
+   cilíndrica com degradê rose-300 a rose-600 pela altura. */
 .lt-map { position: relative; overflow: hidden; padding: 0; border-radius: var(--radius-lg); background: var(--surface-sunken); }
 .lt-map .lt-map__canvas { position: absolute; inset: 0; }
 .lt-map__overlay { position: absolute; z-index: 2; display: flex; gap: var(--space-2); align-items: center; }
@@ -217,20 +219,51 @@
 .lt-map__overlay--bl { bottom: var(--space-4); left: var(--space-4); }
 .lt-map__legend { padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); font: 500 12px/1 var(--font-text); color: var(--ink-secondary); box-shadow: var(--shadow-glass); display: inline-flex; gap: var(--space-3); align-items: center; }
 .lt-map__legend i { display: inline-block; border-radius: 50%; background: var(--rose-600); box-shadow: 0 0 0 2px var(--surface-solid); vertical-align: middle; margin-right: 4px; }
-.lt-map-pin { position: relative; display: block; border: 0; padding: 0; border-radius: 50%; background: var(--rose-600); box-shadow: 0 0 0 2.5px var(--surface-solid), var(--shadow-float); cursor: pointer; transition: transform var(--duration-base) var(--ease-spring), background var(--duration-fast); }
-.lt-map-pin:hover { transform: scale(1.18); }
-.lt-map-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.lt-map-pin__label { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 5px 10px; border-radius: var(--radius-pill); font: 600 12px/1 var(--font-text); color: var(--ink); background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); box-shadow: var(--shadow-glass); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast); }
-.lt-map-pin:hover .lt-map-pin__label, .lt-map-pin.is-on .lt-map-pin__label { opacity: 1; }
-.lt-map-pin.is-on { background: var(--inverse); box-shadow: 0 0 0 3px var(--rose-500), var(--shadow-float); z-index: 3; }
-.lt-map-pin.is-on::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--rose-500); animation: lt-ping 1.8s var(--ease-ios) infinite; }
-@keyframes lt-ping { from { opacity: .8; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
 .lt-map .maplibregl-ctrl-attrib { background: var(--material-regular) !important; -webkit-backdrop-filter: var(--backdrop-regular); backdrop-filter: var(--backdrop-regular); border-radius: var(--radius-pill) 0 0 0; font: 400 10px/1.4 var(--font-text); color: var(--ink-tertiary); }
 .lt-map .maplibregl-ctrl-attrib a { color: var(--ink-secondary); }
 .lt-map .maplibregl-ctrl-group { background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); border-radius: var(--radius-sm); box-shadow: var(--shadow-glass); border: 0; overflow: hidden; }
 .lt-map .maplibregl-ctrl-group button { width: 34px; height: 34px; }
 .lt-map .maplibregl-ctrl-group button + button { border-top: .5px solid var(--separator); }
 [data-theme="dark"] .lt-map .maplibregl-ctrl-icon { filter: invert(1) brightness(1.4); }
+
+/* Palco do mapa (StoreMap, 3.3 parte 2): o mapa ocupa a largura toda e os dados flutuam por cima, em vidro.
+   Topo à esquerda: indicadores da rede (lt-map__kpis). Direita: o painel da loja escolhida (lt-map__panel).
+   Embaixo: o replay (lt-replay). Clique solto no mapa alterna bolhas e barras 3D (is-bars). */
+.lt-map--stage { height: 780px; }
+.lt-map__kpis { position: absolute; z-index: 2; top: var(--space-4); left: var(--space-4); right: 404px; display: flex; gap: var(--space-2); flex-wrap: wrap; pointer-events: none; }
+.lt-map__kpi { pointer-events: auto; display: flex; flex-direction: column; gap: 2px; min-width: 132px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-glass); }
+.lt-map__kpi .lt-num { font-size: 22px; line-height: 26px; white-space: nowrap; }
+.lt-map__kpi .caption-1 { color: var(--ink-secondary); }
+.lt-map__panel { position: absolute; z-index: 3; top: var(--space-4); right: var(--space-4); bottom: var(--space-4); width: 372px; overflow-y: auto; scrollbar-width: thin; border-radius: var(--radius-lg); box-shadow: var(--shadow-float); }
+.lt-map__panel .lt-store__stage { height: 190px; }
+.lt-map__hint { position: absolute; z-index: 2; left: var(--space-4); bottom: 76px; }
+.lt-map__hint .lt-badge { box-shadow: var(--shadow-glass); }
+.lt-map .maplibregl-ctrl-top-right { right: 392px; top: 96px; }
+.lt-map canvas { outline: none; }
+.lt-map__tip { position: absolute; z-index: 4; left: 0; top: 0; pointer-events: none; padding: 6px 10px; border-radius: var(--radius-sm); font: 600 12px/1.3 var(--font-text); color: var(--ink); background: var(--material-thick); -webkit-backdrop-filter: var(--backdrop-thick); backdrop-filter: var(--backdrop-thick); box-shadow: var(--shadow-glass); white-space: nowrap; will-change: transform; }
+.lt-map__tip span { display: block; font-weight: 400; color: var(--ink-secondary); }
+/* Ranking ao vivo: as linhas ficam em posição absoluta e deslizam (transform) quando a ordem muda no replay. */
+.lt-bars--live { position: relative; display: block; }
+.lt-bars--live .lt-bar-row { position: absolute; left: var(--space-2); right: var(--space-2); top: 0; transition: transform 480ms var(--ease-ios), background var(--duration-fast); will-change: transform; }
+.lt-bars--live .lt-bar-track > span { transition: width 300ms linear; }
+
+/* Replay: pílula de vidro com Play, velocidade, a linha do tempo e a data. A trilha usa rose-500 até o dia atual. */
+.lt-replay { position: absolute; z-index: 2; left: var(--space-4); right: 404px; bottom: var(--space-4); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius: var(--radius-pill); box-shadow: var(--shadow-glass); }
+.lt-replay__play { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; font-size: 18px; color: var(--on-rose); background: var(--rose-500); cursor: pointer; transition: transform var(--duration-fast) var(--ease-spring); }
+.lt-replay__play:active { transform: scale(.94); }
+.lt-replay__play:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.lt-replay__track { flex: 1; min-width: 120px; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--rose-500) var(--p, 0%), var(--separator) var(--p, 0%)); cursor: pointer; }
+.lt-replay__track::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-solid); border: 2px solid var(--rose-500); box-shadow: var(--shadow-float); }
+.lt-replay__track::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--surface-solid); border: 2px solid var(--rose-500); }
+.lt-replay__date { flex: none; min-width: 92px; text-align: right; font: 600 13px/1 var(--font-text); color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Minigráficos do painel: uma grandeza por gráfico (receita acumulada, estoque), traço de 2px, cursor do replay tracejado. */
+.lt-spark { display: flex; flex-direction: column; gap: 2px; }
+.lt-spark svg { width: 100%; height: 40px; overflow: visible; }
+.lt-spark__head { display: flex; justify-content: space-between; align-items: baseline; }
+.lt-meter { height: 4px; border-radius: 2px; background: var(--separator); overflow: hidden; margin-top: 4px; }
+.lt-meter > span { display: block; height: 100%; border-radius: 2px; background: var(--rose-500); }
+@media (max-width: 1100px) { .lt-map__panel { position: relative; inset: auto; width: auto; margin: var(--space-4); } .lt-map__kpis, .lt-replay { right: var(--space-4); } .lt-map .maplibregl-ctrl-top-right { right: 0; } }
 
 /* Loja 3D (StoreCard): o cartão da loja escolhida. No topo, o palco com a loja low-poly (Three.js) igual para todas:
    base clara, fachada surface-solid, toldo listrado rose, vitrine de vidro com frascos e a placa com a cidade. Abaixo,

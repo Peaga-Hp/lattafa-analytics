@@ -384,7 +384,9 @@ def stores(cur) -> dict:
         from marts.dim_pdv order by pdv_id"""):
         found[pid] = {"id": pid, "name": name, "country": cc, "state": uf, "city": city, "district": hood, "address": address,
                       "lat": float(lat), "lon": float(lon), "level": level, "maps_url": maps_url,
-                      "orders": series(), "revenue": series(), "units": {}}
+                      "orders": series(), "revenue": series(), "units": {},
+                      "stock_open": [0] * len(DAYS), "stock_close": [0] * len(DAYS), "units_in": [0] * len(DAYS), "units_sold": [0] * len(DAYS),
+                      "refunded": [0] * len(DAYS)}
     for pid, d, orders, revenue in rows(cur, """
         select p.pdv_id, o.date_day, count(*), sum(o.net_revenue_brl)
         from marts.fct_orders o join marts.dim_channel c using (channel_key) join marts.dim_pdv p using (geography_key)
@@ -400,6 +402,15 @@ def stores(cur) -> dict:
         where c.channel = 'pdv_fisico' and i.status = 'paid' group by 1, 2, 3"""):
         if month in MONTHS:
             found[pid]["units"].setdefault(sku, [0] * 12)[MONTHS.index(month)] += int(units)
+    # Stock and refunds (3.3, part 2): opening and closing stock, units in and sold, refunded counter orders per day.
+    for pid, d, s_open, s_close, u_in, u_sold, refunded in rows(cur, """
+        select pdv_id, date_day, stock_open, stock_close, units_in, units_sold, orders_refunded
+        from marts.fct_pdv_daily"""):
+        i = day(d)
+        if i is not None:
+            st = found[pid]
+            st["stock_open"][i], st["stock_close"][i] = int(s_open), int(s_close)
+            st["units_in"][i], st["units_sold"][i], st["refunded"][i] = int(u_in), int(u_sold), int(refunded)
     for s in found.values():
         s["revenue"] = rounded(s["revenue"])
     return {"start": START.isoformat(), "days": len(DAYS), "months": [m.strftime("%Y-%m") for m in MONTHS],

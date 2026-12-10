@@ -102,10 +102,14 @@ Os endereços e as coordenadas vêm do Google Maps.
 - `marts.dim_pdv`: a loja, com endereço, latitude e longitude exatas, link do mapa, nível e fonte. Tem geography_key para ligar aos pedidos.
 - `marts.mart_pdv_monthly`: vendas, unidades, receita e o produto mais vendido, por PDV e mês.
 - O painel mostra a origem "PDV físico" na aba Vendas.
+- `raw_retail.stock_moves` (gerador): entradas de estoque por loja e produto: abertura, reposição semanal (cobertura de 6 semanas, prazo de 2 a 9 dias, 7 a 14 no exterior) e transferência de emergência.
+- `marts.fct_pdv_daily`: por loja e dia, estoque inicial e final, recebido, vendido, devolvido, pedidos pagos e estornados. O teste `assert_pdv_stock_reconciles` confere que o estoque fecha.
 - A aba **Lojas físicas** (`dashboard/lojas.js`, dados em `dashboard/data/pdv.json`) tem:
-  - o mapa com as 34 lojas nas coordenadas do Google Maps;
-  - o ranking por receita;
-  - a loja 3D da escolhida, com receita, vendas, ticket médio, produto mais vendido e a referência do lugar.
-  - Filtros: região (todas, Brasil, exterior) e período (mês, trimestre, ano, datas).
-- Mapa: MapLibre GL sobre OpenFreeMap (dados OpenStreetMap), sem chave. Loja 3D: Three.js. Recorte de satélite: Esri World Imagery, com crédito.
-- **Depois (parte 2):** emular as vendas chegando aos poucos, para acompanhar o rendimento de cada loja ao longo do tempo.
+  - o mapa como palco, plano e genérico (só terra, água e fronteiras, zoom máximo 6,5), com os KPIs da rede em vidro: receita, vendas, estoque restante, sell-out e estorno;
+  - sem clique, bolhas pela receita ou pelas vendas (filtro), desenhadas na GPU e presas ao mapa; um clique solto no mapa baixa a câmera (contra-plongée) e as bolhas sobem como colunas 3D; outro clique solto volta;
+  - o clique numa loja abre o painel: loja 3D em estilo corporativo, receita, vendas, ticket, estoque com cobertura, sell-out, estorno, receita acumulada e estoque em dois gráficos separados, produto mais vendido e a referência do lugar;
+  - o replay do período (1 dia, 1 semana ou 1 mês por segundo): os valores crescem de forma contínua entre os dias, cada venda solta uma onda fina na loja e o ranking troca de posição deslizando.
+  - Filtros: métrica (receita, vendas), região (todas, Brasil, exterior) e período (mês, trimestre, ano, datas).
+- Taxas: sell-out = unidades vendidas ÷ (estoque inicial + recebido); estorno = pedidos estornados ÷ (pagos + estornados).
+- Desempenho: um único laço de animação, que para sozinho quando nada se move; somas acumuladas calculadas uma vez; mapa atualizado no máximo 30 vezes por segundo, textos 8 e ranking 3; a loja 3D só redesenha quando algo muda. Medido: 57 quadros por segundo no replay, nenhum quadro acima de 50 ms.
+- Mapa: MapLibre GL sobre OpenFreeMap (dados OpenStreetMap), sem chave. Loja 3D: Three.js (provisória, até chegar a API de modelos 3D). Recorte de satélite: Esri World Imagery, com crédito.

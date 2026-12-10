@@ -385,7 +385,7 @@ sources:
       data_tests:
       - not_null
     - name: discount_pct
-      description: Desconto negociado, de 0 a 0,15. Variável do lead scoring; bate com o contrato.
+      description: 'Desconto negociado, de 0 a 0,15. Bate com o contrato. Fica fora do lead scoring: só existe depois do momento do score.'
       data_tests:
       - not_null
     - name: closed_at
@@ -454,7 +454,7 @@ sources:
       data_tests:
       - not_null
     - name: kpi
-      description: sqls para SDR; contracts_won e new_revenue para closer.
+      description: sqls para SDR; contracts_won (fechamentos) e new_revenue (valor total dos contratos ganhos) para closer.
       data_tests:
       - not_null
     - name: target_value
@@ -794,6 +794,37 @@ sources:
       - not_null
     - name: unit_cost_brl
       description: CMV por unidade, ou por caixa no B2B.
+      data_tests:
+      - not_null
+- name: raw_retail
+  schema: raw_retail
+  description: Sistema de estoque das lojas físicas (PDV)
+  tables:
+  - name: stock_moves
+    description: 'Entradas de estoque de cada loja física: estoque de abertura, reposição semanal e transferência de emergência do centro de distribuição.'
+    columns:
+    - name: move_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: store_code
+      description: Código da loja (PDV01 a PDV34), o mesmo da seed pdv_lojas. Liga a entrada à loja do mapa.
+      data_tests:
+      - not_null
+    - name: sku
+      description: Produto que entrou.
+      data_tests:
+      - not_null
+    - name: moved_on
+      description: Dia em que a mercadoria chegou à loja.
+      data_tests:
+      - not_null
+    - name: move_type
+      description: abertura, reposicao ou transferencia. accepted_values.
+      data_tests:
+      - not_null
+    - name: quantity
+      description: Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out.
       data_tests:
       - not_null
 - name: raw_fx

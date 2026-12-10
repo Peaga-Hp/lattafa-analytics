@@ -15,7 +15,7 @@ import psycopg
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
-SCHEMAS = ["raw_shop", "raw_logistics", "raw_crm", "raw_billing", "raw_ads", "raw_finance", "raw_fx", "ml", "meta"]
+SCHEMAS = ["raw_shop", "raw_logistics", "raw_crm", "raw_billing", "raw_ads", "raw_finance", "raw_fx", "raw_retail", "ml", "meta"]
 LIMIT_MB = 500
 REQUIRED = ["SUPABASE_DB_HOST", "SUPABASE_DB_PORT", "SUPABASE_DB_NAME", "SUPABASE_DB_USER", "SUPABASE_DB_PASSWORD"]
 

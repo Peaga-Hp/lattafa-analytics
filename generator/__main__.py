@@ -22,14 +22,14 @@ from generator.b2c import build_b2c, kpis
 from generator.b2c import contract_problems as b2c_problems
 from generator.b2c import volume_report as b2c_volume_report
 from generator.base import build_base, contract_problems, volume_report
-from generator.core import Sim, merge_tables
+from generator.core import Sim, check_frame, merge_tables
 from generator.dirt import apply_dirt
 from generator.output import profile_markdown, write_raw
 from generator.finance import build_finance
 from generator.finance import contract_problems as finance_problems
 from generator.finance import kpis as finance_kpis
 from generator.marketing import build_marketing, spend_ledger
-from generator.pdv import apply_pdv
+from generator.pdv import STOCK, apply_pdv, build_stock, stock_kpis
 from generator.marketing import contract_problems as marketing_problems
 from generator.marketing import kpis as marketing_kpis
 
@@ -77,6 +77,8 @@ def main() -> int:
     mk_tables = build_marketing(sim, base, tables, b2b_tables)
     all_tables.update(mk_tables)
     pdv_report = apply_pdv(all_tables)   # 3.3: no-campaign orders are counter sales at a PDV, with no freight
+    all_tables.update(build_stock(sim, all_tables))   # 3.3 part 2: what enters each store's stock
+    pdv_report.update(stock_kpis(all_tables))
     ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], all_tables)
     all_tables.update(build_finance(sim, all_tables, ledger))
     print(f"\nMarketing e finanças · {time.perf_counter() - t3:.1f} s")
@@ -89,7 +91,8 @@ def main() -> int:
         print(f"  {name}: {value}")
 
     problems = (contract_problems(sim, base) + b2c_problems(sim, tables) + b2b_problems(sim, b2b_tables)
-                + marketing_problems(sim, all_tables) + finance_problems(sim, all_tables))
+                + marketing_problems(sim, all_tables) + finance_problems(sim, all_tables)
+                + check_frame(sim.contract, STOCK, all_tables[STOCK]))
     print()
     if problems:
         print("Problemas de contrato:")
