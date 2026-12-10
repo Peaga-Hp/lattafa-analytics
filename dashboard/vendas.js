@@ -248,12 +248,12 @@
     // fixed left margin: the chart does not measure labels with an image, and the longest label (20 characters,
     // 8 px gap and the 28 px thumbnail) fits in 184 px
     o.grid = { left: 184, right: top.length > ROWS ? 40 : 24, top: 56, bottom: 24, containLabel: false };
-    o.tooltip.axisPointer = { type: 'shadow' };
+    o.tooltip.axisPointer = { type: 'shadow', shadowStyle: { color: tok('--separator'), opacity: 0.35 } };
     // fixed scale while scrolling, so a bar keeps its length when it moves up or down
     var maxTotal = top.length ? top[0].total : 0, step = Math.pow(10, Math.floor(Math.log10(maxTotal || 1)));
     var xMax = Math.ceil(maxTotal / (step / 2)) * (step / 2);
     o.tooltip.valueFormatter = function (v) { return F.brl(v); };
-    o.xAxis = { type: 'value', min: 0, max: xMax, splitLine: { lineStyle: { color: tok('--separator') } }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
+    o.xAxis = { type: 'value', min: 0, max: xMax, splitLine: { show: false }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: brlFmt, hideOverlap: true } };
     // name, then a 28 px thumbnail next to the bars, so the photos line up in one column. The thumbnails are square
     // with the corners baked in (scripts/product_thumbs.py); with no photo, the design system's rose placeholder.
     var rich = { n: { color: tok('--ink'), fontSize: 12, padding: [0, 8, 0, 0] },
@@ -268,19 +268,26 @@
         var name = v.length > 20 ? v.slice(0, 19).trim() + '…' : v;
         return '{n|' + name + '}{' + key[v] + '|}';
       } } };
-    // Marks: 2 px surface gap between segments, the data end of each row rounded (4 px) on its last non-empty segment,
-    // the baseline end square. Hovering a segment highlights that origin in every product.
+    // Marks in the design system's lt-bar-track: every row is a 12 px pill track (surface-sunken) and every segment a
+    // pill of its own, with no outline; the round ends of neighbouring segments leave a notch of track between them.
+    // Hovering a segment highlights that origin in every product.
     var vals = series.map(function (s) { return top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }); });
-    var lastOf = top.map(function (it, r) { var last = 0; vals.forEach(function (v, k) { if (v[r] > 0) last = k; }); return last; });
     o.animationDurationUpdate = 650;
     o.animationEasingUpdate = 'cubicInOut';
     o.series = series.map(function (s, k) {
-      return { id: 'o' + k, name: s.name, type: 'bar', stack: 'rev', barWidth: '64%', barMaxWidth: 26, color: s.color, cursor: 'pointer',
-        itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 2 },
-        emphasis: { focus: 'series', blurScope: 'coordinateSystem' }, blur: { itemStyle: { opacity: 0.28 } },
-        data: vals[k].map(function (v, r) { return { value: v, itemStyle: { borderRadius: lastOf[r] === k ? [0, 4, 4, 0] : 0 } }; }) };
+      return { id: 'o' + k, name: s.name, type: 'bar', stack: 'rev', barWidth: 12, barMaxWidth: 12, color: s.color, cursor: 'pointer',
+        showBackground: k === 0, backgroundStyle: { color: tok('--surface-sunken'), borderRadius: 6 },
+        itemStyle: { borderWidth: 0, borderRadius: 6 },
+        emphasis: { focus: 'series', blurScope: 'coordinateSystem' }, blur: { itemStyle: { opacity: 0.3 } },
+        data: vals[k] };
     });
     o.yAxis.triggerEvent = true;
+    // the tooltip lists only the origins the product actually has, largest first
+    o.tooltip.formatter = function (ps) {
+      var rows = ps.filter(function (q) { return q.value > 0; }).sort(function (a, b) { return b.value - a.value; });
+      return '<b>' + ps[0].name + '</b>' + rows.map(function (q) {
+        return '<br>' + q.marker + q.seriesName + '&nbsp;&nbsp;<b style="float:right;margin-left:16px">' + F.brl(q.value) + '</b>'; }).join('');
+    };
     stackMeta = { items: top, series: series, vals: vals, xMax: xMax, rows: ROWS };
     if (top.length > ROWS) {
       var win = { yAxisIndex: 0, startValue: 0, endValue: ROWS - 1, zoomLock: true, filterMode: 'filter' };
@@ -345,13 +352,12 @@
       ch.__focus = name;
       enteredAt = performance.now();
       hidePeek();
-      var last = 0; meta.vals.forEach(function (v, k) { if (v[r] > 0) last = k; });
       ch.setOption({
         grid: { top: 56, bottom: Math.max(24, h - 128) },
         xAxis: { max: it.total },
         yAxis: { data: [name] },
         series: meta.series.map(function (s, k) {
-          return { id: 'o' + k, barWidth: 34, barMaxWidth: 34, data: [{ value: meta.vals[k][r], itemStyle: { borderRadius: k === last ? [0, 6, 6, 0] : 0 } }] };
+          return { id: 'o' + k, barWidth: 20, barMaxWidth: 20, backgroundStyle: { borderRadius: 10 }, itemStyle: { borderRadius: 10 }, data: [meta.vals[k][r]] };
         }),
         dataZoom: []
       }, { replaceMerge: ['dataZoom'] });
