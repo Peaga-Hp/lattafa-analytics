@@ -18,6 +18,8 @@
   var DAILY_MAX = 92;   // up to about 3 months the line charts show one point per day, above that one per month
   var state = { line: 'total', period: 'ano', from: App.START, to: App.END };
   var charts = [];
+  var stackMeta = null;
+  var CATEGORY = { edp: 'Eau de parfum', body: 'Body mist e spray', decant: 'Decant', kit: 'Kit', premium: 'Linha premium' };
 
   // ---------------------------------------------------------------- helpers
   function tok(name) { return App.css(name); }
@@ -187,7 +189,7 @@
   function scrollIndicator(ch) {
     var ink = tok('--ink'), timer = null;
     function rgba(a) { var h = ink.replace('#', ''); return 'rgba(' + [0, 2, 4].map(function (k) { return parseInt(h.substr(k, 2), 16); }).join(',') + ',' + a + ')'; }
-    function show(a) { ch.setOption({ dataZoom: [{}, { fillerColor: rgba(a) }] }); }
+    function show(a) { if (!ch.__focus) ch.setOption({ dataZoom: [{}, { fillerColor: rgba(a) }] }); }
     function later() { clearTimeout(timer); timer = setTimeout(function () { show(0); }, 1200); }
     var zr = ch.getZr();
     zr.on('mousemove', function () { show(0.3); later(); });
@@ -217,14 +219,15 @@
           Object.keys(p.mix).forEach(function (ch) { by[ch] = (by[ch] || 0) + rev * (p.mix[ch][m] || 0) / mixTotal; });
           total += rev;
         });
-        if (total > 0) items.push({ name: p.name, by: by, total: total, thumb: p.photo ? 'img/products/thumb/' + p.sku + '.webp' : null });
+        if (total > 0) items.push({ name: p.name, by: by, total: total, thumb: p.photo ? 'img/products/thumb/' + p.sku + '.webp' : null,
+          photo: p.photo ? 'img/products/' + p.sku + '@2x.webp' : null, category: p.category });
       });
     }
     if (L !== 'b2c') {
       d.plans.forEach(function (p) {
         var by = {}, total = 0;
         Object.keys(p.by_channel).forEach(function (ch) { var v = App.sum(p.by_channel[ch], idx); if (v) { by[ch] = v; total += v; } });
-        if (total > 0) items.push({ name: p.name + (L === 'total' ? ' · B2B' : ''), by: by, total: total });
+        if (total > 0) items.push({ name: p.name + (L === 'total' ? ' · B2B' : ''), by: by, total: total, plan: true });
       });
     }
     items.sort(function (a, b) { return b.total - a.total; });
@@ -265,11 +268,20 @@
         var name = v.length > 20 ? v.slice(0, 19).trim() + '…' : v;
         return '{n|' + name + '}{' + key[v] + '|}';
       } } };
+    // Marks: 2 px surface gap between segments, the data end of each row rounded (4 px) on its last non-empty segment,
+    // the baseline end square. Hovering a segment highlights that origin in every product.
+    var vals = series.map(function (s) { return top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }); });
+    var lastOf = top.map(function (it, r) { var last = 0; vals.forEach(function (v, k) { if (v[r] > 0) last = k; }); return last; });
+    o.animationDurationUpdate = 650;
+    o.animationEasingUpdate = 'cubicInOut';
     o.series = series.map(function (s, k) {
-      return { name: s.name, type: 'bar', stack: 'rev', barWidth: '62%', color: s.color,
-        itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 1, borderRadius: k === series.length - 1 ? [0, 4, 4, 0] : 0 },
-        data: top.map(function (it) { return s.ch.reduce(function (t, ch) { return t + (it.by[ch] || 0); }, 0); }) };
+      return { id: 'o' + k, name: s.name, type: 'bar', stack: 'rev', barWidth: '64%', barMaxWidth: 26, color: s.color, cursor: 'pointer',
+        itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 2 },
+        emphasis: { focus: 'series', blurScope: 'coordinateSystem' }, blur: { itemStyle: { opacity: 0.28 } },
+        data: vals[k].map(function (v, r) { return { value: v, itemStyle: { borderRadius: lastOf[r] === k ? [0, 4, 4, 0] : 0 } }; }) };
     });
+    o.yAxis.triggerEvent = true;
+    stackMeta = { items: top, series: series, vals: vals, xMax: xMax, rows: ROWS };
     if (top.length > ROWS) {
       var win = { yAxisIndex: 0, startValue: 0, endValue: ROWS - 1, zoomLock: true, filterMode: 'filter' };
       o.dataZoom = [
@@ -280,6 +292,96 @@
       ];
     }
     return o;
+  }
+
+  // Product chart interactions.
+  // Hover on a product name or photo: a glass card with the photo at full size, the revenue and the main origin.
+  // Click on a bar: the chart keeps only that product, its bar stretches to the full width (the scale becomes its own
+  // total) and a breakdown lists every origin with R$ and share, so even the thin segments can be read. A click on the
+  // bar again, on "Todos os produtos", on empty space or Esc brings the full ranking back, at the same scroll position.
+  function stackInteractions(ch, full) {
+    var el = document.getElementById('ch-stack');
+    if (!ch || !el || !stackMeta) return;
+    var meta = stackMeta, host = el.parentNode, peek = document.createElement('div'), focus = document.createElement('div');
+    peek.className = 'lt-peek lt-material lt-material--thick'; peek.hidden = true;
+    focus.className = 'lt-focus'; focus.hidden = true;
+    host.appendChild(peek); host.appendChild(focus);
+    function item(name) { for (var j = 0; j < meta.items.length; j++) if (meta.items[j].name === name) return meta.items[j]; return null; }
+    function parts(it) {
+      var r = meta.items.indexOf(it);
+      return meta.series.map(function (s, k) { return { name: s.name, color: s.color, v: meta.vals[k][r] }; }).filter(function (q) { return q.v > 0; });
+    }
+    function showPeek(name, y) {
+      var it = item(name);
+      if (!it || ch.__focus) return;
+      var main = parts(it).sort(function (a, b) { return b.v - a.v; })[0];
+      if (peek.getAttribute('data-name') !== name) {
+        peek.setAttribute('data-name', name);
+        peek.innerHTML = (it.photo ? '<img src="' + it.photo + '" alt="">' : '<span class="lt-peek__ph"><i class="ph ph-' + (it.plan ? 'handshake' : 'drop') + '"></i></span>') +
+          '<div class="lt-peek__body"><span class="headline">' + it.name + '</span><span class="caption-1 sec">' + (it.plan ? 'Plano B2B' : (CATEGORY[it.category] || 'Produto')) + '</span>' +
+          '<span class="lt-num">' + F.brl(it.total) + '</span>' + (main ? '<span class="caption-1 sec">Maior origem: ' + main.name + ' · ' + F.pct(main.v / it.total, 0) + '</span>' : '') + '</div>';
+        peek.hidden = false;
+        peek.classList.remove('is-in'); void peek.offsetWidth; peek.classList.add('is-in');
+      }
+      var h = peek.offsetHeight || 300, top = Math.max(0, Math.min(host.clientHeight - h, y - h / 2));
+      peek.style.transform = 'translate(196px,' + top + 'px)';
+    }
+    function hidePeek() { peek.hidden = true; peek.removeAttribute('data-name'); }
+    ch.on('mousemove', 'yAxis', function (p) { showPeek(p.value, p.event.offsetY); });
+    ch.on('mouseout', 'yAxis', hidePeek);
+    ch.getZr().on('globalout', hidePeek);
+
+    var keep = null, enteredAt = 0;
+    function enter(name) {
+      var it = item(name);
+      if (!it) return;
+      // the breakdown lists every origin of the product by its own name, also those folded into "Outras origens"
+      var r = meta.items.indexOf(it), opt = ch.getOption(), h = ch.getHeight();
+      var list = Object.keys(it.by).filter(function (c) { return it.by[c] > 0; }).map(function (c) {
+        var s = meta.series.filter(function (x) { return x.ch.indexOf(c) >= 0; })[0];
+        return { name: chName(c), color: s ? s.color : tok('--data-muted'), v: it.by[c] };
+      }).sort(function (a, b) { return b.v - a.v; });
+      keep = opt.dataZoom && opt.dataZoom.length ? { start: opt.dataZoom[0].startValue, end: opt.dataZoom[0].endValue } : null;
+      ch.__focus = name;
+      enteredAt = performance.now();
+      hidePeek();
+      var last = 0; meta.vals.forEach(function (v, k) { if (v[r] > 0) last = k; });
+      ch.setOption({
+        grid: { top: 56, bottom: Math.max(24, h - 128) },
+        xAxis: { max: it.total },
+        yAxis: { data: [name] },
+        series: meta.series.map(function (s, k) {
+          return { id: 'o' + k, barWidth: 34, barMaxWidth: 34, data: [{ value: meta.vals[k][r], itemStyle: { borderRadius: k === last ? [0, 6, 6, 0] : 0 } }] };
+        }),
+        dataZoom: []
+      }, { replaceMerge: ['dataZoom'] });
+      focus.innerHTML = '<div class="lt-focus__head"><button type="button" class="lt-date-range__btn lt-glass" data-back><i class="ph ph-arrow-left"></i><span>Todos os produtos</span></button>' +
+        '<span class="caption-1 sec">' + list.length + (list.length === 1 ? ' origem' : ' origens') + ' · ' + F.brl(it.total) + '</span></div>' +
+        '<div class="lt-focus__rows lt-scroll">' + list.map(function (q) {
+          return '<div class="lt-focus__row"><i style="background:' + q.color + '"></i><span class="subhead">' + q.name + '</span>' +
+            '<span class="lt-meter"><span style="background:' + q.color + ';width:' + (100 * q.v / it.total).toFixed(1) + '%"></span></span>' +
+            '<span class="lt-num">' + F.brl(q.v) + '</span><span class="caption-1 sec">' + F.pct(q.v / it.total, 1) + '</span></div>';
+        }).join('') + '</div>';
+      focus.hidden = false;
+      focus.classList.remove('is-in'); void focus.offsetWidth; focus.classList.add('is-in');
+      focus.querySelector('[data-back]').addEventListener('click', leave);
+    }
+    function leave() {
+      // the click that opened the focus also reaches the empty-space handler once the bars move: ignore it
+      if (!ch.__focus || performance.now() - enteredAt < 400) return;
+      ch.__focus = null;
+      focus.hidden = true;
+      var back = Object.assign({}, full, { grid: full.grid, xAxis: full.xAxis, yAxis: full.yAxis, series: full.series });
+      if (full.dataZoom && keep) back.dataZoom = full.dataZoom.map(function (z) { return Object.assign({}, z, { startValue: keep.start, endValue: keep.end }); });
+      ch.setOption(back, { replaceMerge: ['dataZoom'] });
+    }
+    ch.on('click', 'series', function (p) { if (ch.__focus) leave(); else enter(p.name); });
+    ch.on('click', 'yAxis', function (p) { if (ch.__focus) leave(); else enter(p.value); });
+    ch.getZr().on('click', function (e) { if (!e.target && ch.__focus) leave(); });
+    document.addEventListener('keydown', function esc(e) {
+      if (!host.isConnected) { document.removeEventListener('keydown', esc); return; }
+      if (e.key === 'Escape') leave();
+    });
   }
 
   // Revenue (bars) and investment (line) of each origin that had investment in the period: media, events or, for SDR
@@ -332,7 +434,9 @@
         var den = App.sum(p.den, b.idx); return den ? App.sum(p.num, b.idx) / den : null; }), ln === 'b2c' ? c1 : c2, true)];
       mount('ch-ticket-' + ln, t);
     });
-    mount('ch-stack', productStack(d, idx));
+    var stackOpt = productStack(d, idx);
+    mount('ch-stack', stackOpt);
+    stackInteractions(charts[charts.length - 1], stackOpt);
     mount('ch-invest', revenueInvest(d, idx));
     // Donut: products (B2C) or plans (B2B); in Ambos the B2C products
     var src = L === 'b2b' ? d.plans : d.products;
@@ -439,7 +543,7 @@
         card('span-6 list-card', 'Vendas por origem', L === 'b2b' ? 'Contratos assinados' : 'Pedidos pagos', '<div class="lt-bars">' + channelRows(d, idx, 'sales') + '</div>', splitLegend()) +
         card('span-6 list-card', 'Receita por origem', 'Receita Nova', '<div class="lt-bars">' + channelRows(d, idx, 'revenue') + '</div>', splitLegend()) +
         card('span-6 list-card', 'Clientes novos por origem', L === 'b2b' ? 'Lojas novas (contratos)' : 'Primeira compra de quem se cadastrou no período', '<div class="lt-bars">' + channelRows(d, idx, 'new') + '</div>') +
-        card('span-6 chart-card chart-card--fill', 'Receita por produto', (L === 'b2b' ? 'Planos' : 'Todos os produtos, do maior para o menor · role para ver mais') + ' · cada cor é uma origem', '<div class="echart" id="ch-stack"></div>') +
+        card('span-6 chart-card chart-card--fill', 'Receita por produto', (L === 'b2b' ? 'Planos' : 'Todos os produtos, do maior para o menor · role para ver mais') + ' · cada cor é uma origem', '<div class="lt-chart-stage"><div class="echart" id="ch-stack"></div></div>') +
         card('span-6 chart-card chart-card--tall', 'Receita x investimento por origem', 'Só origens com investimento: mídia, feiras e a folha dos SDRs', '<div class="echart" id="ch-invest"></div>') +
         card('span-6 chart-card chart-card--tall', 'Investimento x vendas', 'Cada ponto é um canal pago em um mês' + (L === 'total' ? ' · vendas em escala logarítmica' : ''), '<div class="echart" id="ch-scatter"></div>') +
         card('span-6 chart-card', L === 'b2b' ? 'Contratos por plano' : 'Vendas por produto', L === 'b2b' ? 'Contratos assinados' : 'Unidades vendidas · 5 maiores e o resto', '<div class="echart" id="ch-products"></div>') +

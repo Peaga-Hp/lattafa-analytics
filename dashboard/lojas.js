@@ -472,9 +472,10 @@
     panel(x);
   }
   function satellite(s) {
-    var dLat = 0.0011, dLon = dLat / Math.cos(s.lat * Math.PI / 180) * 4 / 3;
+    // About 160 x 240 m around the exact point, at twice the panel's pixels so it stays sharp when zoomed.
+    var dLat = 0.00072, dLon = dLat / Math.cos(s.lat * Math.PI / 180) * 3 / 2;
     return SAT + '?bbox=' + [s.lon - dLon, s.lat - dLat, s.lon + dLon, s.lat + dLat].join(',') +
-      '&bboxSR=4326&imageSR=3857&size=384,288&format=jpg&f=image';
+      '&bboxSR=4326&imageSR=3857&size=720,480&format=jpg&f=image';
   }
   function stat(key, label, fmt, extra) {
     return '<div><span class="footnote sec">' + label + '</span><span class="lt-num" data-k="' + key + '" data-fmt="' + fmt + '"></span>' + (extra || '') + '</div>';
@@ -499,10 +500,17 @@
         stat('refund', 'Estorno', 'pct1', '<span class="caption-1 sec" data-k="refunded"></span>') + '</div>' +
       spark('sp-rev', 'Receita acumulada', '--rose-500') + spark('sp-stock', 'Estoque (unidades)', '--data-2') +
       '<div class="lt-store__product" id="pdv-product"></div>' +
-      '<div class="lt-store__ref"><img src="' + satellite(s) + '" alt="Vista de satélite do lugar" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-        '<div><span class="caption-1 sec">Referência do lugar · nível ' + s.level + '</span>' +
+      '<div class="lt-store__ref"><button type="button" class="lt-store__sat" id="pdv-sat" aria-label="Ampliar a vista de satélite">' +
+          '<img src="' + satellite(s) + '" alt="Vista de satélite do lugar da loja" onerror="this.style.visibility=\'hidden\'"><i class="lt-store__pin"></i>' +
+          '<span class="lt-badge lt-glass"><i class="ph ph-magnifying-glass-plus"></i>Ampliar</span></button>' +
+        '<div><span class="caption-1 sec">Referência do lugar · nível ' + s.level + ' · Esri, Maxar</span>' +
         '<a class="lt-date-range__btn lt-glass" href="' + s.maps_url + '" target="_blank" rel="noopener"><i class="ph ph-arrow-square-out"></i><span>Abrir no Google Maps</span></a></div></div>';
     drawSparks(x);
+    el.querySelector('#pdv-sat').addEventListener('click', function () {
+      var on = this.classList.toggle('is-zoom');
+      this.setAttribute('aria-label', on ? 'Reduzir a vista de satélite' : 'Ampliar a vista de satélite');
+      this.querySelector('.lt-badge').innerHTML = on ? '<i class="ph ph-magnifying-glass-minus"></i>Reduzir' : '<i class="ph ph-magnifying-glass-plus"></i>Ampliar';
+    });
     ctx.sign = '';
     panelNumbers(true);
     if (stage) stage.mount(document.getElementById('pdv-stage'), signInfo(x));
