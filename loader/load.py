@@ -56,7 +56,10 @@ def main() -> int:
             cur.execute(stmt)
     conn.commit()
     bad = 0
+    only = set(sys.argv[1:])   # optional: load only these tables (schema.table), e.g. after regenerating one source
     for name in sorted(ddl.tables()):
+        if only and name not in only:
+            continue
         schema, table = name.split(".")
         path = RAW / schema / f"{table}.csv"
         if not path.exists():

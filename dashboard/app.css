@@ -94,3 +94,4 @@ a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 .list-card .caption-1 { margin-top: var(--space-2); }
 
 /* Wide highlight (two per row): the photo takes the right half, the text sits on the material at left. */
+.sw--tick { width: 4px; height: 14px; border-radius: 2px; background: var(--ink); vertical-align: middle; }

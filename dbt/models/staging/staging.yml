@@ -75,3 +75,23 @@ models:
         data_tests: [{accepted_values: {arguments: {values: [abertura, reposicao, transferencia]}}}]
       - name: quantity
         data_tests: [{dbt_utils.accepted_range: {arguments: {min_value: 1}}}]
+  - name: stg_logistics__purchase_orders
+    columns:
+      - {name: po_id, data_tests: [unique, not_null]}
+      - name: sku
+        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_shop__products'), field: sku}}}]
+      - name: po_type
+        data_tests: [{accepted_values: {arguments: {values: [importacao, emergencia]}}}]
+      - name: quantity
+        data_tests: [{dbt_utils.accepted_range: {arguments: {min_value: 1}}}]
+  - name: stg_logistics__inventory_counts
+    columns:
+      - {name: count_id, data_tests: [unique, not_null]}
+      - name: sku
+        data_tests: [unique, {relationships: {arguments: {to: ref('stg_shop__products'), field: sku}}}]
+  - name: stg_web__ga4_daily
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [event_date, utm_campaign]}}
+    columns:
+      - name: utm_campaign
+        data_tests: [not_null, {relationships: {arguments: {to: ref('stg_ads__campaigns'), field: campaign_name}}}]

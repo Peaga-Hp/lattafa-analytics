@@ -177,6 +177,34 @@ sources:
           - {name: destination_state, type: char(2), nullable: true, use: [M, T], why: "UF limpa. Custo por região; bate com a UF do cliente ou da conta."}
           - {name: freight_cost_brl, type: "numeric(10,2)", use: [M], why: "Transporte no Lucro Bruto (B12)."}
 
+      purchase_orders:
+        description: "Pedidos de compra do centro de distribuição (CD) do e-commerce à marca: importação marítima semanal e pedidos de emergência por avião."
+        grain: um pedido de compra de um SKU
+        key: [po_id]
+        rows: 1500
+        rows_note: "≈40 SKUs × ~30 pedidos no ano, mais as emergências"
+        notes:
+          - "Pedido ainda a caminho no fim do período: received_on vazio e expected_on depois do fim. É o que alimenta o tempo até a próxima chegada."
+        columns:
+          - {name: po_id, type: text, use: [T], why: "Chave (PC-00001)."}
+          - {name: sku, type: text, use: [C], ref: raw_shop.products.sku, why: "Produto pedido."}
+          - {name: po_type, type: text, use: [M, T], why: "importacao ou emergencia. accepted_values."}
+          - {name: ordered_on, type: date, use: [M, T], why: "Dia do pedido. Nunca depois da chegada."}
+          - {name: expected_on, type: date, use: [M], why: "Chegada prevista: o timer de reposição."}
+          - {name: received_on, type: date, nullable: true, use: [M, T], why: "Chegada ao CD. Vazio se ainda a caminho. Entrada do estoque."}
+          - {name: quantity, type: integer, use: [M, T], why: "Unidades pedidas. Sempre maior que zero."}
+
+      inventory_counts:
+        description: "Contagem de inventário do CD no primeiro dia do período: o estoque de partida de cada SKU já lançado."
+        grain: um SKU contado
+        key: [count_id]
+        rows: 40
+        columns:
+          - {name: count_id, type: integer, use: [T], why: "Chave."}
+          - {name: sku, type: text, use: [C], ref: raw_shop.products.sku, why: "Produto contado."}
+          - {name: counted_on, type: date, use: [M], why: "Dia da contagem."}
+          - {name: quantity, type: integer, use: [M, T], why: "Unidades na prateleira. Estoque de abertura."}
+
   # ------------------------------------------------------------------ CRM
   raw_crm:
     system: CRM
@@ -359,7 +387,7 @@ sources:
   raw_ads:
     system: Plataformas de mídia e cadastro de campanhas
     notes:
-      - "Cada plataforma entrega no próprio formato e com os próprios nomes de coluna. Impressões e cliques ficaram de fora: nenhuma métrica do projeto usa."
+      - "Cada plataforma entrega no próprio formato e com os próprios nomes de coluna. Impressões e cliques entraram na etapa 3.4, para o funil do e-commerce."
     tables:
       campaigns:
         description: "Cadastro de campanhas do marketing, mantido numa planilha. O nome da campanha é o valor da UTM e o nome nas plataformas."
@@ -383,6 +411,8 @@ sources:
           - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
           - {name: account_currency, type: char(3), use: [M, C], why: "BRL ou USD. Gasto em USD converte pela PTAX de venda (K7)."}
           - {name: spend, type: "numeric(12,2)", use: [M], why: "Investimento na moeda da conta."}
+          - {name: impressions, type: bigint, use: [M], why: "Impressões do dia. Topo do funil da mídia paga (3.4)."}
+          - {name: clicks, type: bigint, use: [M], why: "Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4)."}
 
       google_ads_daily:
         description: "Relatório diário do Google Ads (Search, Shopping e Search B2B), por campanha."
@@ -394,6 +424,8 @@ sources:
           - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
           - {name: customer_currency_code, type: char(3), use: [M, C], why: "BRL ou USD (K7)."}
           - {name: metrics_cost_micros, type: bigint, use: [M], dirt: 8, why: "Custo em micros da moeda: dividir por 1.000.000."}
+          - {name: metrics_impressions, type: bigint, use: [M], why: "Impressões do dia. Topo do funil da mídia paga (3.4)."}
+          - {name: metrics_clicks, type: bigint, use: [M], why: "Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4)."}
 
       tiktok_ads_daily:
         description: "Relatório diário do TikTok Ads, por campanha. Conta em BRL."
@@ -404,6 +436,8 @@ sources:
           - {name: stat_time_day, type: timestamp, use: [M], why: "Meia-noite do dia, como a API entrega."}
           - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
           - {name: spend, type: "numeric(12,2)", use: [M], why: "Investimento em BRL."}
+          - {name: impressions, type: bigint, use: [M], why: "Impressões do dia. Topo do funil da mídia paga (3.4)."}
+          - {name: clicks, type: bigint, use: [M], why: "Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4)."}
 
       linkedin_ads_daily:
         description: "Relatório diário do LinkedIn Ads (B2B), por campanha. Conta faturada em USD."
@@ -414,6 +448,8 @@ sources:
           - {name: date_range_start, type: date, use: [M], why: "Dia do gasto."}
           - {name: campaign_name, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha do gasto."}
           - {name: cost_in_usd, type: "numeric(12,2)", use: [M, C], why: "Investimento em USD: converte pela PTAX de venda (K7)."}
+          - {name: impressions, type: bigint, use: [M], why: "Impressões do dia. Topo do funil da mídia paga (3.4)."}
+          - {name: clicks, type: bigint, use: [M], why: "Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4)."}
 
       influencer_payments:
         description: "Pagamentos a influenciadores, lançados pelo marketing. O gasto cai no dia do pagamento."
@@ -516,6 +552,24 @@ sources:
           - {name: moved_on, type: date, use: [M], why: "Dia em que a mercadoria chegou à loja."}
           - {name: move_type, type: text, use: [M, T], why: "abertura, reposicao ou transferencia. accepted_values."}
           - {name: quantity, type: integer, use: [M, T], why: "Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out."}
+
+  raw_web:
+    system: Google Analytics 4 do site (exportação diária)
+    notes:
+      - "Exportação filtrada para as campanhas de mídia paga do e-commerce (Google, Meta e TikTok). purchase conta os pedidos feitos no dia, de qualquer situação; os aprovados vêm dos pedidos."
+    tables:
+      ga4_daily:
+        description: "Eventos do funil do site por campanha e dia: sessões, adicionar ao carrinho, iniciar checkout e compra."
+        grain: campanha × dia
+        key: [event_date, utm_campaign]
+        rows: 14000
+        columns:
+          - {name: event_date, type: date, use: [M], why: "Dia dos eventos."}
+          - {name: utm_campaign, type: text, use: [C], ref: raw_ads.campaigns.campaign_name, why: "Campanha da sessão (UTM). Liga ao canal."}
+          - {name: sessions, type: integer, use: [M, T], why: "Sessões vindas da campanha. Nunca mais que os cliques do dia, com folga de rastreio."}
+          - {name: add_to_cart, type: integer, use: [M, T], why: "Sessões que adicionaram ao carrinho. Terceiro passo do funil."}
+          - {name: begin_checkout, type: integer, use: [M, T], why: "Sessões que iniciaram o checkout. Quarto passo do funil."}
+          - {name: purchase, type: integer, use: [M, T], why: "Pedidos feitos (qualquer situação). Bate com os pedidos da campanha no dia."}
 
   raw_fx:
     system: Banco Central (dado real)

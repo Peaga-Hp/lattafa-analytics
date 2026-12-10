@@ -31,3 +31,4 @@ models:
     ml: {+schema: marts, +materialized: table}
     final: {+schema: marts, +materialized: table}          # reads source:ml, built after the Python models
     pdv: {+schema: marts, +materialized: table}            # 3.3: physical stores (PDV) and their sales
+    ecommerce: {+schema: marts, +materialized: table}      # 3.4: distribution centre stock and the online funnel

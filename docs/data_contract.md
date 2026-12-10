@@ -24,14 +24,15 @@ O que cada sistema de origem entrega ao banco: tabelas, colunas, tipos, chaves, 
 | Schema | Sistema | Tabelas | Linhas estimadas |
 |---|---|---|---|
 | `raw_shop` | Plataforma do e-commerce | `customers`, `products`, `orders`, `order_items`, `payments`, `refunds`, `coupons` | ~544 mil |
-| `raw_logistics` | Faturas da transportadora | `freight_charges` | ~134 mil |
+| `raw_logistics` | Faturas da transportadora | `freight_charges`, `purchase_orders`, `inventory_counts` | ~136 mil |
 | `raw_crm` | CRM | `users`, `leads`, `accounts`, `deals`, `deal_stage_changes`, `activities`, `sales_targets` | ~228 mil |
 | `raw_billing` | Cobrança B2B | `b2b_products`, `contracts`, `contract_items`, `invoices` | ~18 mil |
 | `raw_ads` | Plataformas de mídia e cadastro de campanhas | `campaigns`, `meta_ads_daily`, `google_ads_daily`, `tiktok_ads_daily`, `linkedin_ads_daily`, `influencer_payments`, `affiliate_commissions`, `trade_show_costs` | ~31 mil |
 | `raw_finance` | ERP financeiro | `payroll_monthly`, `budget_monthly`, `product_costs` | ~2,8 mil |
 | `raw_retail` | Sistema de estoque das lojas físicas (PDV) | `stock_moves` | ~17 mil |
+| `raw_web` | Google Analytics 4 do site (exportação diária) | `ga4_daily` | ~14 mil |
 | `raw_fx` | Banco Central (dado real) | `ptax_daily` | ~500 |
-| **Total** | | **32 tabelas** | **~976 mil** |
+| **Total** | | **35 tabelas** | **~992 mil** |
 
 Os volumes são a ordem de grandeza na escala 1.0. O modo amostra do CI (`--scale 0.05`) gera ~5% das linhas transacionais.
 
@@ -52,6 +53,8 @@ flowchart LR
   end
   subgraph raw_logistics["raw_logistics · Faturas da transportadora"]
     raw_logistics__freight_charges["freight_charges"]
+    raw_logistics__purchase_orders["purchase_orders"]
+    raw_logistics__inventory_counts["inventory_counts"]
   end
   subgraph raw_crm["raw_crm · CRM"]
     raw_crm__users["users"]
@@ -85,6 +88,9 @@ flowchart LR
   end
   subgraph raw_retail["raw_retail · Sistema de estoque das lojas físicas (PDV)"]
     raw_retail__stock_moves["stock_moves"]
+  end
+  subgraph raw_web["raw_web · Google Analytics 4 do site (exportação diária)"]
+    raw_web__ga4_daily["ga4_daily"]
   end
   subgraph raw_fx["raw_fx · Banco Central (dado real)"]
     raw_fx__ptax_daily["ptax_daily"]
@@ -276,6 +282,40 @@ Linhas das faturas da transportadora, uma por envio. O envio B2C cita o pedido; 
 | `destination_country` | char(2) | não | T |  |  | Bate com o país do cliente. |
 | `destination_state` | char(2) | sim | M, T |  |  | UF limpa. Custo por região; bate com a UF do cliente ou da conta. |
 | `freight_cost_brl` | numeric(10,2) | não | M |  |  | Transporte no Lucro Bruto (B12). |
+
+### `purchase_orders`
+
+Pedidos de compra do centro de distribuição (CD) do e-commerce à marca: importação marítima semanal e pedidos de emergência por avião.
+
+- **Grão:** um pedido de compra de um SKU
+- **Chave:** `po_id`
+- **Volume:** ~1,5 mil (≈40 SKUs × ~30 pedidos no ano, mais as emergências)
+- Pedido ainda a caminho no fim do período: received_on vazio e expected_on depois do fim. É o que alimenta o tempo até a próxima chegada.
+
+| Coluna | Tipo | Nulo | Uso | Sujeira | Aponta para | Para quê |
+|---|---|---|---|---|---|---|
+| `po_id` | text | não | T |  |  | Chave (PC-00001). |
+| `sku` | text | não | C |  | `raw_shop.products.sku` | Produto pedido. |
+| `po_type` | text | não | M, T |  |  | importacao ou emergencia. accepted_values. |
+| `ordered_on` | date | não | M, T |  |  | Dia do pedido. Nunca depois da chegada. |
+| `expected_on` | date | não | M |  |  | Chegada prevista: o timer de reposição. |
+| `received_on` | date | sim | M, T |  |  | Chegada ao CD. Vazio se ainda a caminho. Entrada do estoque. |
+| `quantity` | integer | não | M, T |  |  | Unidades pedidas. Sempre maior que zero. |
+
+### `inventory_counts`
+
+Contagem de inventário do CD no primeiro dia do período: o estoque de partida de cada SKU já lançado.
+
+- **Grão:** um SKU contado
+- **Chave:** `count_id`
+- **Volume:** 40
+
+| Coluna | Tipo | Nulo | Uso | Sujeira | Aponta para | Para quê |
+|---|---|---|---|---|---|---|
+| `count_id` | integer | não | T |  |  | Chave. |
+| `sku` | text | não | C |  | `raw_shop.products.sku` | Produto contado. |
+| `counted_on` | date | não | M |  |  | Dia da contagem. |
+| `quantity` | integer | não | M, T |  |  | Unidades na prateleira. Estoque de abertura. |
 
 ## `raw_crm` · CRM
 
@@ -485,7 +525,7 @@ Faturas mensais dos contratos ativos. Não há inadimplência: toda fatura é pa
 
 ## `raw_ads` · Plataformas de mídia e cadastro de campanhas
 
-- Cada plataforma entrega no próprio formato e com os próprios nomes de coluna. Impressões e cliques ficaram de fora: nenhuma métrica do projeto usa.
+- Cada plataforma entrega no próprio formato e com os próprios nomes de coluna. Impressões e cliques entraram na etapa 3.4, para o funil do e-commerce.
 
 ### `campaigns`
 
@@ -517,6 +557,8 @@ Relatório diário do Meta Ads, por campanha. Duas contas: Brasil em BRL e inter
 | `campaign_name` | text | não | C |  | `raw_ads.campaigns.campaign_name` | Campanha do gasto. |
 | `account_currency` | char(3) | não | M, C |  |  | BRL ou USD. Gasto em USD converte pela PTAX de venda (K7). |
 | `spend` | numeric(12,2) | não | M |  |  | Investimento na moeda da conta. |
+| `impressions` | bigint | não | M |  |  | Impressões do dia. Topo do funil da mídia paga (3.4). |
+| `clicks` | bigint | não | M |  |  | Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4). |
 
 ### `google_ads_daily`
 
@@ -532,6 +574,8 @@ Relatório diário do Google Ads (Search, Shopping e Search B2B), por campanha.
 | `campaign_name` | text | não | C |  | `raw_ads.campaigns.campaign_name` | Campanha do gasto. |
 | `customer_currency_code` | char(3) | não | M, C |  |  | BRL ou USD (K7). |
 | `metrics_cost_micros` | bigint | não | M | 8 |  | Custo em micros da moeda: dividir por 1.000.000. |
+| `metrics_impressions` | bigint | não | M |  |  | Impressões do dia. Topo do funil da mídia paga (3.4). |
+| `metrics_clicks` | bigint | não | M |  |  | Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4). |
 
 ### `tiktok_ads_daily`
 
@@ -546,6 +590,8 @@ Relatório diário do TikTok Ads, por campanha. Conta em BRL.
 | `stat_time_day` | timestamp | não | M |  |  | Meia-noite do dia, como a API entrega. |
 | `campaign_name` | text | não | C |  | `raw_ads.campaigns.campaign_name` | Campanha do gasto. |
 | `spend` | numeric(12,2) | não | M |  |  | Investimento em BRL. |
+| `impressions` | bigint | não | M |  |  | Impressões do dia. Topo do funil da mídia paga (3.4). |
+| `clicks` | bigint | não | M |  |  | Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4). |
 
 ### `linkedin_ads_daily`
 
@@ -560,6 +606,8 @@ Relatório diário do LinkedIn Ads (B2B), por campanha. Conta faturada em USD.
 | `date_range_start` | date | não | M |  |  | Dia do gasto. |
 | `campaign_name` | text | não | C |  | `raw_ads.campaigns.campaign_name` | Campanha do gasto. |
 | `cost_in_usd` | numeric(12,2) | não | M, C |  |  | Investimento em USD: converte pela PTAX de venda (K7). |
+| `impressions` | bigint | não | M |  |  | Impressões do dia. Topo do funil da mídia paga (3.4). |
+| `clicks` | bigint | não | M |  |  | Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4). |
 
 ### `influencer_payments`
 
@@ -681,6 +729,27 @@ Entradas de estoque de cada loja física: estoque de abertura, reposição seman
 | `move_type` | text | não | M, T |  |  | abertura, reposicao ou transferencia. accepted_values. |
 | `quantity` | integer | não | M, T |  |  | Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out. |
 
+## `raw_web` · Google Analytics 4 do site (exportação diária)
+
+- Exportação filtrada para as campanhas de mídia paga do e-commerce (Google, Meta e TikTok). purchase conta os pedidos feitos no dia, de qualquer situação; os aprovados vêm dos pedidos.
+
+### `ga4_daily`
+
+Eventos do funil do site por campanha e dia: sessões, adicionar ao carrinho, iniciar checkout e compra.
+
+- **Grão:** campanha × dia
+- **Chave:** `event_date`, `utm_campaign`
+- **Volume:** ~14 mil
+
+| Coluna | Tipo | Nulo | Uso | Sujeira | Aponta para | Para quê |
+|---|---|---|---|---|---|---|
+| `event_date` | date | não | M |  |  | Dia dos eventos. |
+| `utm_campaign` | text | não | C |  | `raw_ads.campaigns.campaign_name` | Campanha da sessão (UTM). Liga ao canal. |
+| `sessions` | integer | não | M, T |  |  | Sessões vindas da campanha. Nunca mais que os cliques do dia, com folga de rastreio. |
+| `add_to_cart` | integer | não | M, T |  |  | Sessões que adicionaram ao carrinho. Terceiro passo do funil. |
+| `begin_checkout` | integer | não | M, T |  |  | Sessões que iniciaram o checkout. Quarto passo do funil. |
+| `purchase` | integer | não | M, T |  |  | Pedidos feitos (qualquer situação). Bate com os pedidos da campanha no dia. |
+
 ## `raw_fx` · Banco Central (dado real)
 
 - Cópia versionada da API pública da PTAX, com a data da extração no manifesto de generator/real_data/. O projeto roda sem internet.
@@ -745,7 +814,7 @@ Colunas e tabelas que um sistema real teria, mas que não servem a nenhuma métr
 
 ## Conferência
 
-- 190 colunas em 32 tabelas, todas com pelo menos um uso.
-- Usos: 103 alimentam métricas, 63 são chaves e 105 sustentam testes (uma coluna pode ter mais de um uso).
+- 215 colunas em 35 tabelas, todas com pelo menos um uso.
+- Usos: 123 alimentam métricas, 66 são chaves e 116 sustentam testes (uma coluna pode ter mais de um uso).
 - 11 chaves entre fontes e as 10 sujeiras mapeadas em colunas.
 - `make contract` refaz este documento e roda a conferência; o CI falha se o documento ficar desatualizado.

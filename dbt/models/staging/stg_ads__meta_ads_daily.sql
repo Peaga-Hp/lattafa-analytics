@@ -2,5 +2,7 @@ select
     date_start,
     campaign_name,
     account_currency,
-    spend
+    spend,
+    impressions,
+    clicks
 from {{ source('raw_ads', 'meta_ads_daily') }}

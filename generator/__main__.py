@@ -29,6 +29,8 @@ from generator.finance import build_finance
 from generator.finance import contract_problems as finance_problems
 from generator.finance import kpis as finance_kpis
 from generator.marketing import build_marketing, spend_ledger
+from generator.ecommerce import COUNT, PO, WEB, build_funnel, ecommerce_kpis
+from generator.ecommerce import build_stock as build_cd_stock
 from generator.pdv import STOCK, apply_pdv, build_stock, stock_kpis
 from generator.marketing import contract_problems as marketing_problems
 from generator.marketing import kpis as marketing_kpis
@@ -79,6 +81,9 @@ def main() -> int:
     pdv_report = apply_pdv(all_tables)   # 3.3: no-campaign orders are counter sales at a PDV, with no freight
     all_tables.update(build_stock(sim, all_tables))   # 3.3 part 2: what enters each store's stock
     pdv_report.update(stock_kpis(all_tables))
+    all_tables.update(build_cd_stock(sim, all_tables))   # 3.4: the e-commerce's distribution centre
+    all_tables.update(build_funnel(sim, all_tables))     # 3.4: impressions, clicks and the site's funnel events
+    pdv_report.update(ecommerce_kpis(all_tables))
     ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], all_tables)
     all_tables.update(build_finance(sim, all_tables, ledger))
     print(f"\nMarketing e finanças · {time.perf_counter() - t3:.1f} s")
@@ -92,7 +97,8 @@ def main() -> int:
 
     problems = (contract_problems(sim, base) + b2c_problems(sim, tables) + b2b_problems(sim, b2b_tables)
                 + marketing_problems(sim, all_tables) + finance_problems(sim, all_tables)
-                + check_frame(sim.contract, STOCK, all_tables[STOCK]))
+                + check_frame(sim.contract, STOCK, all_tables[STOCK])
+                + [p for name in (PO, COUNT, WEB) for p in check_frame(sim.contract, name, all_tables[name])])
     print()
     if problems:
         print("Problemas de contrato:")

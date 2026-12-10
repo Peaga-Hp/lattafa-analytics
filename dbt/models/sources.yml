@@ -244,6 +244,54 @@ sources:
       description: Transporte no Lucro Bruto (B12).
       data_tests:
       - not_null
+  - name: purchase_orders
+    description: 'Pedidos de compra do centro de distribuição (CD) do e-commerce à marca: importação marítima semanal e pedidos de emergência por avião.'
+    columns:
+    - name: po_id
+      description: Chave (PC-00001).
+      data_tests:
+      - not_null
+    - name: sku
+      description: Produto pedido.
+      data_tests:
+      - not_null
+    - name: po_type
+      description: importacao ou emergencia. accepted_values.
+      data_tests:
+      - not_null
+    - name: ordered_on
+      description: Dia do pedido. Nunca depois da chegada.
+      data_tests:
+      - not_null
+    - name: expected_on
+      description: 'Chegada prevista: o timer de reposição.'
+      data_tests:
+      - not_null
+    - name: received_on
+      description: Chegada ao CD. Vazio se ainda a caminho. Entrada do estoque.
+    - name: quantity
+      description: Unidades pedidas. Sempre maior que zero.
+      data_tests:
+      - not_null
+  - name: inventory_counts
+    description: 'Contagem de inventário do CD no primeiro dia do período: o estoque de partida de cada SKU já lançado.'
+    columns:
+    - name: count_id
+      description: Chave.
+      data_tests:
+      - not_null
+    - name: sku
+      description: Produto contado.
+      data_tests:
+      - not_null
+    - name: counted_on
+      description: Dia da contagem.
+      data_tests:
+      - not_null
+    - name: quantity
+      description: Unidades na prateleira. Estoque de abertura.
+      data_tests:
+      - not_null
 - name: raw_crm
   schema: raw_crm
   description: CRM
@@ -605,6 +653,14 @@ sources:
       description: Investimento na moeda da conta.
       data_tests:
       - not_null
+    - name: impressions
+      description: Impressões do dia. Topo do funil da mídia paga (3.4).
+      data_tests:
+      - not_null
+    - name: clicks
+      description: 'Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4).'
+      data_tests:
+      - not_null
   - name: google_ads_daily
     description: Relatório diário do Google Ads (Search, Shopping e Search B2B), por campanha.
     columns:
@@ -624,6 +680,14 @@ sources:
       description: 'Custo em micros da moeda: dividir por 1.000.000.'
       data_tests:
       - not_null
+    - name: metrics_impressions
+      description: Impressões do dia. Topo do funil da mídia paga (3.4).
+      data_tests:
+      - not_null
+    - name: metrics_clicks
+      description: 'Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4).'
+      data_tests:
+      - not_null
   - name: tiktok_ads_daily
     description: Relatório diário do TikTok Ads, por campanha. Conta em BRL.
     columns:
@@ -639,6 +703,14 @@ sources:
       description: Investimento em BRL.
       data_tests:
       - not_null
+    - name: impressions
+      description: Impressões do dia. Topo do funil da mídia paga (3.4).
+      data_tests:
+      - not_null
+    - name: clicks
+      description: 'Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4).'
+      data_tests:
+      - not_null
   - name: linkedin_ads_daily
     description: Relatório diário do LinkedIn Ads (B2B), por campanha. Conta faturada em USD.
     columns:
@@ -652,6 +724,14 @@ sources:
       - not_null
     - name: cost_in_usd
       description: 'Investimento em USD: converte pela PTAX de venda (K7).'
+      data_tests:
+      - not_null
+    - name: impressions
+      description: Impressões do dia. Topo do funil da mídia paga (3.4).
+      data_tests:
+      - not_null
+    - name: clicks
+      description: 'Cliques do dia: CTR e custo por clique; segundo passo do funil (3.4).'
       data_tests:
       - not_null
   - name: influencer_payments
@@ -825,6 +905,37 @@ sources:
       - not_null
     - name: quantity
       description: Unidades que entraram. Sempre maior que zero. Base do estoque restante e da taxa de sell-out.
+      data_tests:
+      - not_null
+- name: raw_web
+  schema: raw_web
+  description: Google Analytics 4 do site (exportação diária)
+  tables:
+  - name: ga4_daily
+    description: 'Eventos do funil do site por campanha e dia: sessões, adicionar ao carrinho, iniciar checkout e compra.'
+    columns:
+    - name: event_date
+      description: Dia dos eventos.
+      data_tests:
+      - not_null
+    - name: utm_campaign
+      description: Campanha da sessão (UTM). Liga ao canal.
+      data_tests:
+      - not_null
+    - name: sessions
+      description: Sessões vindas da campanha. Nunca mais que os cliques do dia, com folga de rastreio.
+      data_tests:
+      - not_null
+    - name: add_to_cart
+      description: Sessões que adicionaram ao carrinho. Terceiro passo do funil.
+      data_tests:
+      - not_null
+    - name: begin_checkout
+      description: Sessões que iniciaram o checkout. Quarto passo do funil.
+      data_tests:
+      - not_null
+    - name: purchase
+      description: Pedidos feitos (qualquer situação). Bate com os pedidos da campanha no dia.
       data_tests:
       - not_null
 - name: raw_fx

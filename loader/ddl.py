@@ -30,5 +30,10 @@ def tables() -> dict[str, list[tuple[str, str]]]:
 
 
 def create_statements() -> list[str]:
-    return [f'create table if not exists {name} (' + ", ".join(f'"{c}" {t}' for c, t in cols) + ")"
-            for name, cols in tables().items()]
+    """Creates the missing tables and adds the columns a newer contract brought to a table that already exists
+    (step 3.4 added impressions and clicks to the ad platform reports)."""
+    out = []
+    for name, cols in tables().items():
+        out.append(f'create table if not exists {name} (' + ", ".join(f'"{c}" {t}' for c, t in cols) + ")")
+        out += [f'alter table {name} add column if not exists "{c}" {t}' for c, t in cols]
+    return out

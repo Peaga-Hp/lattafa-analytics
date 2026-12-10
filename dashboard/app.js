@@ -242,7 +242,9 @@
           leader(d, all) +
           soon('ph-receipt', 'Administrativo', 'DRE do mês, lucro operacional e a previsão dos próximos três meses.') +
           soon('ph-handshake', 'Comercial', 'Funil B2B, contratos e a meta de cada SDR e closer.') +
-          soon('ph-shopping-bag-open', 'E-commerce', 'Pedidos, produtos, recompra e os alertas da receita diária.') +
+          '<a class="lt-material card tab-card" href="#ecommerce"><div class="tab-top"><span class="tab-icon"><i class="ph ph-shopping-bag-open"></i></span>' +
+            '<span class="tab-go subhead">Abrir <i class="ph ph-arrow-right"></i></span></div>' +
+            '<h2 class="title-2">E-commerce</h2><p class="subhead sec">Estoque e reposição, ROAS e ROI por canal, o funil da mídia paga e o cancelamento.</p></a>' +
         '</section>' +
         '<p class="footnote foot">Retratos dos vendedores gerados por IA. Fotos dos produtos: site oficial da marca, uso ilustrativo.</p>';
     });

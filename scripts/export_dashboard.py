@@ -417,6 +417,49 @@ def stores(cur) -> dict:
             "stores": list(found.values())}
 
 
+def ecommerce(cur) -> dict:
+    """E-commerce tab (step 3.4): the distribution centre stock of each SKU per day (closing stock, units sold online,
+    units received, units on the way and the day of the next arrival, as a day index that can pass the last day), the
+    paid media funnel per channel and day, and the parts of each channel's ROI (contribution margin over its costs,
+    monthly in marts.mart_acquisition_monthly, spread over the days like the other monthly values)."""
+    photos = {p.stem for p in (IMAGES / "products").glob("*.webp") if "@" not in p.stem}
+    found = {}
+    for sku, name, category in rows(cur, "select sku, product_name, category from marts.dim_product_b2c order by sku"):
+        found[sku] = {"sku": sku, "name": name, "category": category, "photo": sku in photos, "open": 0,
+                      **{k: [0] * len(DAYS) for k in ("stock", "sold", "received", "on_order")}, "next": [None] * len(DAYS)}
+    for sku, d, opening, close, sold, received, on_order, nxt in rows(cur, """
+        select sku, date_day, stock_open, stock_close, units_sold, units_in, units_on_order, next_arrival_on
+        from marts.fct_ecom_stock_daily order by sku, date_day"""):
+        i = day(d)
+        if i is None or sku not in found:
+            continue
+        p = found[sku]
+        if i == 0:
+            p["open"] = int(opening)
+        p["stock"][i], p["sold"][i], p["received"][i], p["on_order"][i] = int(close), int(sold), int(received), int(on_order)
+        p["next"][i] = (nxt - START).days if nxt else None
+    items = [p for p in found.values() if any(p["stock"]) or any(p["sold"])]
+    funnel = {}
+    steps = ("impressions", "clicks", "sessions", "add_to_cart", "begin_checkout", "orders_placed", "orders_paid")
+    for r in rows(cur, f"select date_day, channel, {', '.join(steps)} from marts.mart_ecom_funnel_daily"):
+        i = day(r[0])
+        if i is None:
+            continue
+        f = funnel.setdefault(r[1], {k: [0] * len(DAYS) for k in steps})
+        for k, v in zip(steps, r[2:]):
+            f[k][i] = int(v)
+    roi = {}
+    for month, channel, num, den in rows(cur, """
+        select month, channel, contribution_margin, marketing + commercial_team + cogs + shipping_net
+        from marts.mart_acquisition_monthly where business_line = 'b2c'"""):
+        g = roi.setdefault(channel, {"num": series(), "den": series()})
+        spread(g["num"], month, num)
+        spread(g["den"], month, den)
+    for g in roi.values():
+        g["num"], g["den"] = rounded(g["num"]), rounded(g["den"])
+    return {"start": START.isoformat(), "days": len(DAYS), "products": items, "funnel": funnel, "roi": roi}
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     conn = db.connect()
@@ -439,6 +482,7 @@ def main() -> int:
             "products": products(cur), "plans": plans(cur), "sellers": sellers(cur), "status": status(cur),
         }
         pdv = stores(cur)
+        ecom = ecommerce(cur)
     conn.close()
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "vendas.json"
@@ -447,6 +491,9 @@ def main() -> int:
     path = OUT / "pdv.json"
     path.write_text(json.dumps(pdv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(pdv['stores'])} stores")
+    path = OUT / "ecommerce.json"
+    path.write_text(json.dumps(ecom, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(ecom['products'])} SKUs, {len(ecom['funnel'])} funnel channels")
     return 0
 
 

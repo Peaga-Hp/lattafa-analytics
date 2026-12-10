@@ -570,6 +570,22 @@
 
   function resize() { charts.forEach(function (c) { c.resize(); }); }
 
+  // The pieces the E-commerce tab reuses (step 3.4). It renders with its own filters: run() swaps them into this tab's
+  // state for the duration of one synchronous call, so the Sales tab keeps its own choices.
+  App.salesKit = {
+    run: function (over, fn) {
+      var keep = Object.assign({}, state);
+      Object.assign(state, over);
+      try { return fn(); } finally { Object.assign(state, keep); }
+    },
+    kpiTiles: kpiTiles, highlights: highlights, channelRows: channelRows, splitLegend: splitLegend, drawCharts: drawCharts,
+    card: card, tile: tile, base: base, legendTop: legendTop, lineSeries: lineSeries, brlAxis: brlAxis, tipBrl: tipBrl,
+    brlFmt: brlFmt, buckets: buckets, byMonth: byMonth, donut: donut, chName: chName, CHANNELS: CHANNELS, DAILY_MAX: DAILY_MAX,
+    mount: function (id, option) { var n = charts.length; mount(id, option); return charts.length > n ? charts[charts.length - 1] : null; },
+    dispose: function () { charts.forEach(function (c) { c.dispose(); }); charts = []; },
+    resize: resize
+  };
+
   App.pages.vendas = function (view) {
     App.load('vendas').then(function (d) {
       render(view, d);
