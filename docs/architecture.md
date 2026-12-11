@@ -31,9 +31,9 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 
 | Camada | Onde | Objetos | Materialização | O que faz |
 |---|---|---|---|---|
-| Fontes brutas | `raw_*` (7 schemas) | 31 tabelas | tabela | Guarda o dado como o sistema de origem entregou, com as sujeiras |
-| Apoio | `ref` | 5 seeds | tabela | UF e região, de-para, datas sazonais, alíquota |
-| Staging | `staging` | 31 modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |
+| Fontes brutas | `raw_*` (9 schemas) | 35 tabelas | tabela | Guarda o dado como o sistema de origem entregou, com as sujeiras |
+| Apoio | `ref` | 8 seeds | tabela | UF e região, de-para, datas sazonais, alíquota |
+| Staging | `staging` | 35 modelos | view | Um modelo por tabela: renomeia, tipa, padroniza o fuso e limpa |
 | Intermediate | `intermediate` | 9 modelos | view | Cruza as fontes: câmbio, pedido, contrato, mídia, custo de aquisição |
 | Marts | `marts` | 9 dimensões e 12 fatos | tabela | Esquema estrela para análise |
 | Métricas | `marts` | 5 marts | tabela | DRE de aquisição e administrativa, funil e metas; fórmulas em [metrics.md](metrics.md) |
@@ -45,11 +45,13 @@ As setas tracejadas ainda não foram construídas. O banco é um Postgres no Sup
 | Schema | Sistema simulado | Tabelas |
 |---|---|---|
 | `raw_shop` | Plataforma do e-commerce | 7 |
-| `raw_logistics` | Faturas da transportadora | 1 |
+| `raw_logistics` | Faturas da transportadora | 3 |
 | `raw_crm` | CRM | 7 |
 | `raw_billing` | Cobrança B2B | 4 |
 | `raw_ads` | Plataformas de mídia e cadastro de campanhas | 8 |
 | `raw_finance` | ERP financeiro | 3 |
+| `raw_retail` | Sistema de estoque das lojas físicas (PDV) | 1 |
+| `raw_web` | Google Analytics 4 do site (exportação diária) | 1 |
 | `raw_fx` | Banco Central (dado real) | 1 |
 
 O detalhe de cada coluna está em [data_contract.md](data_contract.md) e o que o staging corrige, em [cleaning_log.md](cleaning_log.md).
@@ -327,7 +329,7 @@ erDiagram
 - **Receita líquida B2C** (`net_revenue_brl`): itens menos cupom e desconto de pagamento, sem frete.
 - **Status do pedido:** `fct_orders` guarda todos. Receita vem de `paid` e `refunded`, menos `net_revenue_reversed_brl` de `fct_refunds`. Pedidos `canceled` não são receita.
 - **Quando o estorno pesa:** na Aquisição (Receita Nova), ele abate a venda na data da compra (`order_date`); no Administrativo, entra no mês em que aconteceu (`date_day`).
-- **Canal do pedido:** o canal da campanha do pedido; sem campanha, `pdv_fisico` (venda no balcão).
+- **Canal do pedido:** o canal da campanha do pedido; sem campanha, `pdv_fisico`.
 - **Contratos B2B:** a venda conta na assinatura, pelo valor total; o faturamento mensal está em `fct_contract_months`, que só tem meses ativos. Contratos anteriores ao período não têm negócio no CRM.
 - **Mídia:** comissão de afiliado entra só quando aprovada.
 

@@ -9,7 +9,10 @@ from loader import ddl, load
 
 def test_ddl_has_every_contract_table_without_constraints():
     stmts = ddl.create_statements()
-    assert len(stmts) == len(ddl.tables()) == 31
+    creates = [s for s in stmts if s.startswith("create table")]
+    assert len(creates) == len(ddl.tables())
+    # every other statement adds a column a newer contract brought to an existing table (step 3.4)
+    assert all(s.startswith("alter table") and "add column if not exists" in s for s in stmts if not s.startswith("create table"))
     assert not any("primary key" in s.lower() or "not null" in s.lower() for s in stmts)
 
 

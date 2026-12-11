@@ -12,6 +12,7 @@ from generator.base import build_base
 from generator.b2b import build_b2b
 from generator.b2c import build_b2c
 from generator.core import Sim, merge_tables
+from generator.ecommerce import build_funnel
 from generator.finance import build_finance, kpis as finance_kpis
 from generator.marketing import PAID_STATUS, build_marketing, kpis as marketing_kpis, period_contracts
 from generator.marketing import spend_ledger
@@ -28,6 +29,10 @@ def _build(scale):
     b2b = build_b2b(sim, base)
     tables = merge_tables(base.tables, b2c, b2b)
     tables.update(build_marketing(sim, base, b2c, b2b))
+    # the ad funnel (3.4) fills impressions and clicks in the ad platform reports, which the contract now has; the
+    # benchmark bands of 0.8 are measured before the stores (3.3) move counter sales out of the e-commerce
+    funnel = build_funnel(sim, tables)
+    tables.update({k: v for k, v in funnel.items() if k.startswith("raw_ads.")})
     ledger = spend_ledger(sim, base.tables["raw_ads.campaigns"], tables)
     tables.update(build_finance(sim, tables, ledger))
     return sim, base, tables, ledger

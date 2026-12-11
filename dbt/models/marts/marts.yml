@@ -8,7 +8,7 @@ models:
     - unique
     - not_null
 - name: dim_channel
-  description: Canal de venda ou de origem. Inclui pdv_fisico (venda no balcão de uma loja física, o pedido sem campanha paga), nao_informado e all (metas gerais).
+  description: "Canal de venda ou de origem. Inclui pdv_fisico (venda no balc\xE3o de uma loja f\xEDsica, o pedido sem campanha paga), nao_informado e all (metas gerais)."
   columns:
   - name: channel_key
     data_tests:
