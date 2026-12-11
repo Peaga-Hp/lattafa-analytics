@@ -1,5 +1,6 @@
 # Publishes the static dashboard (dashboard/) on GitHub Pages. The site reads only the JSON files in dashboard/data:
-# it never talks to the database, so the deploy needs no secret.
+# it never talks to the database, so the deploy needs no secret. Runs on every push to main that changes the site,
+# or by hand (Actions → Pages → Run workflow).
 name: Pages
 
 on:
