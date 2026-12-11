@@ -471,3 +471,44 @@
    empilhados ao lado de um cartão alto. Tipo de taxa de SDR em data-4. */
 .lt-prodlist--short .lt-prodlist__rows { flex: 1; height: auto; min-height: 0; }
 .lt-kpi__kind--SDR { color: var(--data-4); }
+
+/* ---------------------------------------------------------------- lt-drill: cost bars that open into their parts
+   Each row is a button. Closed, the bar is one colour (its segments touch and share --c). Open, the same segments take
+   the categorical colours, part with a 2 px gap, and the row unfolds a legend with every part (value and share). The
+   unfolding uses grid-template-rows 0fr -> 1fr, so the height animates without measuring. */
+.lt-drill { display: flex; flex-direction: column; gap: 2px; }
+.lt-drill__item { border-radius: var(--radius-md); transition: background var(--duration-base) var(--ease-ios); }
+.lt-drill__item.is-open { background: var(--surface-sunken); }
+.lt-drill__row { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 32px minmax(96px, 170px) minmax(0, 1fr) auto auto 16px;
+  align-items: center; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius-md); }
+.lt-drill__row:hover { background: var(--surface-sunken); }
+.lt-drill__row:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lt-drill__row .lt-logo-tile { width: 32px; height: 32px; border-radius: 10px; font-size: 17px; }
+.lt-drill__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-drill__lane { height: 14px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; }
+.lt-drill__item.is-open .lt-drill__lane { background: transparent; }
+.lt-drill__bar { display: flex; height: 100%; width: 0; gap: 0; border-radius: var(--radius-pill); background: var(--c-closed, var(--data-1));
+  transition: width 700ms var(--ease-ios), gap 360ms var(--ease-ios), background-color 200ms var(--ease-ios); }
+.lt-drill.is-grown .lt-drill__bar { width: var(--w); }
+.lt-drill__bar > span { height: 100%; flex: none; background: var(--c-closed, var(--data-1)); transition: background-color 420ms var(--ease-ios), border-radius 360ms var(--ease-ios); }
+.lt-drill__bar > span:first-child { border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.lt-drill__bar > span:last-child { border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.lt-drill__bar > span:only-child { border-radius: var(--radius-pill); }
+.lt-drill__item.is-open .lt-drill__bar { gap: 2px; background: transparent; }
+.lt-drill__item.is-open .lt-drill__bar > span { background: var(--c); border-radius: 4px; transition-delay: calc(var(--k, 0) * 40ms); }
+.lt-drill__val { min-width: 84px; text-align: right; }
+.lt-drill__share { min-width: 52px; text-align: right; }
+.lt-drill__chev { color: var(--ink-tertiary); transition: transform var(--duration-base) var(--ease-ios); }
+.lt-drill__item.is-open .lt-drill__chev { transform: rotate(90deg); }
+.lt-drill__detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 480ms var(--ease-ios); }
+.lt-drill__item.is-open .lt-drill__detail { grid-template-rows: 1fr; }
+.lt-drill__detail > div { overflow: hidden; min-height: 0; }
+.lt-drill__parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-4); padding: 0 var(--space-3) var(--space-3) calc(32px + var(--space-3) * 2);
+  opacity: 0; transform: translateY(-4px); transition: opacity 300ms var(--ease-ios), transform 420ms var(--ease-ios); }
+.lt-drill__item.is-open .lt-drill__parts { opacity: 1; transform: none; transition-delay: 120ms; }
+.lt-drill__part { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-2); }
+.lt-drill__part .sw { border-radius: 3px; }
+.lt-drill__part > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .lt-drill__bar, .lt-drill__bar > span, .lt-drill__detail, .lt-drill__parts { transition: none; } }
+/* Reference (not a target) under a big number: an industry benchmark, in the information blue. */
+.lt-kpi__kind--ref { color: var(--data-4); }

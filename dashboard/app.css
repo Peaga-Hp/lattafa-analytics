@@ -101,3 +101,10 @@ a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 .row-2 > .lt-funnel, .row-2 #com-funnel { flex: 1; }
 #com-funnel .lt-funnel { height: 100%; justify-content: space-evenly; }
 .chart-card--people { height: 440px; }
+/* Administrativo: a row of five big numbers, and the drill-down chart's back chip. */
+.kpis--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kpis--5 .lt-kpi, .kpis--5 .lt-kpi:nth-child(n+5) { grid-column: auto; }
+@media (max-width: 1280px) { .kpis--5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpis-title { margin: var(--space-2) 0 var(--space-2); color: var(--ink-secondary); }
+.drill-back[hidden] { display: none; }
+#fall-legend { min-height: 20px; margin-top: var(--space-2); }

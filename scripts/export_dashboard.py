@@ -501,13 +501,145 @@ def comercial(cur) -> dict:
             "sdrs": sorted(sdrs.values(), key=lambda c: c["id"])}
 
 
+def admin(cur, c: dict, rate: dict, kpi: dict) -> dict:
+    """Administrativo tab (step 3.6). Each cost category per day comes from the same daily components as the KPIs, so
+    the waterfall ends exactly at the operating profit (Lucro real); it is split into its components by the month's mix
+    of marts.mart_admin_costs_monthly. Areas: the payroll of each area (salary, commission, charges), the media and
+    trade shows of marketing and commercial, the freight of operations. Origins: the acquisition DRE of each origin (the
+    regime of Lucro Novo and ROI), with the commercial team's payroll split by the contracts of each origin."""
+    r = [rate[month_of(i)] for i in range(len(DAYS))]
+    both = lambda k: [c[k]["b2c"][i] + c[k]["b2b"][i] for i in range(len(DAYS))]  # noqa: E731
+    rev, cogs, ship, fee, mkt = both("adm_rev"), both("adm_cogs"), both("adm_ship"), both("adm_fee"), both("mkt")
+    total = {
+        "impostos": [rev[i] * r[i] for i in range(len(DAYS))],
+        "cmv": cogs,
+        "frete": [ship[i] - fee[i] for i in range(len(DAYS))],
+        "marketing": mkt,
+        "folha": [c["comm"]["b2b"][i] + c["other_payroll"][i] for i in range(len(DAYS))],
+    }
+    mix, area_mix = {}, {}
+    for month, category, component, area, kind, amount in rows(cur, """
+        select month, category, component, area, kind, amount from marts.mart_admin_costs_monthly"""):
+        month = month.date() if isinstance(month, datetime) else month
+        m = mix.setdefault((month, category), {})
+        m[component] = m.get(component, 0.0) + float(amount)
+        if area:
+            a = area_mix.setdefault((month, category), {})
+            a[(area, kind)] = a.get((area, kind), 0.0) + float(amount)
+    costs = {k: {} for k in total}
+    areas = {}
+    for i in range(len(DAYS)):
+        m = month_of(i)
+        for cat, values in total.items():
+            parts = mix.get((m, cat), {})
+            whole = sum(parts.values())
+            for comp, amount in parts.items():
+                costs[cat].setdefault(comp, series())[i] += values[i] * amount / whole if whole else 0.0
+            ap = area_mix.get((m, cat), {})
+            awhole = sum(ap.values())
+            for (area, kind), amount in ap.items():
+                areas.setdefault(area, {}).setdefault(kind, series())[i] += values[i] * amount / awhole if awhole else 0.0
+    # every category must add up, day by day, to the total the KPIs use
+    for cat, values in total.items():
+        got = sum(sum(s) for s in costs[cat].values())
+        if abs(got - sum(values)) > 5:
+            raise SystemExit(f"admin costs: {cat} adds up to {got:.2f}, expected {sum(values):.2f}")
+    revenue = [round(v, 2) for v in rev]
+    profit = kpi["lucro_mensal"]["total"]["actual"]
+    check_profit = [rev[i] - sum(total[k][i] for k in total) for i in range(len(DAYS))]
+    if abs(sum(check_profit) - sum(profit)) > 5:
+        raise SystemExit(f"admin: the waterfall ends at {sum(check_profit):.2f}, Lucro real is {sum(profit):.2f}")
+
+    # ---- origins: acquisition DRE of each origin, per day
+    org = {}
+
+    def slot(line, ch):
+        return org.setdefault((line, ch), {"line": line, "channel": ch, **{k: series() for k in ("revenue", "cogs", "ship", "invest")}})
+    for d, ch, revenue_, cogs_, ship_, fee_ in rows(cur, """
+        select o.order_date, coalesce(o.campaign_channel, 'pdv_fisico'),
+               coalesce(sum(o.net_revenue_brl) filter (where o.status = 'paid'), 0),
+               coalesce(sum(k.cogs_brl) filter (where o.status = 'paid'), 0),
+               coalesce(sum(o.freight_cost_brl), 0),
+               coalesce(sum(round(o.shipping_fee * o.fx_rate_buy, 2)) filter (where o.status = 'paid'), 0)
+        from intermediate.int_orders_enriched o left join intermediate.int_order_costs k using (order_id)
+        where o.status in ('paid', 'refunded') group by 1, 2"""):
+        i = day(d)
+        if i is not None:
+            s = slot("b2c", ch)
+            s["revenue"][i] += float(revenue_)
+            s["cogs"][i] += float(cogs_)
+            s["ship"][i] += float(ship_) - float(fee_)
+    contracts = {}
+    for d, ch, revenue_, cogs_, ship_, n in rows(cur, """
+        select k.signed_on, coalesce(k.lead_source, 'nao_informado'), sum(k.total_value), sum(c.cogs_brl), sum(c.shipping_cost_brl), count(*)
+        from intermediate.int_deals_contracts k join intermediate.int_contract_costs c using (contract_id)
+        where not k.is_legacy group by 1, 2"""):
+        i = day(d)
+        if i is not None:
+            s = slot("b2b", ch)
+            s["revenue"][i] += float(revenue_)
+            s["cogs"][i] += float(cogs_)
+            s["ship"][i] += float(ship_)
+            m = contracts.setdefault(month_of(i), {})
+            m[ch] = m.get(ch, 0) + int(n)
+    for d, line, ch, spend in rows(cur, """
+        select spend_date, business_line, channel, sum(spend_brl) from intermediate.int_marketing_spend_unified group by 1, 2, 3"""):
+        i = day(d)
+        if i is not None:
+            slot(line, ch)["invest"][i] += float(spend)
+    sdr = series()
+    for month, amount in rows(cur, """
+        select payroll_month, sum(base_salary + commission + employer_charges) from staging.stg_finance__payroll_monthly
+        where area = 'commercial' and job_title = 'SDR' group by 1"""):
+        spread(sdr, month, amount)
+    out_sdr = slot("b2b", "outbound_sdr")
+    for i in range(len(DAYS)):
+        out_sdr["invest"][i] += sdr[i]
+        rest = c["comm"]["b2b"][i] - sdr[i]               # closers and the sales manager, by the month's contracts
+        share = contracts.get(month_of(i), {})
+        n = sum(share.values())
+        for ch, k in share.items():
+            slot("b2b", ch)["invest"][i] += rest * k / n if n else 0.0
+    origins = []
+    for s in sorted(org.values(), key=lambda s: (s["line"], s["channel"])):
+        profit_o = [s["revenue"][i] * (1 - r[i]) - s["cogs"][i] - s["ship"][i] - s["invest"][i] for i in range(len(DAYS))]
+        origins.append({"line": s["line"], "channel": s["channel"], "revenue": rounded(s["revenue"]), "invest": rounded(s["invest"]),
+                        "cost": rounded([s["cogs"][i] + s["ship"][i] + s["invest"][i] for i in range(len(DAYS))]),
+                        "profit": rounded(profit_o)})
+    got = sum(sum(o["profit"]) for o in origins)
+    want = sum(kpi["lucro_novo"]["total"]["actual"])
+    if abs(got - want) > max(50, abs(want) * 1e-5):
+        raise SystemExit(f"admin origins: profit adds up to {got:.2f}, Lucro Novo is {want:.2f}")
+
+    liquidity = [{k: (float(v) if isinstance(v, Decimal) else v) for k, v in zip(
+        ("month", "cash", "receivables", "stock", "current_assets", "suppliers", "taxes_payable", "payroll_payable",
+         "other_payables", "loans", "current_liabilities", "current_ratio"), row)}
+        for row in rows(cur, "select * from marts.mart_admin_liquidity_monthly order by month")]
+    for x in liquidity:
+        x["month"] = x["month"].strftime("%Y-%m")
+    headcount = [0] * len(MONTHS)
+    for month, n in rows(cur, "select payroll_month, count(distinct employee_id) from staging.stg_finance__payroll_monthly group by 1"):
+        month = month.date() if isinstance(month, datetime) else month
+        if month in MONTHS:
+            headcount[MONTHS.index(month)] = int(n)
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "revenue": revenue, "tax_rate": [round(x, 4) for x in r],
+        "costs": {cat: {comp: rounded(v, 0) for comp, v in comps.items()} for cat, comps in costs.items()},
+        "areas": {a: {k: rounded(v, 0) for k, v in kinds.items()} for a, kinds in areas.items()},
+        "origins": origins, "liquidity": liquidity, "headcount": headcount,
+    }
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     conn = db.connect()
     with conn.cursor() as cur:
         comp = components(cur)
-        kpi, parts = kpis(cur, comp, tax_rates(cur))
+        rates = tax_rates(cur)
+        kpi, parts = kpis(cur, comp, rates)
         check(cur, kpi, parts)
+        adm = admin(cur, comp, rates, kpi)
         for k in kpi.values():
             for g in k.values():
                 for name in g:
@@ -539,6 +671,9 @@ def main() -> int:
     path = OUT / "ecommerce.json"
     path.write_text(json.dumps(ecom, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(ecom['products'])} SKUs, {len(ecom['funnel'])} funnel channels")
+    path = OUT / "admin.json"
+    path.write_text(json.dumps(adm, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {sum(len(v) for v in adm['costs'].values())} cost components, {len(adm['origins'])} origins")
     return 0
 
 

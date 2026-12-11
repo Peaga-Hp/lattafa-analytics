@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: mart_admin_costs_monthly
+    description: Costs of the administrative DRE by month, category and component, with the company area that owns them.
+    columns:
+      - name: category
+        tests:
+          - not_null
+          - accepted_values: {values: [impostos, cmv, frete, marketing, folha]}
+      - name: amount
+        tests: [not_null]
+  - name: mart_admin_liquidity_monthly
+    description: Current assets, current liabilities and current liquidity at the end of each month (built from the flows).
+    columns:
+      - name: month
+        tests: [unique, not_null]
+      - name: current_ratio
+        tests: [not_null]

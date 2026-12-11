@@ -19,6 +19,8 @@ seeds:
     uf_regiao: {+column_types: {uf: char(2), regiao: text}}
     uf_depara: {+column_types: {uf: char(2)}}
     aliquotas: {+column_types: {vigencia_inicio: date, aliquota: "numeric(5,4)"}}
+    impostos_composicao: {+column_types: {participacao: "numeric(6,4)"}}   # 3.6: split of the single tax rate by tax (assumption)
+    balanco_abertura: {+column_types: {valor: "numeric(14,2)"}}             # 3.6: opening cash and short-term loan (assumption)
     datas_sazonais: {+column_types: {data: date, efeito_demanda: "numeric(4,2)"}}
     pdv_lojas: {+column_types: {country_code: char(2), state: char(2), latitude: "numeric(10,7)", longitude: "numeric(10,7)", nivel_confianca: char(1)}}
 
@@ -33,3 +35,4 @@ models:
     pdv: {+schema: marts, +materialized: table}            # 3.3: physical stores (PDV) and their sales
     ecommerce: {+schema: marts, +materialized: table}      # 3.4: distribution centre stock and the online funnel
     comercial: {+schema: marts, +materialized: table}      # 3.5: B2B funnel and the closers by day
+    administrativo: {+schema: marts, +materialized: table} # 3.6: costs by category and component, liquidity

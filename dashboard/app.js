@@ -207,12 +207,6 @@
       var k = d.kpi;
       var rn = App.sum(k.receita_nova.total.actual, all), rnT = App.sum(k.receita_nova.total.target, all);
       var ln = App.sum(k.lucro_novo.total.actual, all), lnT = App.sum(k.lucro_novo.total.target, all);
-      var soon = function (icon, name, what) {
-        return '<article class="lt-material card tab-card is-soon" aria-disabled="true">' +
-          '<div class="tab-top"><span class="tab-icon"><i class="ph ' + icon + '"></i></span>' +
-          '<span class="lt-badge lt-badge--rose"><i class="ph ph-hourglass-medium"></i>Em breve</span></div>' +
-          '<h2 class="title-2">' + name + '</h2><p class="subhead sec">' + what + '</p></article>';
-      };
       // Product of the year: most units sold, shown with its photo.
       function leader(d, idx) {
         var best = d.products.slice().sort(function (a, b) { return App.sum(b.units, idx) - App.sum(a.units, idx); })[0];
@@ -240,7 +234,9 @@
               '<div class="tab-kpi"><span class="footnote sec">Lucro Novo no ano</span><span class="lt-num num-l">' + App.fmt.brl(ln) + '</span>' + App.status(ln / lnT) + '</div>' +
             '</div></a>' +
           leader(d, all) +
-          soon('ph-receipt', 'Administrativo', 'DRE do mês, lucro operacional e a previsão dos próximos três meses.') +
+          '<a class="lt-material card tab-card" href="#administrativo"><div class="tab-top"><span class="tab-icon"><i class="ph ph-receipt"></i></span>' +
+            '<span class="tab-go subhead">Abrir <i class="ph ph-arrow-right"></i></span></div>' +
+            '<h2 class="title-2">Administrativo</h2><p class="subhead sec">Da receita ao Lucro real, os gastos abertos em partes, o ROI de cada origem e a liquidez.</p></a>' +
           '<a class="lt-material card tab-card" href="#comercial"><div class="tab-top"><span class="tab-icon"><i class="ph ph-handshake"></i></span>' +
             '<span class="tab-go subhead">Abrir <i class="ph ph-arrow-right"></i></span></div>' +
             '<h2 class="title-2">Comercial</h2><p class="subhead sec">Funil B2B do clique ao fechamento, reuniões agendadas e a conversão de cada closer.</p></a>' +
