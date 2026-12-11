@@ -260,6 +260,16 @@
     view.innerHTML = '';
     App.pages[tab](view);
     window.scrollTo(0, 0);
+    showFiction();
+  }
+  // Fiction notice: shows up on every tab change for a few seconds, then leaves.
+  var fictionTimer = 0;
+  function showFiction() {
+    var note = document.querySelector('.fiction-note');
+    if (!note) return;
+    clearTimeout(fictionTimer);
+    note.classList.remove('is-in'); void note.offsetWidth; note.classList.add('is-in');
+    fictionTimer = setTimeout(function () { note.classList.remove('is-in'); }, 5000);
   }
   window.addEventListener('hashchange', route);
   window.addEventListener('DOMContentLoaded', route);
