@@ -460,6 +460,36 @@ def ecommerce(cur) -> dict:
     return {"start": START.isoformat(), "days": len(DAYS), "products": items, "funnel": funnel, "roi": roi}
 
 
+def comercial(cur) -> dict:
+    """Commercial tab (step 3.5): the B2B funnel per origin and campaign per day (clicks, leads, MQL, SAL, won) and each
+    closer per day (deals received, contracts, LTV, monthly value, term months)."""
+    steps = ("clicks", "leads", "mqls", "sals", "wins")
+    funnel = {}
+    for r in rows(cur, f"select date_day, origin, campaign, {', '.join(steps)} from marts.mart_b2b_funnel_daily"):
+        i = day(r[0])
+        if i is None:
+            continue
+        f = funnel.setdefault((r[1], r[2]), {"origin": r[1], "campaign": r[2], **{k: [0] * len(DAYS) for k in steps}})
+        for k, v in zip(steps, r[3:]):
+            f[k][i] = int(v)
+    photos = {p.stem for p in (IMAGES / "sellers").glob("*.webp") if "@" not in p.stem}
+    closers = {}
+    for uid, name, left in rows(cur, "select user_id, full_name, terminated_on from marts.dim_seller where role = 'closer'"):
+        closers[uid] = {"id": uid, "name": name, "photo": f"seller-{uid:02d}" in photos, "left": left is not None,
+                        **{k: [0] * len(DAYS) for k in ("deals", "contracts", "ltv", "monthly", "term")}}
+    for uid, d, deals, contracts, ltv, monthly, term in rows(cur, """
+        select user_id, date_day, deals, contracts, ltv, monthly_value, term_months from marts.mart_closer_daily"""):
+        i = day(d)
+        if i is None or uid not in closers:
+            continue
+        c = closers[uid]
+        c["deals"][i], c["contracts"][i], c["term"][i] = int(deals), int(contracts), int(term)
+        c["ltv"][i], c["monthly"][i] = round(float(ltv), 2), round(float(monthly), 2)
+    return {"start": START.isoformat(), "days": len(DAYS),
+            "funnel": sorted(funnel.values(), key=lambda f: (f["origin"], f["campaign"])),
+            "closers": sorted(closers.values(), key=lambda c: c["id"])}
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     conn = db.connect()
@@ -483,6 +513,7 @@ def main() -> int:
         }
         pdv = stores(cur)
         ecom = ecommerce(cur)
+        com = comercial(cur)
     conn.close()
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / "vendas.json"
@@ -491,6 +522,9 @@ def main() -> int:
     path = OUT / "pdv.json"
     path.write_text(json.dumps(pdv, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(pdv['stores'])} stores")
+    path = OUT / "comercial.json"
+    path.write_text(json.dumps(com, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(com['funnel'])} origins x campaigns, {len(com['closers'])} closers")
     path = OUT / "ecommerce.json"
     path.write_text(json.dumps(ecom, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(ecom['products'])} SKUs, {len(ecom['funnel'])} funnel channels")

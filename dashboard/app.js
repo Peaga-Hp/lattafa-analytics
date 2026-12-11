@@ -241,7 +241,9 @@
             '</div></a>' +
           leader(d, all) +
           soon('ph-receipt', 'Administrativo', 'DRE do mês, lucro operacional e a previsão dos próximos três meses.') +
-          soon('ph-handshake', 'Comercial', 'Funil B2B, contratos e a meta de cada SDR e closer.') +
+          '<a class="lt-material card tab-card" href="#comercial"><div class="tab-top"><span class="tab-icon"><i class="ph ph-handshake"></i></span>' +
+            '<span class="tab-go subhead">Abrir <i class="ph ph-arrow-right"></i></span></div>' +
+            '<h2 class="title-2">Comercial</h2><p class="subhead sec">Funil B2B do clique ao fechamento, reuniões agendadas e a conversão de cada closer.</p></a>' +
           '<a class="lt-material card tab-card" href="#ecommerce"><div class="tab-top"><span class="tab-icon"><i class="ph ph-shopping-bag-open"></i></span>' +
             '<span class="tab-go subhead">Abrir <i class="ph ph-arrow-right"></i></span></div>' +
             '<h2 class="title-2">E-commerce</h2><p class="subhead sec">Estoque e reposição, ROAS e ROI por canal, o funil da mídia paga e o cancelamento.</p></a>' +

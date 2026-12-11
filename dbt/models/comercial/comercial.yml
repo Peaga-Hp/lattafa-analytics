@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: mart_b2b_funnel_daily
+    description: "Funil B2B por dia, origem e campanha (3.5): cliques dos anúncios, leads, MQL, SAL (reunião agendada) e fechamentos."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [date_day, origin, campaign]}}
+    columns:
+      - name: origin
+        data_tests: [not_null]
+  - name: mart_closer_daily
+    description: "Cada closer por dia (3.5): negócios recebidos e contratos novos, com LTV, valor mensal e prazo."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns: {arguments: {combination_of_columns: [user_id, date_day]}}
+    columns:
+      - name: user_id
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_seller'), field: user_id}}}]
