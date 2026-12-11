@@ -108,3 +108,11 @@ a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 .kpis-title { margin: var(--space-2) 0 var(--space-2); color: var(--ink-secondary); }
 .drill-back[hidden] { display: none; }
 #fall-legend { min-height: 20px; margin-top: var(--space-2); }
+/* Fiction notice: always on screen (also in screen recordings), at the bottom of the window. */
+.fiction-note { position: fixed; left: 50%; bottom: var(--space-3); transform: translateX(-50%); z-index: 30; margin: 0;
+  display: flex; align-items: center; gap: var(--space-2); max-width: min(92vw, 760px); padding: 6px var(--space-3);
+  border-radius: var(--radius-pill); color: var(--ink-secondary); pointer-events: none; }
+.fiction-note b { color: var(--ink); font-weight: 600; }
+.fiction-note .ph { color: var(--rose-600); font-size: 15px; flex: none; }
+.main { padding-bottom: calc(var(--space-6, 32px) + 28px); }
+@media (max-width: 900px) { .fiction-note { bottom: var(--space-2); border-radius: var(--radius-md); } }

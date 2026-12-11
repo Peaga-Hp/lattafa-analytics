@@ -1,6 +1,6 @@
 # Lattafa Analytics
 
-> **Projeto fictício, criado para portfólio.** Nomes e preços de referência dos produtos são públicos; vendas, clientes, operação e números desta Lattafa são inventados e não representam a Lattafa Perfumes, sem afiliação com a empresa.
+> **Projeto fictício de portfólio, apenas inspirado na Lattafa e sem afiliação com a Lattafa Perfumes.** Nomes e preços de referência dos produtos são públicos; vendas, clientes, pessoas, operação e números desta Lattafa são inventados e não representam a empresa real. O logo e as fotos de produto pertencem à Lattafa Perfumes e aparecem só como referência visual; os retratos da equipe foram gerados por IA.
 
 [English version](README.en.md)
 

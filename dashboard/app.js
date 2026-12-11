@@ -5,7 +5,7 @@
   var App = window.LattafaApp = { pages: {}, data: {} };
   var MONTHS = ['dez', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov'];
   App.MONTHS = MONTHS;
-  App.FICTION = 'Dez 2025 a nov 2026 · Lattafa fictícia, sem afiliação com a Lattafa Perfumes · dados simulados';
+  App.FICTION = 'Projeto fictício de portfólio · apenas inspirado na Lattafa, sem afiliação com a Lattafa Perfumes · dez 2025 a nov 2026, dados simulados';
 
   // ---------------------------------------------------------------- formats (pt-BR)
   var nf = function (d) { return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }); };
