@@ -61,7 +61,7 @@
   function kpiTiles(d, idx) {
     var L = state.line, out = [];
     [['receita_nova', 'Receita Nova'], ['receita_liquida_nova', 'Receita Líquida Nova'], ['receita_mensal', 'Receita mensal'],
-     ['lucro_novo', 'Lucro Novo']].forEach(function (k) {
+     ['lucro_novo', 'Lucro Novo']].filter(function (k) { return !state.noProfit || k[0] !== 'lucro_novo'; }).forEach(function (k) {
       var v = sumKpi(d, k[0], L, idx);
       out.push(tile(k[1], F.brl(v.actual), v.actual / v.target, F.brl(v.target)));
     });
@@ -72,7 +72,7 @@
       var v = sumKpi(d, 'lucro_mensal', ln, idx);
       return { actual: t.actual + v.actual, target: t.target + v.target };
     }, { actual: 0, target: 0 });
-    out.push(tile('Lucro mensal', F.brl(lm.actual), lm.actual / lm.target, F.brl(lm.target), 'antes da folha das outras áreas'));
+    if (!state.noProfit) out.push(tile('Lucro mensal', F.brl(lm.actual), lm.actual / lm.target, F.brl(lm.target), 'antes da folha das outras áreas'));
     var roi = ratio(d, 'roi', L, idx);
     out.push(tile('ROI', F.pct(roi.actual, 0), roi.att, F.pct(roi.target, 0)));
     if (L === 'total') {
@@ -576,7 +576,10 @@
     run: function (over, fn) {
       var keep = Object.assign({}, state);
       Object.assign(state, over);
-      try { return fn(); } finally { Object.assign(state, keep); }
+      try { return fn(); } finally {
+        Object.keys(over).forEach(function (k) { if (!(k in keep)) delete state[k]; });
+        Object.assign(state, keep);
+      }
     },
     kpiTiles: kpiTiles, highlights: highlights, channelRows: channelRows, splitLegend: splitLegend, drawCharts: drawCharts,
     card: card, tile: tile, base: base, legendTop: legendTop, lineSeries: lineSeries, brlAxis: brlAxis, tipBrl: tipBrl,

@@ -74,86 +74,161 @@
     ];
   }
 
-  // ---------------------------------------------------------------- charts with product photos (stock, restock)
-  function productAxis(rows, o) {
-    var rich = { n: { color: tok('--ink'), fontSize: 12, padding: [0, 8, 0, 0] }, ph: { width: 24, height: 24, borderRadius: 6, backgroundColor: tok('--rose-100') } };
-    var key = {};
-    rows.forEach(function (r, k) {
-      key[r.p.name] = r.p.photo ? 'p' + k : 'ph';
-      if (r.p.photo) rich['p' + k] = { width: 24, height: 24, backgroundColor: { image: 'img/products/thumb/' + r.p.sku + '.webp' } };
-    });
-    o.yAxis = { type: 'category', inverse: true, data: rows.map(function (r) { return r.p.name; }), axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { interval: 0, rich: rich, formatter: function (v) { return '{n|' + (v.length > 20 ? v.slice(0, 19).trim() + '…' : v) + '}{' + key[v] + '|}'; } } };
-    o.grid = { left: 184, right: rows.length > 10 ? 40 : 24, top: 16, bottom: 28, containLabel: false };
-    if (rows.length > 10) {
-      var win = { yAxisIndex: 0, startValue: 0, endValue: 9, zoomLock: true, filterMode: 'filter' };
-      o.dataZoom = [Object.assign({ type: 'inside', zoomOnMouseWheel: false, moveOnMouseWheel: true, moveOnMouseMove: true }, win),
-        Object.assign({ type: 'slider', right: 6, top: 18, bottom: 30, width: 6, showDetail: false, brushSelect: false, showDataShadow: false,
-          borderColor: 'transparent', backgroundColor: 'transparent', fillerColor: 'rgba(0,0,0,0)', borderRadius: 3, handleSize: 0,
-          handleStyle: { opacity: 0 }, moveHandleSize: 0, emphasis: { handleStyle: { opacity: 0 }, moveHandleStyle: { opacity: 0 } } }, win)];
-    }
-    o.animationDuration = 700; o.animationEasing = 'cubicOut';
-    return o;
+  // ---------------------------------------------------------------- product lists (stock, restock)
+  // HTML rows in a native scroll box, so the wheel and the trackpad glide. Hovering a row shows the glass card with the
+  // photo (lt-peek, as in the Sales tab); a click opens the product sheet, whose photo flies from the row's thumbnail.
+  var CAP = 90;
+  var CATEGORY = { edp: 'Eau de parfum', body: 'Body mist e spray', decant: 'Decant', kit: 'Kit', premium: 'Linha premium' };
+  var sheetChart = null;
+  function sortStock(rows) { return rows.slice().sort(function (a, b) { return STATUS[a.st].rank - STATUS[b.st].rank || b.stock - a.stock; }); }
+  function sortRestock(rows) {
+    var slack = function (r) { return r.to === null ? 999 : Math.min(r.cover, 999) - r.to; };
+    return rows.slice().sort(function (a, b) { return STATUS[a.st].rank - STATUS[b.st].rank || slack(a) - slack(b); });
   }
-  function tipBox(r) {
+  function thumb(r) {
+    return r.p.photo ? '<img class="lt-prodrow__ph" src="img/products/thumb/' + r.p.sku + '.webp" alt="" loading="lazy" decoding="async">'
+      : '<span class="lt-prodrow__ph lt-prodrow__ph--none"><i class="ph ph-drop"></i></span>';
+  }
+  function prodList(kind, rows) {
+    var list = kind === 'stock' ? sortStock(rows) : sortRestock(rows);
+    var max = Math.max.apply(null, list.map(function (r) { return r.stock; }).concat([1]));
+    var ruler = kind !== 'restock' ? '' : '<div class="lt-prodlist__ruler caption-2 sec" aria-hidden="true"><span></span><span></span><span class="lt-prodlist__scale">' +
+      [0, 15, 30, 45, 60, 75, 90].map(function (t) { return '<span style="left:' + (t / CAP * 100).toFixed(2) + '%">' + (t === CAP ? '90+ d' : t + ' d') + '</span>'; }).join('') +
+      '</span><span></span></div>';
+    return '<div class="lt-prodlist">' + ruler + '<div class="lt-prodlist__rows lt-scroll">' + list.map(function (r, k) {
+      var c = 'var(' + STATUS[r.st].color + ')', lane, val;
+      if (kind === 'stock') {
+        lane = '<span class="lt-prodrow__bar" style="--c:' + c + ';--w:' + Math.max(1.5, r.stock / max * 100).toFixed(2) + '%"></span>';
+        val = F.int(r.stock) + ' un';
+      } else {
+        var cov = r.cover === Infinity ? CAP : Math.min(CAP, r.cover);
+        lane = '<span class="lt-prodrow__bar" style="--c:' + c + ';--w:' + Math.max(1.5, cov / CAP * 100).toFixed(2) + '%"></span>' +
+          (r.to === null ? '' : '<span class="lt-prodrow__tick" style="--x:' + (Math.min(CAP, r.to) / CAP * 100).toFixed(2) + '%"><span class="caption-2">' +
+            (r.to === 0 ? 'chega hoje' : 'chega em ' + r.to + ' d') + '</span></span>');
+        val = r.cover === Infinity ? 'sem venda' : F.int(Math.round(r.cover)) + ' d';
+      }
+      return '<button type="button" class="lt-prodrow" data-sku="' + r.p.sku + '" style="--i:' + Math.min(k, 14) + '">' + thumb(r) +
+        '<span class="subhead lt-prodrow__name">' + r.p.name + '</span><span class="lt-prodrow__lane">' + lane + '</span>' +
+        '<span class="lt-num lt-prodrow__val">' + val + '</span></button>';
+    }).join('') + '</div></div>';
+  }
+  function peekHtml(r) {
     var s = STATUS[r.st];
-    return '<b>' + r.p.name + '</b><br>' + F.int(r.stock) + ' un no CD · vende ' + F.ratio(r.rate) + ' por dia<br>Cobertura: ' + days(r.cover) +
-      '<br>' + (r.to === null ? 'Nenhum pedido a caminho' : 'Próxima chegada em ' + days(r.to) + ' · ' + F.int(r.onOrder) + ' un') +
-      '<br><span style="color:' + tok(s.color) + '">●</span> ' + s.label;
+    return (r.p.photo ? '<img src="img/products/' + r.p.sku + '@2x.webp" alt="">' : '<span class="lt-peek__ph"><i class="ph ph-drop"></i></span>') +
+      '<div class="lt-peek__body"><span class="headline">' + r.p.name + '</span><span class="caption-1 sec">' + (CATEGORY[r.p.category] || 'Produto') + '</span>' +
+      '<span class="lt-num">' + F.int(r.stock) + ' un no CD</span><span class="caption-1 sec">Dura ' + days(r.cover) + ' · ' +
+      (r.to === null ? 'nada a caminho' : 'chega ' + (r.to === 0 ? 'hoje' : 'em ' + days(r.to))) + '</span>' +
+      badge(s.badge, s.icon, s.short) + '</div>';
   }
-  // Stock of every product: a pill per row on the lt-bar-track, colored by its status; alerts first.
-  function stockChart(rows) {
-    var sorted = rows.slice().sort(function (a, b) { return STATUS[a.st].rank - STATUS[b.st].rank || b.stock - a.stock; });
-    var o = productAxis(sorted, K.base([]));
-    o.tooltip = Object.assign(o.tooltip, { trigger: 'item', formatter: function (p) { return tipBox(sorted[p.dataIndex]); } });
-    o.xAxis = { type: 'value', min: 0, splitLine: { show: false }, axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: function (v) { return F.int(v); } } };
-    o.series = [{ type: 'bar', barWidth: 12, showBackground: true, backgroundStyle: { color: tok('--surface-sunken'), borderRadius: 6 },
-      itemStyle: { borderRadius: 6 }, cursor: 'default',
-      label: { show: true, position: 'right', color: tok('--ink-secondary'), fontSize: 11, formatter: function (p) { return F.int(p.value) + ' un'; } },
-      data: sorted.map(function (r) { return { value: r.stock, itemStyle: { color: tok(STATUS[r.st].color) } }; }) }];
-    return o;
-  }
-  // Restock countdown: the pill is how many days the stock lasts, the tick is the day the next order lands.
-  function restockChart(rows) {
-    var CAP = 90;
-    var sorted = rows.slice().sort(function (a, b) {
-      var sa = (a.to === null ? 999 : Math.min(a.cover, 999) - a.to), sb = (b.to === null ? 999 : Math.min(b.cover, 999) - b.to);
-      return STATUS[a.st].rank - STATUS[b.st].rank || sa - sb;
+  function closeSheet(now) {
+    document.querySelectorAll('.lt-prodsheet').forEach(function (sh) {
+      var done = function () { if (sheetChart && sheetChart.__sheet === sh) { sheetChart.dispose(); sheetChart = null; } sh.remove(); };
+      if (now || !sh.animate) return done();
+      sh.classList.add('is-out');
+      sh.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98) translateY(6px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
     });
-    var o = productAxis(sorted, K.base([]));
-    o.tooltip = Object.assign(o.tooltip, { trigger: 'item', formatter: function (p) { return tipBox(sorted[p.dataIndex]); } });
-    o.xAxis = { type: 'value', min: 0, max: CAP, interval: 15, splitLine: { show: false },
-      axisLabel: { color: tok('--ink-secondary'), fontSize: 12, formatter: function (v) { return v === CAP ? CAP + '+ d' : v + ' d'; } } };
-    o.series = [
-      { name: 'Cobertura', type: 'bar', barWidth: 12, showBackground: true, backgroundStyle: { color: tok('--surface-sunken'), borderRadius: 6 },
-        itemStyle: { borderRadius: 6 }, z: 2,
-        data: sorted.map(function (r) { return { value: Math.min(CAP, r.cover === Infinity ? CAP : r.cover), itemStyle: { color: tok(STATUS[r.st].color) } }; }) },
-      { name: 'Chegada', type: 'scatter', symbol: 'roundRect', symbolSize: [4, 22], z: 3, itemStyle: { color: tok('--ink'), borderColor: tok('--surface-solid'), borderWidth: 1.5 },
-        label: { show: true, position: 'right', distance: 6, color: tok('--ink-secondary'), fontSize: 11, backgroundColor: tok('--surface-solid'), padding: [2, 6], borderRadius: 6, formatter: function (p) { return 'chega ' + p.value[2]; } },
-        data: sorted.map(function (r, k) { return r.to === null ? null : { value: [Math.min(CAP, r.to), k, r.to === 0 ? 'hoje' : 'em ' + r.to + ' d'], dataIndex: k }; })
-          .filter(Boolean) }
-    ];
-    o.series[1].tooltip = { formatter: function (p) { return tipBox(sorted[p.value[1]]); } };
-    return o;
+  }
+  function openSheet(stage, btn, r, idx) {
+    closeSheet(true);
+    var s = STATUS[r.st];
+    var facts = [['Estoque no CD', F.int(r.stock) + ' un'], ['Ritmo de venda', F.ratio(r.rate) + ' un/dia'], ['Cobertura', days(r.cover)],
+      ['Próxima chegada', r.to === null ? 'nenhuma' : r.to === 0 ? 'hoje' : 'em ' + days(r.to)], ['A caminho', F.int(r.onOrder) + ' un'],
+      ['Vendidas no período', F.int(r.sold) + ' un']];
+    var sh = document.createElement('div');
+    sh.className = 'lt-prodsheet';
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', r.p.name);
+    sh.innerHTML = (r.p.photo ? '<img class="lt-prodsheet__ph" src="img/products/' + r.p.sku + '@2x.webp" alt="Frasco do ' + r.p.name + '">'
+        : '<span class="lt-prodsheet__ph lt-peek__ph"><i class="ph ph-drop"></i></span>') +
+      '<div class="lt-prodsheet__body"><div class="lt-prodsheet__head"><div><p class="title-2">' + r.p.name + '</p><p class="caption-1 sec">' + (CATEGORY[r.p.category] || 'Produto') +
+      ' · ' + r.p.sku + '</p></div><button type="button" class="lt-date-range__btn lt-glass" data-close><i class="ph ph-x"></i><span>Fechar</span></button></div>' +
+      badge(s.badge, s.icon, s.label) +
+      '<dl class="lt-prodsheet__facts">' + facts.map(function (f) { return '<div><dt class="caption-1 sec">' + f[0] + '</dt><dd class="lt-num num-m">' + f[1] + '</dd></div>'; }).join('') + '</dl>' +
+      '<div class="lt-prodsheet__chart"><span class="caption-1 sec">Estoque no CD no período · os pontos são as chegadas</span><div class="echart"></div></div></div>';
+    stage.appendChild(sh);
+    sh.querySelector('[data-close]').addEventListener('click', function () { closeSheet(); });
+    var ph = sh.querySelector('.lt-prodsheet__ph'), from = btn.querySelector('.lt-prodrow__ph');
+    if (ph.animate && from && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var a = from.getBoundingClientRect(), b = ph.getBoundingClientRect();
+      ph.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px) scale(' + (a.width / b.width) + ')', borderRadius: '40%' }, { transform: 'none' }],
+        { duration: 560, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+      sh.animate([{ backgroundColor: 'transparent', boxShadow: 'none' }, {}], { duration: 360, easing: 'ease-out' });
+      sh.querySelector('.lt-prodsheet__body').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 80, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    }
+    var el = sh.querySelector('.echart');
+    if (!window.echarts) return;
+    var o = K.base(idx.map(function (i) { return App.dayLabel(i); }));
+    o.grid = { left: 8, right: 12, top: 12, bottom: 4, containLabel: true };
+    o.yAxis.axisLabel.formatter = function (v) { return F.int(v); };
+    o.tooltip.valueFormatter = function (v) { return F.int(v) + ' un'; };
+    o.xAxis.axisLabel = { color: tok('--ink-secondary'), fontSize: 11, hideOverlap: true };
+    var line = K.lineSeries('Estoque', idx.map(function (i) { return r.p.stock[i]; }), tok(STATUS[r.st].color), true);
+    line.showSymbol = false;
+    o.series = [line, { name: 'Chegada', type: 'scatter', symbolSize: 8, z: 3, color: tok('--ink'),
+      itemStyle: { borderColor: tok('--surface-solid'), borderWidth: 2 },
+      tooltip: { valueFormatter: null, formatter: function (p) { return App.dayLabel(idx[p.value[0]]) + '<br>Chegaram ' + F.int(r.p.received[idx[p.value[0]]]) + ' un'; } },
+      data: idx.map(function (i, k) { return r.p.received[i] > 0 ? [k, r.p.stock[i]] : null; }).filter(Boolean) }];
+    o.tooltip.trigger = 'axis';
+    o.animationDuration = 700;
+    setTimeout(function () {
+      if (!el.isConnected) return;
+      sheetChart = echarts.init(el, null, { renderer: 'svg' });
+      sheetChart.__sheet = sh;
+      sheetChart.setOption(o);
+    }, 160);
+  }
+  function prodInteractions(root, rows, idx) {
+    var by = {};
+    rows.forEach(function (r) { by[r.p.sku] = r; });
+    root.querySelectorAll('.lt-prodlist').forEach(function (list) {
+      var stage = list.parentNode, box = list.querySelector('.lt-prodlist__rows'), raf = 0, cur = null;
+      var peek = document.createElement('div');
+      peek.className = 'lt-peek lt-material lt-material--thick'; peek.hidden = true;
+      stage.appendChild(peek);
+      function place() {
+        if (!cur) return;
+        var sr = stage.getBoundingClientRect(), br = cur.getBoundingClientRect(), h = peek.offsetHeight || 320;
+        var top = Math.max(0, Math.min(stage.clientHeight - h, br.top - sr.top + br.height / 2 - h / 2));
+        peek.style.transform = 'translate(' + Math.round(br.left - sr.left + 232) + 'px,' + Math.round(top) + 'px)';
+      }
+      function show(btn) {
+        var r = by[btn.getAttribute('data-sku')];
+        if (!r || stage.querySelector('.lt-prodsheet')) return;
+        if (cur !== btn) {
+          cur = btn;
+          peek.innerHTML = peekHtml(r);
+          peek.hidden = false;
+          peek.classList.remove('is-in'); void peek.offsetWidth; peek.classList.add('is-in');
+        }
+        place();
+      }
+      function hide() { cur = null; peek.hidden = true; }
+      box.addEventListener('pointerover', function (ev) { var b = ev.target.closest('.lt-prodrow'); if (b && ev.pointerType === 'mouse') show(b); });
+      box.addEventListener('pointerleave', hide);
+      box.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); }, { passive: true });
+      box.addEventListener('click', function (ev) {
+        var b = ev.target.closest('.lt-prodrow');
+        if (b) { hide(); openSheet(stage, b, by[b.getAttribute('data-sku')], idx); }
+      });
+    });
   }
 
-  // ---------------------------------------------------------------- sell-out thermometer (HTML, lt-thermo)
+  // ---------------------------------------------------------------- sell-out thermometer (HTML, lt-thermo): lying down
   function thermo(rows) {
     var sold = 0, base = 0;
     rows.forEach(function (r) { sold += r.sold; base += r.start + r.received; });
     var p = base ? sold / base : 0;
     var count = { ruptura: 0, baixo: 0, excesso: 0, ok: 0 };
     rows.forEach(function (r) { count[r.st]++; });
-    var ticks = [100, 75, 50, 25, 0].map(function (t) { return '<span style="bottom:' + t + '%">' + t + '%</span>'; }).join('');
+    var ticks = [0, 25, 50, 75, 100].map(function (t) { return '<span style="left:' + t + '%">' + t + '%</span>'; }).join('');
     var legend = ['ruptura', 'baixo', 'ok', 'excesso'].map(function (k) {
       var s = STATUS[k];
       return '<div class="lt-thermo__row"><i style="background:var(' + s.color + ')"></i><span class="subhead">' + s.short + '</span><span class="lt-num num-m">' + count[k] + '</span></div>';
     }).join('');
-    return '<div class="lt-thermo"><div class="lt-thermo__gauge"><div class="lt-thermo__scale">' + ticks + '</div>' +
-      '<div class="lt-thermo__tube"><span class="lt-thermo__fill" data-p="' + (100 * Math.min(1, p)).toFixed(1) + '"></span></div><span class="lt-thermo__bulb"></span></div>' +
-      '<div class="lt-thermo__side"><span class="footnote sec">Sell-out do estoque</span><span class="lt-num num-xl">' + F.pct(p, 0) + '</span>' +
-      '<span class="caption-1 sec">' + F.int(sold) + ' un vendidas de ' + F.int(base) + ' disponíveis (estoque inicial + recebido)</span>' +
-      '<div class="lt-thermo__legend">' + legend + '</div></div></div>';
+    return '<div class="lt-thermo"><div class="lt-thermo__top"><span class="lt-num num-xl">' + F.pct(p, 0) + '</span>' +
+      '<span class="caption-1 sec">' + F.int(sold) + ' un vendidas de ' + F.int(base) + ' disponíveis (estoque inicial + recebido)</span></div>' +
+      '<div class="lt-thermo__gauge"><span class="lt-thermo__bulb"></span><span class="lt-thermo__tube"><span class="lt-thermo__fill" data-p="' + (100 * Math.min(1, p)).toFixed(1) + '"></span></span></div>' +
+      '<div class="lt-thermo__scale caption-2" aria-hidden="true">' + ticks + '</div>' +
+      '<div class="lt-thermo__legend"><span class="footnote sec">Produtos por situação no fim do período</span>' + legend + '</div></div>';
   }
 
   // ---------------------------------------------------------------- ROAS and ROI by channel (HTML bar rows)
@@ -232,7 +307,8 @@
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         root.querySelectorAll('.lt-funnel__bar').forEach(function (b) { b.style.width = b.getAttribute('data-w') + '%'; });
-        root.querySelectorAll('.lt-thermo__fill').forEach(function (b) { b.style.height = b.getAttribute('data-p') + '%'; });
+        root.querySelectorAll('.lt-thermo__fill').forEach(function (b) { b.style.width = b.getAttribute('data-p') + '%'; });
+        root.querySelectorAll('.lt-prodlist').forEach(function (l) { l.classList.add('is-grown'); });
       });
     });
   }
@@ -265,16 +341,17 @@
   }
   function render(view, all, e) {
     K.dispose();
+    closeSheet(true);
     // online only: the store counters (PDV) have their own tab
     var d = Object.assign({}, all, { media: all.media.filter(function (m) { return m.channel !== 'pdv_fisico'; }) });
-    var over = { line: 'b2c', period: state.period, from: state.from, to: state.to };
+    var over = { noProfit: true, line: 'b2c', period: state.period, from: state.from, to: state.to };
     var idx = App.window(state.period, state.from, state.to), span = App.span(state.period, state.from, state.to);
     var when = App.periodLabel(state.period, state.from, state.to), step = idx.length <= K.DAILY_MAX ? 'por dia' : 'por mês';
     var rows = stockRows(e, idx), ratios = channelRatios(d, e, idx), cancel = cancelChart(d, idx);
     var rn = d.kpi.receita_nova.b2c;
     var rev = sum(rn.actual, idx), target = sum(rn.target, idx);
     var tiles = K.run(over, function () { return K.kpiTiles(d, idx); });
-    tiles = tiles.replace('</section>', extraTiles(d, e, idx, rows).join('') + '</section>');
+    tiles = tiles.replace('<section class="kpis">', '<section class="kpis kpis--4">').replace('</section>', extraTiles(d, e, idx, rows).join('') + '</section>');
     var risky = rows.filter(function (r) { return r.st === 'ruptura'; }).length;
     var legend = ['ruptura', 'baixo', 'ok', 'excesso'].map(function (k) {
       return '<span><i class="sw" style="background:var(' + STATUS[k].color + ')"></i>' + STATUS[k].short + '</span>'; }).join('');
@@ -289,13 +366,12 @@
       tiles +
       '<section class="grid">' + K.run(over, function () { return K.highlights(d, idx); }) +
         '<h2 class="headline section-title">Estoque e reposição · fim de ' + when + '</h2>' +
-        C('span-8 chart-card chart-card--fill', 'Estoque por produto', 'Unidades no CD do e-commerce · alertas primeiro · role para ver todos', '<div class="lt-chart-stage"><div class="echart" id="ch-stock"></div></div>', '<div class="legend caption-1 sec">' + legend + '</div>') +
+        C('span-8 chart-card chart-card--fill', 'Estoque por produto', 'Unidades no CD do e-commerce · alertas primeiro · passe o mouse para ver o produto, clique para abrir', '<div class="lt-chart-stage">' + prodList('stock', rows) + '</div>', '<div class="legend caption-1 sec">' + legend + '</div>') +
         C('span-4 chart-card chart-card--fill', 'Sell-out', 'Quanto do estoque disponível no período virou venda', thermo(rows)) +
-        C('span-12 chart-card chart-card--fill', 'Reposição: cobertura x chegada', 'A barra é quantos dias o estoque dura no ritmo típico das últimas 4 semanas; o traço é o dia em que o próximo pedido chega. Se a barra termina antes do traço, o produto zera.', '<div class="lt-chart-stage"><div class="echart" id="ch-restock"></div></div>', '<div class="legend caption-1 sec">' + legend + '<span><i class="sw sw--tick"></i>Chegada</span></div>') +
+        C('span-12 chart-card chart-card--fill', 'Reposição: cobertura x chegada', 'A barra é quantos dias o estoque dura no ritmo típico das últimas 4 semanas; o traço é o dia em que o próximo pedido chega. Se a barra termina antes do traço, o produto zera.', '<div class="lt-chart-stage">' + prodList('restock', rows) + '</div>', '<div class="legend caption-1 sec">' + legend + '<span><i class="sw sw--tick"></i>Chegada</span></div>') +
         '<h2 class="headline section-title">Ao longo do período · ' + when + '</h2>' +
         C('span-7 chart-card', 'Receita Nova e Receita Líquida', 'R$ ' + step + ' · E-commerce (B2C)', '<div class="echart" id="ch-rev"></div>', legend2) +
-        C('span-5 chart-card', 'Lucro Novo', 'Margem de contribuição das vendas novas, R$ ' + step, '<div class="echart" id="ch-profit"></div>') +
-        C('span-12 chart-card', 'Ticket médio B2C', 'Receita Nova por pedido pago, ' + step, '<div class="echart" id="ch-ticket-b2c"></div>') +
+        C('span-5 chart-card', 'Ticket médio B2C', 'Receita Nova por pedido pago, ' + step, '<div class="echart" id="ch-ticket-b2c"></div>') +
         '<h2 class="headline section-title">Mídia e canais · ' + when + '</h2>' +
         C('span-6 list-card', 'Maiores ROAS por canal', 'Receita por R$ 1 investido em anúncios', '<div class="lt-bars">' + ratioRows(ratios, 'roas', function (v) { return F.ratio(v) + '×'; }) + '</div>') +
         C('span-6 list-card', 'Maiores ROI por canal', 'Margem de contribuição sobre o custo de vender: mídia, produto e frete', '<div class="lt-bars">' + ratioRows(ratios, 'roi', function (v) { return F.pct(v, 0); }) + '</div>') +
@@ -330,8 +406,7 @@
       state.period = 'custom'; state.from = from; state.to = to; render(view, all, e);
     });
     K.run(over, function () { K.drawCharts(d, idx); });
-    K.mount('ch-stock', stockChart(rows));
-    K.mount('ch-restock', restockChart(rows));
+    prodInteractions(view, rows, idx);
     K.mount('ch-roas', roasChart(ratios));
     K.mount('ch-cancel', cancel.option);
     grow(view);
@@ -343,11 +418,15 @@
       render(view, r[0], r[1]);
       var onTheme = function () { render(view, r[0], r[1]); };
       window.addEventListener('resize', K.resize);
+      var onKey = function (ev) { if (ev.key === 'Escape') closeSheet(); };
       window.addEventListener('lt-theme', onTheme);
+      document.addEventListener('keydown', onKey);
       App.dispose = function () {
         K.dispose();
+        closeSheet(true);
         window.removeEventListener('resize', K.resize);
         window.removeEventListener('lt-theme', onTheme);
+        document.removeEventListener('keydown', onKey);
       };
     });
   };

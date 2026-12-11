@@ -337,20 +337,77 @@
 .lt-focus__row .caption-1 { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .lt-peek.is-in, .lt-focus.is-in { animation: none; } .lt-peek { transition: none; } }
 
-/* Termômetro (lt-thermo): tubo vertical em pílula (surface-sunken) com o preenchimento em degradê rose-600 a rose-300,
-   bulbo rose-600 embaixo e escala de 0 a 100% à esquerda. O preenchimento sobe do zero ao entrar (transição de altura).
-   Ao lado, o número grande e a legenda de status com amostra de cor e contagem. */
-.lt-thermo { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: var(--space-5); align-items: center; padding: var(--space-2) 0; }
-.lt-thermo__gauge { position: relative; display: grid; grid-template-columns: 40px 28px; column-gap: var(--space-2); padding-bottom: 22px; }
-.lt-thermo__scale { position: relative; height: 240px; }
-.lt-thermo__scale span { position: absolute; right: 0; transform: translateY(50%); font: 500 11px/1 var(--font-text); color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
-.lt-thermo__tube { position: relative; width: 28px; height: 240px; border-radius: var(--radius-pill); background: var(--surface-sunken); overflow: hidden; box-shadow: inset 0 0 0 .5px var(--glass-edge); }
-.lt-thermo__fill { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 0; max-height: calc(100% - 8px); border-radius: var(--radius-pill); background: linear-gradient(0deg, var(--rose-600), var(--rose-300)); transition: height 1100ms var(--ease-ios); }
-.lt-thermo__bulb { position: absolute; left: calc(40px + var(--space-2) + 14px); bottom: 0; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--rose-300), var(--rose-600) 70%); box-shadow: 0 0 0 4px var(--surface-sunken), var(--shadow-float); }
-.lt-thermo__side { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.lt-thermo__legend { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
+/* Preenchimento iOS (lt-fill): a cor plena (--c) com um leve clareamento na ponta de partida, misturado em oklab para a
+   transição não ter faixas, um brilho de meio pixel no topo e uma sombra difusa da própria cor. Sem reflexos nem
+   bordas: é o degradê discreto das barras do iOS, não o brilho de vidro de outras épocas. */
+.lt-fill { --c: var(--rose-500); background: linear-gradient(90deg, color-mix(in oklab, var(--c) 82%, #fff) 0%, var(--c) 62%, var(--c) 100%);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), 0 2px 10px -3px color-mix(in srgb, var(--c) 55%, transparent); }
+
+/* Termômetro deitado (lt-thermo): o número grande em cima; o bulbo à esquerda e o tubo em pílula para a direita, no
+   trilho surface-sunken, com o preenchimento lt-fill em rosa que cresce do zero ao entrar; a escala de 0 a 100% embaixo
+   e a contagem de produtos por situação. */
+.lt-thermo { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-2); }
+.lt-thermo__top { display: flex; flex-direction: column; gap: var(--space-1); }
+.lt-thermo__gauge { position: relative; display: flex; align-items: center; height: 40px; margin-top: var(--space-3); }
+.lt-thermo__bulb { position: relative; z-index: 1; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--rose-500);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), 0 0 0 5px var(--surface-sunken), 0 4px 14px -4px color-mix(in srgb, var(--rose-500) 60%, transparent); }
+.lt-thermo__tube { position: relative; flex: 1; height: 20px; margin-left: -14px; border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: var(--surface-sunken); }
+.lt-thermo__fill { --c: var(--rose-500); position: absolute; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: linear-gradient(90deg, var(--c) 0%, var(--c) 35%, color-mix(in oklab, var(--c) 82%, #fff) 100%);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), 0 2px 10px -3px color-mix(in srgb, var(--c) 55%, transparent); transition: width 1100ms var(--ease-ios); }
+.lt-thermo__scale { position: relative; height: 14px; margin: 0 4px 0 26px; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.lt-thermo__scale span { position: absolute; top: 0; transform: translateX(-50%); }
+.lt-thermo__scale span:first-child { transform: none; } .lt-thermo__scale span:last-child { transform: translateX(-100%); }
+.lt-thermo__legend { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; padding-top: var(--space-4); }
 .lt-thermo__row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: var(--space-2); }
 .lt-thermo__row > i { width: 10px; height: 10px; border-radius: 3px; }
+
+/* Lista de produtos (lt-prodlist): uma linha por produto, miniatura, nome, a barra em pílula na cor da situação
+   (lt-fill) e o valor. Rolagem nativa (lt-scroll), lisa no trackpad e na roda. Ao passar o mouse, a linha ganha o
+   fundo sunken e a miniatura cresce com mola; o lt-peek mostra a foto grande. As barras crescem do zero ao entrar, em
+   cascata curta. Com régua (cobertura x chegada), o traço marca o dia da chegada, com o rótulo numa pílula sólida. */
+.lt-prodlist { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lt-prodlist__rows { flex: none; height: 384px; display: flex; flex-direction: column; gap: 2px; padding-right: var(--space-1); scrollbar-gutter: stable; scroll-behavior: smooth; }
+.lt-prodlist__ruler, .lt-prodrow { display: grid; grid-template-columns: 32px minmax(110px, 170px) minmax(0, 1fr) 72px; align-items: center; column-gap: var(--space-3); }
+.lt-prodlist__ruler { height: 22px; padding: 0 var(--space-2); overflow: hidden; scrollbar-gutter: stable; padding-right: calc(var(--space-2) + var(--space-1)); }
+.lt-prodlist__scale { position: relative; height: 14px; }
+.lt-prodlist__scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.lt-prodlist__scale span:first-child { transform: none; } .lt-prodlist__scale span:last-child { transform: translateX(-100%); }
+.lt-prodrow { flex: none; min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  transition: background var(--duration-fast); }
+.lt-prodrow:hover { background: var(--surface-sunken); }
+.lt-prodrow:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.lt-prodrow__ph { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; background: var(--rose-100); transition: transform var(--duration-base) var(--ease-spring), box-shadow var(--duration-base); }
+.lt-prodrow__ph--none { display: grid; place-items: center; color: var(--rose-500); font-size: 16px; }
+.lt-prodrow:hover .lt-prodrow__ph { transform: scale(1.18); box-shadow: var(--shadow-float); }
+.lt-prodrow__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.lt-prodrow__lane { position: relative; height: 12px; border-radius: var(--radius-pill); background: var(--surface-sunken); }
+.lt-prodrow:hover .lt-prodrow__lane { background: var(--surface-solid); }
+.lt-prodrow__bar { --c: var(--rose-500); position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c) 82%, #fff) 0%, var(--c) 62%, var(--c) 100%);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), 0 2px 8px -3px color-mix(in srgb, var(--c) 55%, transparent);
+  transition: width 760ms var(--ease-ios) calc(var(--i, 0) * 28ms); }
+.lt-prodlist.is-grown .lt-prodrow__bar { width: var(--w); }
+.lt-prodrow__tick { position: absolute; z-index: 1; left: var(--x); top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--surface-solid); }
+.lt-prodrow__tick span { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); padding: 1px 7px; border-radius: var(--radius-pill); background: var(--surface-solid); color: var(--ink-secondary); white-space: nowrap; box-shadow: 0 0 0 .5px var(--glass-edge); }
+.lt-prodrow__val { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Ficha do produto (lt-prodsheet): abre sobre a lista ao clicar numa linha. Vidro grosso cobrindo o palco do gráfico,
+   a foto grande à esquerda (voa da miniatura da linha até aqui, 560 ms em --ease-ios), à direita nome, situação, os
+   números do produto e o estoque no período. Fecha pelo botão ou com Esc. */
+.lt-prodsheet { position: absolute; z-index: 6; inset: calc(-1 * var(--space-1)); display: grid; grid-template-columns: minmax(180px, 36%) 1fr; grid-template-rows: minmax(0, 1fr); gap: var(--space-5); padding: var(--space-4); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-solid); box-shadow: var(--shadow-float); }
+.lt-prodsheet__ph { width: 100%; max-height: 100%; aspect-ratio: 1; align-self: start; object-fit: cover; border-radius: var(--radius-md); background: var(--rose-100); transform-origin: 0 0; box-shadow: var(--shadow-float); }
+.lt-prodsheet__body { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.lt-prodsheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.lt-prodsheet__head .lt-date-range__btn { white-space: nowrap; }
+.lt-prodsheet__body > .lt-badge { align-self: flex-start; }
+.lt-prodsheet__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); margin: 0; }
+.lt-prodsheet__facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lt-prodsheet__facts dd { margin: 0; color: var(--ink); white-space: nowrap; }
+.lt-prodsheet__chart { flex: 1; min-height: 96px; display: flex; flex-direction: column; gap: var(--space-1); }
+.lt-prodsheet__chart .echart { flex: 1; min-height: 0; }
+@media (max-width: 900px) { .lt-prodsheet { grid-template-columns: 1fr; overflow-y: auto; } .lt-prodsheet__ph { width: 160px; } }
+@media (prefers-reduced-motion: reduce) { .lt-prodrow__bar, .lt-prodrow__ph { transition: none; } }
 
 /* Funil (lt-funnel): uma linha por passo, com ícone e nome, a barra em pílula centrada na faixa (largura em escala
    logarítmica, cresce do zero ao entrar), o número e a parte do topo. Entre dois passos, o selo da conversão
@@ -361,7 +418,9 @@
 .lt-funnel__name { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); }
 .lt-funnel__name i { font-size: 18px; color: var(--rose-500); }
 .lt-funnel__lane { display: flex; justify-content: center; }
-.lt-funnel__bar { display: block; height: 26px; width: 0; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--rose-600), var(--rose-500) 50%, var(--rose-600)); transition: width 900ms var(--ease-ios); }
+.lt-funnel__bar { --c: var(--rose-500); display: block; height: 26px; width: 0; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c) 82%, #fff) 0%, var(--c) 50%, color-mix(in oklab, var(--c) 82%, #fff) 100%);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), 0 3px 12px -4px color-mix(in srgb, var(--c) 55%, transparent); transition: width 900ms var(--ease-ios); }
 .lt-funnel__step .lt-num { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
 .lt-funnel__share { text-align: right; }
 .lt-funnel__gap { display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 2px 0; }
