@@ -467,3 +467,7 @@
   .lt-prodsheet__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
   .lt-prodsheet__facts dd { white-space: normal; font-size: 15px; line-height: 20px; }
 }
+/* Lista curta (lt-prodlist--short): ocupa a altura do cartão em vez de uma altura fixa, para dois cartões de pessoas
+   empilhados ao lado de um cartão alto. Tipo de taxa de SDR em data-4. */
+.lt-prodlist--short .lt-prodlist__rows { flex: 1; height: auto; min-height: 0; }
+.lt-kpi__kind--SDR { color: var(--data-4); }

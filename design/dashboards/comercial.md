@@ -10,8 +10,9 @@ A aba reaproveita a aba Vendas com a linha fixada em B2B (`App.salesKit`) e acre
 ## Decisões
 - **SAL** é o estágio SQL do CRM: o lead aceito pelo comercial, com a reunião com um closer agendada. "Reuniões
   agendadas" conta os SALs.
-- **Big numbers de conversão** (`lt-kpi--step`, ligados por seta): clique para lead, lead para MQL e MQL para SAL
-  (taxa de conversão de marketing, em rose) e SAL para fechamento (taxa de conversão comercial, em data-2). Cada passo
+- **Big numbers de conversão** (`lt-kpi--step`, ligados por seta): clique para lead e lead para MQL (taxa de conversão
+  de marketing, em rose), MQL para SAL (taxa de conversão de SDR, em data-4) e SAL para fechamento (taxa de conversão
+  comercial, em data-2). Cada passo
   conta os leads no dia em que chegaram a ele. Cliques só existem no Google Search B2B e no LinkedIn: a taxa de clique
   para lead usa só os leads dessas origens.
 - **Reuniões agendadas:** barras por dia ou por mês, logo abaixo dos big numbers.
@@ -22,4 +23,7 @@ A aba reaproveita a aba Vendas com a linha fixada em B2B (`App.salesKit`) e acre
   Passar o mouse mostra o retrato grande (`lt-peek`); clicar abre a ficha (`lt-prodsheet`): contratos fechados,
   receita LTV, receita mensal gerada, receita mensal média por contrato, tempo médio de contrato e conversão comercial
   (contratos sobre negócios recebidos), com os contratos do período.
+- **Reuniões marcadas por SDR:** abaixo dos closers, a mesma lista com o rosto de cada SDR e a barra das reuniões
+  agendadas (SAL, `marts.mart_sdr_daily`). A ficha mostra reuniões, leads recebidos, MQLs, conversão de SDR (MQL para
+  SAL), contratos dos seus leads e quanto das reuniões vira contrato. O funil ocupa a altura dos dois cartões.
 - O resto replica a aba Vendas na linha B2B.

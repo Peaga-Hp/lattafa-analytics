@@ -10,7 +10,7 @@
   // Funnel steps and the conversion of each step from the one before, with a B2B reference (order of magnitude).
   var STEPS = [['clicks', 'Cliques', 'ph-cursor-click'], ['leads', 'Leads', 'ph-user-plus'], ['mqls', 'MQL', 'ph-funnel'],
                ['sals', 'SAL · reunião agendada', 'ph-calendar-check'], ['wins', 'Fechamento', 'ph-handshake']];
-  var RATES = [null, ['Clique para lead', 0.05, 'marketing'], ['Lead para MQL', 0.35, 'marketing'], ['MQL para SAL', 0.40, 'marketing'], ['SAL para fechamento', 0.30, 'comercial']];
+  var RATES = [null, ['Clique para lead', 0.05, 'marketing'], ['Lead para MQL', 0.35, 'marketing'], ['MQL para SAL', 0.40, 'SDR'], ['SAL para fechamento', 0.30, 'comercial']];
 
   function tok(n) { return App.css(n); }
   function sum(a, idx) { return App.sum(a, idx); }
@@ -143,34 +143,73 @@
     });
   }
 
-  // ---------------------------------------------------------------- closers (lt-prodlist rows with faces)
-  function closerRows(c, idx) {
-    return c.closers.map(function (s) {
-      var n = sum(s.contracts, idx), deals = sum(s.deals, idx);
-      return { s: s, contracts: n, deals: deals, ltv: sum(s.ltv, idx), mrr: sum(s.monthly, idx), term: n ? sum(s.term, idx) / n : null,
-               conv: deals ? n / deals : null };
-    }).filter(function (r) { return r.contracts || r.deals; }).sort(function (a, b) { return b.ltv - a.ltv; });
-  }
+  // ---------------------------------------------------------------- people lists (lt-prodlist rows with faces)
+  // Closers: the bar is the revenue closed (LTV). SDRs: the bar is the meetings scheduled (SAL). Hover shows the
+  // portrait (lt-peek); a click opens the person's sheet (lt-prodsheet), whose portrait flies from the row.
+  function term(v) { return v === null ? '–' : (Math.round(v * 10) / 10).toLocaleString('pt-BR') + ' meses'; }
+  var PEOPLE = {
+    closer: {
+      role: 'Closer',
+      rows: function (c, idx) {
+        return c.closers.map(function (s) {
+          var n = sum(s.contracts, idx), deals = sum(s.deals, idx);
+          return { s: s, contracts: n, deals: deals, ltv: sum(s.ltv, idx), mrr: sum(s.monthly, idx), term: n ? sum(s.term, idx) / n : null,
+                   conv: deals ? n / deals : null, bar: sum(s.ltv, idx) };
+        }).filter(function (r) { return r.contracts || r.deals; }).sort(function (a, b) { return b.bar - a.bar; });
+      },
+      value: function (r) { return F.brl(r.ltv); },
+      peek: function (r) {
+        return '<span class="lt-num">' + F.brl(r.ltv) + '</span><span class="caption-1 sec">' + F.int(r.contracts) + (r.contracts === 1 ? ' contrato' : ' contratos') +
+          ' · conversão comercial ' + (r.conv === null ? '–' : F.pct(r.conv, 0)) + '</span>';
+      },
+      facts: function (r) {
+        return [['Contratos fechados', F.int(r.contracts)], ['Receita LTV', F.brl(r.ltv)], ['Receita mensal gerada', F.brl(r.mrr)],
+          ['Receita mensal média por contrato', r.contracts ? F.brl(r.mrr / r.contracts) : '–'], ['Tempo médio de contrato', term(r.term)],
+          ['Conversão comercial · ' + F.int(r.deals) + ' negócios', r.conv === null ? '–' : F.pct(r.conv, 0)]];
+      },
+      chart: ['Contratos fechados no período', 'contracts', ' contrato', ' contratos']
+    },
+    sdr: {
+      role: 'SDR',
+      rows: function (c, idx) {
+        return c.sdrs.map(function (s) {
+          var mqls = sum(s.mqls, idx), sals = sum(s.sals, idx);
+          return { s: s, leads: sum(s.leads, idx), mqls: mqls, sals: sals, wins: sum(s.wins, idx), conv: mqls ? sals / mqls : null, bar: sals };
+        }).filter(function (r) { return r.leads || r.sals; }).sort(function (a, b) { return b.bar - a.bar; });
+      },
+      value: function (r) { return F.int(r.sals) + (r.sals === 1 ? ' reunião' : ' reuniões'); },
+      peek: function (r) {
+        return '<span class="lt-num">' + F.int(r.sals) + (r.sals === 1 ? ' reunião' : ' reuniões') + '</span><span class="caption-1 sec">de ' + F.int(r.mqls) +
+          ' MQLs · conversão de SDR ' + (r.conv === null ? '–' : F.pct(r.conv, 0)) + '</span>';
+      },
+      facts: function (r) {
+        return [['Reuniões marcadas', F.int(r.sals)], ['Leads recebidos', F.int(r.leads)], ['MQLs', F.int(r.mqls)],
+          ['Conversão de SDR · MQL para SAL', r.conv === null ? '–' : F.pct(r.conv, 0)], ['Contratos dos seus leads', F.int(r.wins)],
+          ['Reunião que vira contrato', r.sals ? F.pct(r.wins / r.sals, 0) : '–']];
+      },
+      chart: ['Reuniões marcadas no período', 'sals', ' reunião', ' reuniões']
+    }
+  };
   function face(r, big) {
     var id = ('0' + r.s.id).slice(-2);
     return r.s.photo ? '<img class="' + (big ? 'lt-prodsheet__ph' : 'lt-prodrow__ph') + '" src="img/sellers/seller-' + id + (big ? '@2x' : '') + '.webp" alt="' + (big ? 'Retrato de ' + r.s.name : '') + '" decoding="async">'
       : '<span class="' + (big ? 'lt-prodsheet__ph lt-peek__ph' : 'lt-prodrow__ph lt-prodrow__ph--none') + '"><i class="ph ph-user"></i></span>';
   }
-  function closerList(list) {
-    var max = Math.max.apply(null, list.map(function (r) { return r.ltv; }).concat([1]));
-    return '<div class="lt-prodlist"><div class="lt-prodlist__rows lt-scroll">' + list.map(function (r, k) {
-      return '<button type="button" class="lt-prodrow lt-prodrow--person" data-id="' + r.s.id + '" style="--i:' + k + '">' + face(r) +
+  function personList(kind, list) {
+    var P = PEOPLE[kind], max = Math.max.apply(null, list.map(function (r) { return r.bar; }).concat([1]));
+    if (!list.length) return '<p class="footnote sec empty">Ninguém com movimento no período.</p>';
+    return '<div class="lt-prodlist lt-prodlist--short"><div class="lt-prodlist__rows lt-scroll">' + list.map(function (r, k) {
+      return '<button type="button" class="lt-prodrow lt-prodrow--person" data-id="' + r.s.id + '" style="--i:' + Math.min(k, 14) + '">' + face(r) +
         '<span class="subhead lt-prodrow__name">' + r.s.name + (r.s.left ? ' <span class="caption-2 sec">· desligado</span>' : '') + '</span>' +
-        '<span class="lt-prodrow__lane"><span class="lt-prodrow__bar" style="--c:var(--data-1);--w:' + Math.max(1.5, r.ltv / max * 100).toFixed(2) + '%"></span></span>' +
-        '<span class="lt-num lt-prodrow__val">' + F.brl(r.ltv) + '</span></button>';
+        '<span class="lt-prodrow__lane"><span class="lt-prodrow__bar" style="--c:var(' + (kind === 'sdr' ? '--data-2' : '--data-1') + ');--w:' + Math.max(1.5, r.bar / max * 100).toFixed(2) + '%"></span></span>' +
+        '<span class="lt-num lt-prodrow__val">' + P.value(r) + '</span></button>';
     }).join('') + '</div></div>';
   }
-  function peekHtml(r) {
+  function peekHtml(kind, r) {
     var id = ('0' + r.s.id).slice(-2);
     return (r.s.photo ? '<img src="img/sellers/seller-' + id + '@2x.webp" alt="">' : '<span class="lt-peek__ph"><i class="ph ph-user"></i></span>') +
-      '<div class="lt-peek__body"><span class="headline">' + r.s.name + '</span><span class="caption-1 sec">Closer' + (r.s.left ? ' · desligado' : '') + '</span>' +
-      '<span class="lt-num">' + F.brl(r.ltv) + '</span><span class="caption-1 sec">' + F.int(r.contracts) + (r.contracts === 1 ? ' contrato' : ' contratos') +
-      ' · conversão comercial ' + (r.conv === null ? '–' : F.pct(r.conv, 0)) + '</span></div>';
+      '<div class="lt-peek__body"><span class="headline">' + r.s.name + '</span><span class="caption-1 sec">' + PEOPLE[kind].role + (r.s.left ? ' · desligado' : '') + '</span>' +
+      PEOPLE[kind].peek(r) + '</div>';
   }
   function closeSheet(now) {
     document.querySelectorAll('.lt-prodsheet').forEach(function (sh) {
@@ -179,20 +218,17 @@
       sh.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98) translateY(6px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).onfinish = done;
     });
   }
-  function openSheet(stage, btn, r, idx) {
+  function openSheet(kind, stage, btn, r, idx) {
     closeSheet(true);
-    var facts = [['Contratos fechados', F.int(r.contracts)], ['Receita LTV', F.brl(r.ltv)], ['Receita mensal gerada', F.brl(r.mrr)],
-      ['Receita mensal média por contrato', r.contracts ? F.brl(r.mrr / r.contracts) : '–'],
-      ['Tempo médio de contrato', r.term === null ? '–' : (Math.round(r.term * 10) / 10).toLocaleString('pt-BR') + ' meses'],
-      ['Conversão comercial · ' + F.int(r.deals) + ' negócios', r.conv === null ? '–' : F.pct(r.conv, 0)]];
+    var P = PEOPLE[kind], facts = P.facts(r);
     var sh = document.createElement('div');
     sh.className = 'lt-prodsheet';
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', r.s.name);
     sh.innerHTML = face(r, true) +
-      '<div class="lt-prodsheet__body"><div class="lt-prodsheet__head"><div><p class="title-2">' + r.s.name + '</p><p class="caption-1 sec">Closer' + (r.s.left ? ' · desligado' : '') + '</p></div>' +
+      '<div class="lt-prodsheet__body"><div class="lt-prodsheet__head"><div><p class="title-2">' + r.s.name + '</p><p class="caption-1 sec">' + P.role + (r.s.left ? ' · desligado' : '') + '</p></div>' +
       '<button type="button" class="lt-date-range__btn lt-glass" data-close><i class="ph ph-x"></i><span>Fechar</span></button></div>' +
       '<dl class="lt-prodsheet__facts">' + facts.map(function (f) { return '<div><dt class="caption-1 sec">' + f[0] + '</dt><dd class="lt-num num-m">' + f[1] + '</dd></div>'; }).join('') + '</dl>' +
-      '<div class="lt-prodsheet__chart"><span class="caption-1 sec">Contratos fechados no período</span><div class="echart"></div></div></div>';
+      '<div class="lt-prodsheet__chart"><span class="caption-1 sec">' + P.chart[0] + '</span><div class="echart"></div></div></div>';
     stage.appendChild(sh);
     sh.querySelector('[data-close]').addEventListener('click', function () { closeSheet(); });
     var ph = sh.querySelector('.lt-prodsheet__ph'), from = btn.querySelector('.lt-prodrow__ph');
@@ -204,14 +240,15 @@
       sh.querySelector('.lt-prodsheet__body').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 80, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
     }
     if (!window.echarts) return;
-    var el = sh.querySelector('.echart'), bk = K.buckets(idx);
+    var el = sh.querySelector('.echart'), bk = K.buckets(idx), key = P.chart[1];
     var o = K.base(bk.map(function (b) { return b.label; }));
     o.grid = { left: 8, right: 12, top: 12, bottom: 4, containLabel: true };
     o.xAxis.boundaryGap = true;
     o.yAxis.minInterval = 1;
-    o.tooltip.valueFormatter = function (x) { return F.int(x) + (x === 1 ? ' contrato' : ' contratos'); };
-    o.series = [{ name: 'Contratos', type: 'bar', barMaxWidth: 18, color: tok('--data-1'), itemStyle: { borderRadius: [5, 5, 0, 0] },
-      data: bk.map(function (b) { return sum(r.s.contracts, b.idx); }) }];
+    o.yAxis.splitNumber = 2;
+    o.tooltip.valueFormatter = function (x) { return F.int(x) + (x === 1 ? P.chart[2] : P.chart[3]); };
+    o.series = [{ name: P.chart[0], type: 'bar', barMaxWidth: 18, color: tok(kind === 'sdr' ? '--data-2' : '--data-1'), itemStyle: { borderRadius: [5, 5, 0, 0] },
+      data: bk.map(function (b) { return sum(r.s[key], b.idx); }) }];
     setTimeout(function () {
       if (!el.isConnected) return;
       sheetChart = echarts.init(el, null, { renderer: 'svg' });
@@ -219,9 +256,9 @@
       sheetChart.setOption(o);
     }, 160);
   }
-  function closerInteractions(root, list, idx) {
-    var stage = root.querySelector('#closers'), by = {};
-    if (!stage) return;
+  function personInteractions(kind, stage, list, idx) {
+    if (!stage || !list.length) return;
+    var by = {};
     list.forEach(function (r) { by[r.s.id] = r; });
     var box = stage.querySelector('.lt-prodlist__rows'), raf = 0, cur = null;
     var peek = document.createElement('div');
@@ -237,7 +274,7 @@
       var r = by[btn.getAttribute('data-id')];
       if (!r || stage.querySelector('.lt-prodsheet')) return;
       if (cur !== btn) {
-        cur = btn; peek.innerHTML = peekHtml(r); peek.hidden = false;
+        cur = btn; peek.innerHTML = peekHtml(kind, r); peek.hidden = false;
         peek.classList.remove('is-in'); void peek.offsetWidth; peek.classList.add('is-in');
       }
       place();
@@ -248,7 +285,7 @@
     box.addEventListener('scroll', function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); }, { passive: true });
     box.addEventListener('click', function (ev) {
       var b = ev.target.closest('.lt-prodrow');
-      if (b) { hide(); openSheet(stage, b, by[b.getAttribute('data-id')], idx); }
+      if (b) { hide(); openSheet(kind, stage, b, by[b.getAttribute('data-id')], idx); }
     });
   }
 
@@ -273,7 +310,7 @@
     var idx = App.window(state.period, state.from, state.to), span = App.span(state.period, state.from, state.to);
     var when = App.periodLabel(state.period, state.from, state.to), step = idx.length <= K.DAILY_MAX ? 'por dia' : 'por mês';
     var rn = d.kpi.receita_nova.b2b, rev = sum(rn.actual, idx), target = sum(rn.target, idx);
-    var meet = meetingsChart(c, idx), closers = closerRows(c, idx), t = totals(c.funnel, idx);
+    var meet = meetingsChart(c, idx), closers = PEOPLE.closer.rows(c, idx), sdrs = PEOPLE.sdr.rows(c, idx), t = totals(c.funnel, idx);
     var legend2 = '<div class="legend caption-1 sec"><span><i class="sw" style="background:var(--data-1)"></i>Receita Nova</span><span><i class="sw" style="background:var(--data-2)"></i>Receita Líquida</span></div>';
     var C = K.card;
     view.innerHTML =
@@ -288,10 +325,12 @@
         C('span-12 chart-card', 'Reuniões agendadas', 'SAL: leads aceitos pelo comercial com reunião marcada, ' + step + ' · ' + F.int(meet.total) + ' no período', '<div class="echart" id="ch-meetings"></div>') +
         K.run(over, function () { return K.highlights(d, idx); }) +
         '<h2 class="headline section-title">Funil e closers · ' + when + '</h2>' +
-        C('span-6 list-card', 'Funil comercial', 'Cliques dos anúncios, leads, MQL, SAL e fechamentos · barras em escala logarítmica · o ponto de atrito é o passo mais abaixo da referência',
+        C('span-6 list-card row-2', 'Funil comercial', 'Cliques dos anúncios, leads, MQL, SAL e fechamentos · barras em escala logarítmica · o ponto de atrito é o passo mais abaixo da referência',
           '<div id="com-funnel">' + funnelHtml(c, idx) + '</div>', originPicker()) +
-        C('span-6 chart-card chart-card--fill', 'Conversão comercial por closer', 'Receita fechada (LTV) de cada closer · passe o mouse para ver, clique para abrir',
-          '<div class="lt-chart-stage" id="closers">' + closerList(closers) + '</div>') +
+        C('span-6 chart-card chart-card--people', 'Conversão comercial por closer', 'Receita fechada (LTV) de cada closer · passe o mouse para ver, clique para abrir',
+          '<div class="lt-chart-stage" id="closers">' + personList('closer', closers) + '</div>') +
+        C('span-6 chart-card chart-card--people', 'Reuniões marcadas por SDR', 'Reuniões agendadas (SAL) de cada SDR · passe o mouse para ver, clique para abrir',
+          '<div class="lt-chart-stage" id="sdrs">' + personList('sdr', sdrs) + '</div>') +
         '<h2 class="headline section-title">Ao longo do período · ' + when + '</h2>' +
         C('span-7 chart-card', 'Receita Nova e Receita Líquida', 'R$ ' + step + ' · Comercial (B2B)', '<div class="echart" id="ch-rev"></div>', legend2) +
         C('span-5 chart-card', 'Lucro Novo', 'Margem de contribuição dos contratos novos, R$ ' + step, '<div class="echart" id="ch-profit"></div>') +
@@ -328,7 +367,8 @@
     bindPicker(view, c, idx, repaint);
     K.run(over, function () { K.drawCharts(d, idx); });
     K.mount('ch-meetings', meet.option);
-    closerInteractions(view, closers, idx);
+    personInteractions('closer', view.querySelector('#closers'), closers, idx);
+    personInteractions('sdr', view.querySelector('#sdrs'), sdrs, idx);
     grow(view);
   }
 

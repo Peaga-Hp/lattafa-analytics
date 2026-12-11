@@ -485,9 +485,20 @@ def comercial(cur) -> dict:
         c = closers[uid]
         c["deals"][i], c["contracts"][i], c["term"][i] = int(deals), int(contracts), int(term)
         c["ltv"][i], c["monthly"][i] = round(float(ltv), 2), round(float(monthly), 2)
+    sdrs = {}
+    for uid, name, left in rows(cur, "select user_id, full_name, terminated_on from marts.dim_seller where role = 'sdr'"):
+        sdrs[uid] = {"id": uid, "name": name, "photo": f"seller-{uid:02d}" in photos, "left": left is not None,
+                     **{k: [0] * len(DAYS) for k in ("leads", "mqls", "sals", "wins")}}
+    for uid, d, leads, mqls, sals, wins in rows(cur, "select user_id, date_day, leads, mqls, sals, wins from marts.mart_sdr_daily"):
+        i = day(d)
+        if i is None or uid not in sdrs:
+            continue
+        s_ = sdrs[uid]
+        s_["leads"][i], s_["mqls"][i], s_["sals"][i], s_["wins"][i] = int(leads), int(mqls), int(sals), int(wins)
     return {"start": START.isoformat(), "days": len(DAYS),
             "funnel": sorted(funnel.values(), key=lambda f: (f["origin"], f["campaign"])),
-            "closers": sorted(closers.values(), key=lambda c: c["id"])}
+            "closers": sorted(closers.values(), key=lambda c: c["id"]),
+            "sdrs": sorted(sdrs.values(), key=lambda c: c["id"])}
 
 
 def main() -> int:
@@ -524,7 +535,7 @@ def main() -> int:
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(pdv['stores'])} stores")
     path = OUT / "comercial.json"
     path.write_text(json.dumps(com, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(com['funnel'])} origins x campaigns, {len(com['closers'])} closers")
+    print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(com['funnel'])} origins x campaigns, {len(com['closers'])} closers, {len(com['sdrs'])} SDRs")
     path = OUT / "ecommerce.json"
     path.write_text(json.dumps(ecom, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"{path.relative_to(ROOT)}: {path.stat().st_size / 1024:.0f} KB; {len(ecom['products'])} SKUs, {len(ecom['funnel'])} funnel channels")

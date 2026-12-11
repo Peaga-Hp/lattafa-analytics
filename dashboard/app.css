@@ -96,3 +96,8 @@ a.tab-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px;
 /* Wide highlight (two per row): the photo takes the right half, the text sits on the material at left. */
 .sw--tick { width: 4px; height: 14px; border-radius: 2px; background: var(--ink); vertical-align: middle; }
 .kpis--4 .lt-kpi, .kpis--4 .lt-kpi:nth-child(n+5) { grid-column: span 3; }
+/* A card that spans two rows of the grid (the funnel beside the closers and the SDRs). */
+.row-2 { grid-row: span 2; display: flex; flex-direction: column; }
+.row-2 > .lt-funnel, .row-2 #com-funnel { flex: 1; }
+#com-funnel .lt-funnel { height: 100%; justify-content: space-evenly; }
+.chart-card--people { height: 440px; }
